@@ -1,8 +1,8 @@
 // @ts-check
 
 const unavailableReasons = new Set(["quota-exhausted", "unavailable", "unsupported", "policy-blocked", "latency-budget-exceeded", "timeout"]);
-const evidenceStatuses = new Set(["validated", "provisional", "runtime-required", "unproven"]);
-const mappingStatuses = new Set(["mapped", "provisional", "benchmark-required", "runtime-required", "unmapped"]);
+export const evidenceStatuses = new Set(["validated", "measured", "provisional", "runtime-required", "unproven"]);
+export const mappingStatuses = new Set(["mapped", "runtime-observed", "provisional", "benchmark-required", "runtime-required", "unmapped"]);
 const supportedHarnesses = new Set(["opencode", "factory", "devin", "codex"]);
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
