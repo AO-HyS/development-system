@@ -114,10 +114,10 @@ function pullFiles(owner, repo, pull) {
 /**
  * Computes and optionally persists PR-to-merge cycle timestamps for one pull request.
  * When `persist` is false (`--sin-estado`), reads any existing record and computes in memory without writing to disk.
- * @param {{home: string, owner: string, repo: string, number: number, prCreado: string | null, now: number, ready: boolean, persist: boolean}} input
+ * @param {{home: string, owner: string, repo: string, number: number, prCreado: string | null, startedAt: number, now: number, ready: boolean, persist: boolean}} input
  * @returns {CicloPr}
  */
-function recordCiclo({ home, owner, repo, number, prCreado, now, ready, persist }) {
+function recordCiclo({ home, owner, repo, number, prCreado, startedAt, now, ready, persist }) {
   const directory = path.join(home, ".development-system/private/listo/ciclo", `${owner}-${repo}`.toLowerCase());
   const file = path.join(directory, `${number}.json`);
   const validIso = (/** @type {unknown} */ value) => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
@@ -128,7 +128,7 @@ function recordCiclo({ home, owner, repo, number, prCreado, now, ready, persist 
   }
   const nowIso = new Date(now).toISOString();
   const created = validIso(prCreado) ?? validIso(existing?.prCreado);
-  const primerListo = validIso(existing?.primerListo) ?? nowIso;
+  const primerListo = validIso(existing?.primerListo) ?? new Date(startedAt).toISOString();
   const primerListoParaFusionar = validIso(existing?.primerListoParaFusionar) ?? (ready ? nowIso : null);
   const ultimoListoParaFusionar = ready ? nowIso : validIso(existing?.ultimoListoParaFusionar);
   /** @param {string | null} from @param {string | null} to */
@@ -440,7 +440,8 @@ export function listo(options) {
     repo,
     number,
     prCreado: typeof pull.created_at === "string" ? pull.created_at : null,
-    now,
+    startedAt: now,
+    now: options.now ?? Date.now(),
     ready: resultado === "listo",
     persist: !options.sinEstado,
   });
