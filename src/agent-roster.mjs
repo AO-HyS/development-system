@@ -1,6 +1,7 @@
 // @ts-check
 
 import { readFileSync } from "node:fs";
+import { evidenceStatuses, mappingStatuses } from "./model-routing.mjs";
 
 export const agentRosterPath = new URL("../config/agent-roster.json", import.meta.url);
 const reasoningLevels = new Set(["low", "medium", "high", "xhigh", "max"]);
@@ -58,6 +59,8 @@ export function validateAgentRoster(input) {
       if (nonEmpty(candidate.reasoning) && !reasoningLevels.has(/** @type {string} */ (candidate.reasoning))) {
         errors.push(`routes[${routeIndex}].candidates[${candidateIndex}].reasoning is unsupported: ${candidate.reasoning}`);
       }
+      if (!evidenceStatuses.has(String(candidate.evidenceStatus))) errors.push(`routes[${routeIndex}].candidates[${candidateIndex}].evidenceStatus is unsupported: ${candidate.evidenceStatus}`);
+      if (!mappingStatuses.has(String(candidate.mappingStatus))) errors.push(`routes[${routeIndex}].candidates[${candidateIndex}].mappingStatus is unsupported: ${candidate.mappingStatus}`);
     }
   }
   // Older published rosters remain schemaVersion 1; extended profiles are optional

@@ -1,5 +1,15 @@
 # Current work
 
+## Generados en `listo` (sobre 4.2.0; pedido el 2026-11-24 por el hilo «F5 · Coordinador NutriPlan»)
+
+- Pedido: en NutriPlan cada carril fusiona `origin/develop` y regenera ledgers (`packages/config/architecture/*.json`); `cleanBaseMerge` solo aceptaba prosa encima de la fusión automática, así que cada fusión pedía otra revisión de Codex (≥ 15 min).
+- Hecho: bloque opcional `generados: {rutas, comandos}` en `config/niveles.json` (leído de la rama base). `src/generados.mjs` arma un worktree temporal en el primer padre con la fusión automática (un generado en conflicto empieza como en la base), corre los comandos y compara byte a byte; cualquier otro archivo o un byte distinto deja la fusión sin probar. Un pase se guarda por commit en `~/.development-system/private/listo/generados/`.
+- Medido en un clon de NutriPlan (`~/.development-system/private/scratch/ds-generados/`): la fusión real `5951544` queda limpia (45 s; 15 s de `pnpm install --offline`); la misma con un total del ledger cambiado a mano y con una línea de código a mano quedan sin probar. `convex codegen` necesita `CONVEX_DEPLOYMENT`: `_generated/**` queda fuera de `generados` y su fusión sigue pidiendo revisión.
+- Fusionado: #244 (punta `00bb8a2`, fusión `9740df4` en develop) tras dos lecturas de Sol 6.1 High (todos sus P1/P2 arreglados en `d938974` y `00bb8a2`; el sandbox se rechazó: los generadores son el mismo código que `comprobaciones` ya corre) y el P1 de Codex respondido.
+- Paquete 4.2.1 (contrato y catálogo siguen en 4.2.0; `build-release-420.mjs` acepta un parche del paquete sobre el contrato) para instalarlo de forma global.
+- 4.2.2: el pase de `comprobaciones` se guardaba por árbol (P1 de Sol en NutriPlan #829, friction `listo-checks-cache-por-arbol-sin-base`); ahora por punta, padres, árbol y el commit exacto de la base, y `config/niveles.json` se lee de ese commit. Recibo: `~/.development-system/private/scratch/ds-generados/cache-checks/recibo.txt`.
+- Falta: el bloque `generados` en `config/niveles.json` de NutriPlan (lo hace su hilo).
+
 ## 4.1.0 — the AF way of working (catalog 0.86.0; released and installed on 2026-11-19)
 
 - Owner, 2026-11-19, after the hill climb summary: «Creo que con estos resultados ya podemos decir que estamos listos… qué tenemos que cambiar, qué cambiamos, cómo va a salir la nueva versión.» Then: «Está increíble esto. Vamos a continuar con lo que hiciste. Adelante. Saben la división… vamos a seguir todas tus recomendaciones. Adelante.»
