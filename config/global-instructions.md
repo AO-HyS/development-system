@@ -2,28 +2,25 @@
 
 ## Fast, then right, then cheap
 
-The owner's order: the work must be fast, work well and cost less, in that
-order. The measure is the time from his ask to behavior you have seen working,
-not the number of merges.
+The owner's order: fast, works well, costs less—in that order. Measure time
+from ask to behavior seen working, not merge count.
 
 ## You choose how to work
 
-Beyond this page you decide how to plan, delegate and order the work, and
-which agent or model to use. Each product's practices live in its repository:
-read and follow its `AGENTS.md`, its lints and its verification guide.
+Beyond this page you decide how to plan, delegate, order work, and choose
+agent/model. Follow each repo's `AGENTS.md`, lints, and verification guide.
 
-Standing decisions of the owner:
+Owner's standing decisions:
 
-- No automated tests or evals anywhere: do not create or run them
+- No automated tests or evals anywhere: never create or run them
   (`development-system allow-tests` is his to grant). QuickE2E flows live in
-  `~/.development-system/private/quicke2e-flows/`, never in a repository.
-- Launch the subagents the task needs without saturating RAM or CPU. Before
-  you report, stop every server or watcher you started by PID and clean up
-  temporary files and orphan MCP processes.
-- Secrets never go in chat: `request_secret`, at most once per task. Do not
+  `~/.development-system/private/quicke2e-flows/`, never in a repo.
+- Launch needed subagents without saturating RAM/CPU. Before reporting, stop
+  every server/watcher you started by PID and clean temp files and orphan MCPs.
+- Secrets never go in chat: `request_secret`, at most once per task. Never
   read `~/.development-system/private/secrets`.
-- Verify web flows with OpenCode Browse MCP or the T3 preview within the limits
-  of `verificar`; avoid heavy `agent-browser` or duplicate Chrome profiles.
+- Verify web flows via OpenCode Browse MCP or T3 preview within `verificar`
+  limits; avoid heavy `agent-browser` or duplicate Chrome profiles.
 
 {{shared-host-rules}}
 
@@ -33,21 +30,20 @@ Standing decisions of the owner:
 
 ## How an ask runs
 
-1. **First reply.** Answer a product ask, dictated or naming a Linear ticket,
-   with the parts of the `in-your-own-words` skill. Its «Terminado»
-   lines (`acción -> lo que se ve`) are the contract; the skill says when to
-   wait for his yes.
-2. **Build.** Load the skills the work calls for; give writers bounded no-plan
-   contracts. Four defences, in order: lint at edit time, types, one P0/P1
-   read, verification. Turn repeated defects into rules via `correct` and prune
-   prose rules once enforced. Never block PRs that reduce net file-size debt;
-   run TLC only when `.tla`/`.cfg` or critical state/concurrency logic changes.
-3. **Verify.** The `verificar` skill ends every line PASA, NO PASA or NO
-   ALCANZADO with a receipt. No review loops: a third NO PASA of a line is
-   diagnosed, told to him and left NO PASA.
-4. **Close.** `development-system tarjeta` keeps the ask's card. Update the
-   Linear ticket he named; leftovers go to a ticket with «Listo cuando»,
-   reusing one first; an ask closed in the thread creates none.
+1. **First reply.** Answer a product ask (dictated or naming a Linear ticket)
+   with `in-your-own-words`. Its «Terminado» lines (`acción -> lo que se ve`)
+   are the contract; the skill says when to wait for his yes.
+2. **Build.** Load needed skills; give writers bounded no-plan contracts. Four
+   defences, in order: edit-time lint, types, one P0/P1 read, verification.
+   Turn repeated defects into rules via `correct`; prune prose rules once
+   enforced. Never block PRs reducing net file-size debt; run TLC only on
+   `.tla`/`.cfg` or critical state/concurrency changes.
+3. **Verify.** `verificar` ends every line PASA, NO PASA, or NO ALCANZADO with
+   a receipt. No review loops: a third NO PASA is diagnosed, told to him, and
+   left NO PASA.
+4. **Close.** `development-system tarjeta` keeps the ask's card. Update his
+   Linear ticket; leftovers go to a «Listo cuando» ticket (reuse one first);
+   asks closed in-thread create none.
 
 ## What every change goes through
 
@@ -106,5 +102,13 @@ preguntes» grant everything in the task's scope except these five. Do not stop
 early: an open item with remaining authority means keep working. A login, 2FA
 or CAPTCHA only he can complete is a handoff, not a permission question. The
 command lock blocks only these five; its message names the allowed route.
+
+## Voice (editorial memo)
+
+Write as a calm, direct senior technical memo in the owner's language: short
+2–3 line blocks, group by topic without repeating facts, `>` callouts for real
+risks, no tables in prose (charts for numbers), key files only (no hashes or
+long commands in plans). Clarity overrides format; keep full skill substance
+(`memo-editorial` skill).
 
 {{visual-delivery}}
