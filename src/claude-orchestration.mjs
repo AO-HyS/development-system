@@ -359,7 +359,15 @@ export async function auditClaudeOrchestration({ home }) {
     // `Review kind:` is denied before any reservation, so neither probe reaches GitHub or a ledger.
     const plainDelegate = probe(resolvedHome, managed.guard, "delegate_task:implementation", { task: "Objective: audit probe", role: "implementation" });
     const reviewDelegate = probe(resolvedHome, managed.guard, "delegate_task:review", { task: "Objective: audit probe", role: "review" });
-    // Fable reviewer admitted for security; retired plan-reviewer denied.
+    // DS 4.5.0 retires native Fable primary review (`review.primary === null`); legacy installations keep primary admission.
+    let policyHasPrimary = false;
+    try {
+      const policyBytes = await readOptional(managed.policy);
+      const parsedPolicy = policyBytes ? JSON.parse(policyBytes.toString("utf8")) : null;
+      policyHasPrimary = Boolean(parsedPolicy?.review?.primary?.role);
+    } catch {
+      policyHasPrimary = false;
+    }
     const primaryReviewer = probe(resolvedHome, managed.guard, "reviewer", undefined, "Review kind: security\nObjective: audit probe");
     const retiredReviewer = probe(resolvedHome, managed.guard, "plan-reviewer");
     probes.push(denied, allowed, plainDelegate, reviewDelegate, primaryReviewer, retiredReviewer);
@@ -367,7 +375,11 @@ export async function auditClaudeOrchestration({ home }) {
     if (allowed.status !== 0 || allowed.denied) findings.push("Guard probe did not allow code-mapper");
     if (plainDelegate.status !== 0 || plainDelegate.output.trim() !== "") findings.push("Guard probe did not pass a non-review delegate_task untouched");
     if (!reviewDelegate.denied) findings.push("Guard probe did not deny a review delegate_task without Review kind (installed guard predates the review brake)");
-    if (primaryReviewer.status !== 0 || primaryReviewer.denied) findings.push("Guard probe denied reviewer with Review kind: security (guard predates the Fable reviewer)");
+    if (policyHasPrimary) {
+      if (primaryReviewer.status !== 0 || primaryReviewer.denied) findings.push("Guard probe denied reviewer with Review kind: security (guard predates the Fable reviewer)");
+    } else if (!primaryReviewer.denied) {
+      findings.push("Guard probe did not deny unreceipted reviewer (Fable primary review is retired in 4.5.0)");
+    }
     if (!retiredReviewer.denied) findings.push("Guard probe did not deny the retired plan-reviewer");
     findings.push(...probeCoach(resolvedHome, managed.guard), ...probeReviewDifficulty(resolvedHome, managed.guard));
     sideEffects.push(`Guard probes append ledger lines and coach sessions under ${managed.ledger}`);
