@@ -1,7 +1,7 @@
 ---
 name: plan-reviewer
-description: "Retired: reviews (diff, plan, PR) run on Sol 6.1 High through codex-review; security reviews and hard reviews use reviewer (Fable 5.2) with `Review kind: pr|plan|security|diff` and, unless the kind is security, `Review difficulty: hard: <why>`. The roster guard refuses this role."
-model: fable
+description: "Retired: all reviews (diff, plan, PR, security) run on Sol 6.1 High through codex-review (or cross-family Gemini 4 Neon High when Codex writes), with `reviewer` (Opus high) as receipt-bound Codex fallback only. The roster guard refuses this role."
+model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
 ---

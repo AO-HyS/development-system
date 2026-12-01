@@ -443,9 +443,9 @@ function claimLaunch(reservation, launchKey, via, entry) {
   }
 }
 
-// Every other review goes to codex-review on Sol 6.1 High; shared by the launch text and the difficulty denial.
+// All reviews (diff, plan, PR, security) go to codex-review on Sol 6.1 High (or cross-family Gemini 4 Neon High when Codex writes); Fable 5.2 is banned in DS 4.5.0.
 const CODEX_REVIEW_LAUNCH = 'write the review packet to a file and run node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs --packet <file> --root <repo> [--image <mock> --image <capture>] with Bash run_in_background: true. Claude Code wakes you when it exits: do not poll or sleep.';
-const REVIEW_ROUTES = `Reviews (diff, plan, PR) -> codex-review on Sol 6.1 High: ${CODEX_REVIEW_LAUNCH} Security reviews and hard reviews -> Agent reviewer (Fable 5.2, fresh, read-only) with \`Review kind: pr|plan|security|diff\` and, unless the kind is security, \`Review difficulty: hard: <why>\` (a PR review also \`PR: owner/repo#N\` and \`Review scope: full|fix-diff\`).`;
+const REVIEW_ROUTES = `Reviews (diff, plan, PR, security) -> codex-review on Sol 6.1 High: ${CODEX_REVIEW_LAUNCH} Native reviewer (Opus high) and reviewer-medium (Opus medium) are receipt-bound Codex fallbacks only (Fable 5.2 is banned in DS 4.5.0).`;
 
 // Native primary reviewer (Fable 5.2), only for security reviews and hard reviews: fresh, read-only, with a
 // `Review kind:` line from POLICY.review.primary.kinds and, unless the kind is in POLICY.review.primary.freeKinds,
@@ -482,6 +482,10 @@ async function agentCall() {
   const entry = { tool: 'Agent', type, requestedModel: ti.model ?? null, description: ti.description ?? null };
   if (input.agent_id) deny('Subagents do not start agents. Return a concrete blocker or proposal to the parent instead.', entry);
   const role = POLICY.roster[type];
+  // DS 4.5.0: Fable 5.2 is banned across all review and implementation dispatches.
+  if (/fable/i.test(String(ti.model ?? '')) || /fable/i.test(String(role?.model ?? ''))) {
+    deny('Fable 5.2 is banned in DS 4.5.0. Reviews (diff, plan, PR, security) run on Sol 6.1 High through codex-review (or receipt-bound Opus fallback when Codex is unavailable).', { ...entry, blockedBy: 'banned-model-fable' });
+  }
   // Permit only the operator-selected pinned model on declared named roles.
   // Aliases/other Haiku versions and plugin/builtin overrides stay denied.
   if (/haiku/i.test(String(ti.model ?? '')) || /haiku/i.test(String(role?.model ?? ''))) {
@@ -504,22 +508,21 @@ async function agentCall() {
       if (POLICY.otherAgentsRequireModel.includes(ti.model)) allow(null, entry);
       deny(`Plugin agent ${type} has no pinned model. Pass model: "opus" (or "sonnet" for read-only work) or use a roster role: ${rosterList}.`, entry);
     }
-    deny(`"${type}" is not a roster role; it would run on the coordinator's model and effort. Use one of: ${rosterList}. Mapping/search -> code-mapper, docs/web research -> docs-researcher, fully specified edits -> mechanical-worker or exact-implementer, general code -> implementer, one UI screen -> ui-implementer, cross-cutting code -> senior-implementer, decisions/plans -> planner, reviews (diff, plan, PR) -> codex-review on Sol 6.1 High (node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs --packet <file> --root <repo> [--image <file>]..., Bash run_in_background: true), security reviews and hard reviews -> Agent reviewer (Fable 5.2, fresh, read-only) with \`Review kind: pr|plan|security|diff\` and, unless the kind is security, \`Review difficulty: hard: <why>\` (a PR review also \`PR: owner/repo#N\` and \`Review scope: full|fix-diff\`); computer use (dashboards, tools, the real app) -> codex-review.mjs --computer-use [--flow browser-testing|video] --packet <file> --root <repo> (Bash run_in_background: true); reviewer-medium or browser-qa require an eligible receipt-bound fallback; visual-reviewer can be fresh primary read-only critique.`, entry);
+    deny(`"${type}" is not a roster role; it would run on the coordinator's model and effort. Use one of: ${rosterList}. Mapping/search -> code-mapper, docs/web research -> docs-researcher, fully specified edits -> mechanical-worker or exact-implementer, general code -> implementer, one UI screen -> ui-implementer, cross-cutting code -> senior-implementer, decisions/plans -> planner, reviews (diff, plan, PR, security) -> codex-review on Sol 6.1 High (node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs --packet <file> --root <repo> [--image <file>]..., Bash run_in_background: true); computer use (dashboards, tools, the real app) -> codex-review.mjs --computer-use [--flow browser-testing|video] --packet <file> --root <repo> (Bash run_in_background: true); reviewer, reviewer-medium or browser-qa require an eligible receipt-bound fallback; visual-reviewer can be fresh primary read-only critique.`, entry);
   }
   if (ti.model && ti.model !== role.model) {
     deny(`${type} runs on ${role.model}; do not override it with "${ti.model}". For more capability dispatch senior-implementer or planner (Opus high); for less, mechanical-worker or code-mapper (Sonnet, low effort).`, entry);
   }
   const prompt = String(ti.prompt ?? '');
-  // Reviews (diff, plan, PR) run on codex-review on Sol 6.1 High, as do computer use and visual
-  // captures; security reviews and hard reviews run on the native primary reviewer (Fable 5.2,
-  // owner decision 2026-11-12). Claude fallback roles stay receipt-bound. These denials are not
-  // Jev refusals.
+  // DS 4.5.0: All reviews (diff, plan, PR, security) run on codex-review on Sol 6.1 High (or cross-family
+  // Gemini 4 Neon High when Codex writes). Fable 5.2 is banned; Claude reviewer roles stay receipt-bound
+  // fallbacks only. These denials are not Jev refusals.
   if (POLICY.review?.engine === 'codex') {
     const launch = `${REVIEW_ROUTES} Use a Claude fallback role only when Codex fails or has no quota, with a "Codex fallback: <reason>" line.`;
     const fallbackEnvelope = /^\s*Codex fallback(?: receipt| packet)?:/mi.test(prompt);
     const primary = POLICY.review.primary;
-    // The primary reviewer skips Jev, the tier ladder and the Fable scope line: it returns through allow or deny here.
-    if (primary?.role === type && !role.retired && !fallbackEnvelope) await primaryReview(type, ti, prompt, entry, primary);
+    // Primary native reviewer is only active when policy explicitly defines a non-Fable primary role.
+    if (primary?.role === type && !/fable/i.test(String(primary.model ?? '')) && !role.retired && !fallbackEnvelope) await primaryReview(type, ti, prompt, entry, primary);
     if (role.retired) deny(`${type} is retired. ${launch}`, { ...entry, blockedBy: 'retired' });
     const fallbackLine = /^\s*Codex fallback:\s*\S/m.test(prompt);
     const primaryVisual = role.family === 'visual' && POLICY.primaryVisualReview?.enabled === true && POLICY.primaryVisualReview.role === type && !fallbackEnvelope;
@@ -568,10 +571,8 @@ async function agentCall() {
       allow(null, { ...entry, codexFallback: fallbackReason, receiptRunId: receipt.runId, jev: 'skipped', tier: null, why: 'accepted receipt-bound Codex fallback' });
     }
   }
-  // Fable is kept for very large or ultra-hard specs: Jev has to pick it, or the parent
-  // says why in a "Fable scope:" line.
-  const fableLine = new RegExp(`^\\s*${POLICY.fableMarker}\\s*\\S`, 'm').test(prompt);
-  const denyFable = (why, logged = entry) => deny(`${type} runs on Fable 5.2, reserved for very large or ultra-hard specs that touch many surfaces. ${why}If this really is that scale, add a "${POLICY.fableMarker} ..." line naming the surfaces and why Opus high is not enough.`, logged);
+  // DS 4.5.0: Fable 5.2 is banned; any role configured with tier 'fable' is denied unconditionally.
+  const denyFable = (why, logged = entry) => deny(`${type} is configured for Fable 5.2, which is banned in DS 4.5.0. ${why}Use Opus high (planner / senior-implementer) or codex-review on Sol 6.1 High instead.`, { ...logged, blockedBy: 'banned-model-fable' });
   if (role.writer) {
     // Typed syntax only: admission must not guess intent from free-form prose.
     const field = (label) => {
@@ -621,7 +622,7 @@ async function agentCall() {
   const mode = POLICY.jev.mode ?? 'gate';
   const tiered = mode !== 'off' && tierLadder(role.family).length > 1;
   if ((!role.jev && !tiered) || mode === 'off') {
-    if (role.tier === 'fable' && !fableLine) denyFable('');
+    if (role.tier === 'fable') denyFable('');
     register(); allow(null, entry);
   }
   const started = Date.now();
@@ -655,10 +656,8 @@ async function agentCall() {
     allow([tierNote, context].filter(Boolean).join(' ') || null, { ...jevEntry, jevDecision: decision, rationale });
   };
   const rationale = prompt.match(new RegExp(`^\\s*${POLICY.overrideMarker}\\s*(.+)`, 'm'))?.[1]?.slice(0, 300);
-  // The parent already asked for Fable, so a substantial Fable probability is enough.
-  const fableProbability = tier?.probabilities?.fable ?? 0;
-  if (role.tier === 'fable' && tier?.tier !== 'fable' && fableProbability < POLICY.tier.fableAllowAbove && !fableLine) {
-    denyFable(target ? `Jev picks ${tier.tier} for this packet (p fable ${fableProbability}): dispatch ${target.roles.join(' or ')}. ` : `Jev gave no tier (${tier?.why}). `, jevEntry);
+  if (role.tier === 'fable') {
+    denyFable(target ? `Jev picks ${tier.tier} for this packet: dispatch ${target.roles.join(' or ')}. ` : '', jevEntry);
   }
   if (target && target.tier !== role.tier && role.tier !== 'fable' && tier.confidence >= POLICY.tier.minConfidence && !rationale) {
     refuse(`Jev picks ${tier.tier} for this packet (confidence ${tier.confidence}); ${type} runs ${role.tier}. Dispatch ${target.roles.join(' or ')}, or keep ${type} by adding a "${POLICY.overrideMarker} ..." line.`, { blockedBy: 'tier' });

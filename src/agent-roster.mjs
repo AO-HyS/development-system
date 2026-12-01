@@ -143,7 +143,12 @@ export function validateAgentRoster(input) {
         }
         for (const name of Object.keys(claude.agents)) if (!(name in /** @type {Record<string, unknown>} */ (policy.roster))) errors.push(`Claude template lacks role: ${name}`);
       }
-      if (!isRecord(profiles.t3) || profiles.t3.sourceWritersAdmitted !== false) errors.push('Unverified T3 source writers must remain unadmitted');
+      const t3 = profiles.t3;
+      const validT3Writers = isRecord(t3) && (
+        t3.sourceWritersAdmitted === false ||
+        (t3.sourceWritersAdmitted === true && Array.isArray(t3.measuredSourceWriters) && t3.measuredSourceWriters.length > 0 && t3.measuredSourceWriters.every((entry) => nonEmpty(entry)))
+      );
+      if (!validT3Writers) errors.push('T3 source writers require sourceWritersAdmitted: false or sourceWritersAdmitted: true with non-empty measuredSourceWriters');
     }
   }
   return { valid: errors.length === 0, errors };

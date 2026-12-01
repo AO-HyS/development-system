@@ -1,17 +1,21 @@
 ---
 trigger: always_on
-description: "Antigravity host orchestration rules (DS 4.4.2): parent writes directly, subagents stay read-only, cross-family independent reads, and measured model boundaries."
+description: "Antigravity orchestration (DS 4.5.0): measured T3 writers admitted, multi-account routing, cross-family reads, roster-audit."
 ---
 
 # Antigravity host orchestration (generated from config/agent-roster.json)
 
-The shared Development System page lives in `~/.gemini/config/AGENTS.md`. This rule applies only in Antigravity (`gemini-4-neon` High parent); Claude Code and Codex do not read it.
+Shared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical only; never `low`/`xhigh`).
 
-## Parent writes; subagents stay read-only
+## Measured writers and routing (4.5.0)
 
-1. Follow `in-your-own-words`, `memo-editorial` (editorial memo voice in `AGENTS.md`), the four defences (lint, types, one P0/P1 read, `verificar`), `listo`, `tarjeta`, and the five stops from `AGENTS.md`.
-2. The Antigravity parent (`gemini-4-neon` High) edits source code directly. All subagents—both native (`research`, `self`) and delegated (`swe-2-flash-medium`, `opencode-go/glm-5.3-flash`, `opencode-go/kimi-k3.1-pro`)—are strictly read-only until protected write admission is verified (`t3.sourceWritersAdmitted: false`).
-3. Never self-review: for an independent read of a critical change or batch, call `delegate_task` to a fresh read-only cross-family model (`codex` / `gpt-6.1-sol` High; or `claudeAgent` / `claude-opus-5-5` High when Codex is unavailable), and record the exact reader in `development-system registro`.
-4. As a third independent model family (Google), `antigravity` / `gemini-4-neon` High may perform fresh read-only reviews for Claude or Codex authors when named in `registro`.
-5. All Antigravity and OpenCode Go roster mappings remain `provisional` until runtime evidence records provider, model, effort (`thought_level`), and effective permissions.
-6. Never merge pull requests via MCP (`github/merge_pull_request`, `t3-code/pull_request_merge`, `linear/merge_diff` are blocked): run `development-system listo` and merge via `gh pr merge --match-head-commit <sha>`.
+1. Follow `in-your-own-words`, `memo-editorial`, 4 defences (lint, types, 1 P0/P1 read, `verificar`), `listo`, `tarjeta`, 5 stops.
+2. **Measured T3 writers admitted (`t3.sourceWritersAdmitted: true`)** in isolated worktree: `antigravity/claude-sonnet-5-5`, `antigravity/gemini-4-hydrogen`, `antigravity/gemini-4-neon`, `opencode/opencode-go/glm-5.3-flash`, `acpRegistry_devin/swe-2-1-medium`. Read-only `research`/`explore` subagents never write source.
+3. **Role/effort routing & Dec 4/8/18 transitions**:
+   - **Orchestrate/plan**: `antigravity/gemini-4-neon` `medium` (`high` critical) -> `acpRegistry_factory_droid/gemini-4-neon` `medium` -> `acpRegistry_devin/gemini-4-neon-high` (to Dec 18).
+   - **Research**: `devin/swe-2-flash-medium` ($0 to Dec 4) -> `antigravity/gemini-4-hydrogen` `medium` (1st post-Dec 4) -> `opencode-go/glm-5.3-flash` `high` -> `factory/gemini-4-hydrogen` `medium`.
+   - **Mechanical** (never `ultrafast`): `antigravity/claude-sonnet-5-5` `medium` -> `antigravity/gemini-4-hydrogen` `medium` -> `opencode-go/glm-5.3-flash` `high` -> `devin/swe-2-1-medium` `standard` ($0 to Dec 8).
+   - **Logic** (0 OpenCode Go): `devin/swe-2-1-medium` (`ultrafast` <=Dec 18; `standard` $0 <=Dec 8) -> `antigravity/gemini-4-neon` `medium` (`high` critical; daily post-Dec 18) -> `antigravity/gemini-4-hydrogen` `high` -> `antigravity|factory/claude-opus-5-5` `medium` -> `codex/gpt-6.1-terra` `max`/`priority`.
+   - **Reviews/Visual/CU**: P0/P1 `codex/gpt-6.1-sol` `high` (`antigravity|factory/gemini-4-neon` `high` if Codex writes). Visual: `antigravity|factory/claude-opus-5-5` `high` -> `antigravity/gemini-4-neon` `high`. CU: `opencode-go/glm-5.3-flash` `high` / `codex/gpt-6.1-terra` `low`/`priority`.
+4. **Banned**: `gpt-6.2-sol`, `gpt-6.2-astra`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Audit: `development-system roster-audit`.
+5. Never merge PRs via MCP: run `development-system listo` and merge via `gh pr merge --match-head-commit <sha>`.

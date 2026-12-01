@@ -67,6 +67,7 @@ import { verifyPathConfinement } from "./path-confinement.mjs";
 import { runSupervisedWorker } from "./supervised-worker.mjs";
 import { codexQuota } from "./codex-quota.mjs";
 import { formatMacHygiene, macHygiene } from "./mac-hygiene.mjs";
+import { auditRoster, compactRosterAudit, formatRosterAudit, parseAuditDays } from "./roster-audit.mjs";
 import { formatSkillListing, skillListingReport } from "./skill-listing.mjs";
 import { auditSharedInstallation, rollbackSharedInstallation, setupSharedInstallation, withLegacyInstallationMutation } from "./shared-installation.mjs";
 import { updateSharedInstallation } from "./shared-update.mjs";
@@ -90,7 +91,7 @@ async function readSkillCatalog(explicitVersion) {
 /** @param {string[]} argv */
 function parseArguments(argv) {
   const [command, ...tokens] = argv;
-  /** @type {{home: string, version?: string, sourceCommit?: string, sourceRoot?: string, evidence?: string, workflow?: string, mode?: string, request?: string, terminalSlice?: string, lifecycleOperation?: string, plan?: string, repository?: string, confirm?: string, input?: string, projectsRoot?: string, codexPath?: string, nodePath?: string, root?: string, duringActiveRuns?: string, profile?: string, sinUpstream?: boolean, sinMcp?: boolean, includeMcp?: boolean, json: boolean}} */
+  /** @type {{home: string, version?: string, sourceCommit?: string, sourceRoot?: string, evidence?: string, workflow?: string, mode?: string, request?: string, terminalSlice?: string, lifecycleOperation?: string, plan?: string, repository?: string, confirm?: string, input?: string, projectsRoot?: string, codexPath?: string, nodePath?: string, root?: string, duringActiveRuns?: string, profile?: string, days?: number, sinUpstream?: boolean, sinMcp?: boolean, includeMcp?: boolean, json: boolean}} */
   const options = { home: homedir(), json: false };
 
   for (let index = 0; index < tokens.length; index += 1) {
@@ -136,6 +137,7 @@ function parseArguments(argv) {
     else if (token === "--root") options.root = value;
     else if (token === "--during-active-runs") options.duringActiveRuns = value;
     else if (token === "--profile") options.profile = value;
+    else if (token === "--days") options.days = parseAuditDays(value);
     else throw new Error(`Unknown option: ${token}`);
     index += 1;
   }
@@ -166,7 +168,12 @@ function formatHuman(result) {
     const hygiene = /** @type {ReturnType<typeof macHygiene> | undefined} */ (result.hygiene);
     const hygieneFormatted = hygiene ? formatMacHygiene(hygiene) : [];
     const hygieneLines = hygieneFormatted.length ? `\n${hygieneFormatted.join("\n")}` : "";
-    return `${label}: ${result.ok ? "healthy" : "problems found"}.${problems.length ? `\n- ${problems.join("\n- ")}` : ""}${quotaLines}${listingLines}${hygieneLines}`;
+    const rosterAudit = /** @type {ReturnType<typeof compactRosterAudit> | undefined} */ (result.rosterAudit);
+    const rosterLines = rosterAudit ? `\n${formatRosterAudit(rosterAudit, { compact: true })}` : "";
+    return `${label}: ${result.ok ? "healthy" : "problems found"}.${problems.length ? `\n- ${problems.join("\n- ")}` : ""}${quotaLines}${listingLines}${hygieneLines}${rosterLines}`;
+  }
+  if (result.operation === "roster-audit") {
+    return formatRosterAudit(/** @type {ReturnType<typeof auditRoster>} */ (result));
   }
   if (result.operation === "install") {
     return `Installed Development System ${result.version} from ${result.sourceCommit}.`;
@@ -410,6 +417,7 @@ const COMMAND_TABLE = [
   ["setup", `[--version <x.y.z>] [--source-root <dir>] [--during-active-runs <who>] ${COMMON_OPTIONS}`],
   ["update", `[--version <x.y.z>] [--source-root <dir>] [--during-active-runs <who>] ${COMMON_OPTIONS}`],
   ["doctor", COMMON_OPTIONS],
+  ["roster-audit", `[--days <1-365>] ${COMMON_OPTIONS} (4.5.0: read-only T3 compliance audit against DS 4.5.0 multi-account roster)`],
   ["shared-audit", COMMON_OPTIONS],
   ["recover-shared", COMMON_OPTIONS],
   ["install", `[--version <x.y.z>] [--source-commit <sha>] [--source-root <dir>] ${COMMON_OPTIONS}`],
@@ -747,7 +755,17 @@ async function runCommand(argv) {
     result = await auditSharedInstallation({ home: options.home, root: repositoryRoot });
     // Descriptive, separate from `ok`: a nearly spent Codex week is a warning, never an installation problem.
     // The skill listing is descriptive too: what the newest session of each host announced and loaded.
-    if (command === "doctor") result = { ...result, codexQuota: codexQuota({ home: options.home }), skillListing: await skillListingReport({ home: options.home }), hygiene: macHygiene() };
+    if (command === "doctor") {
+      result = {
+        ...result,
+        codexQuota: codexQuota({ home: options.home }),
+        skillListing: await skillListingReport({ home: options.home }),
+        hygiene: macHygiene(),
+        rosterAudit: compactRosterAudit(auditRoster({ home: options.home, days: 7 })),
+      };
+    }
+  } else if (command === "roster-audit") {
+    result = auditRoster({ home: options.home, days: options.days });
   } else if (command === "recover-shared") {
     result = await rollbackSharedInstallation({ home: options.home, recover: true });
   } else if (command === "update") {
