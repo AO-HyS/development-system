@@ -57,7 +57,7 @@
       "sourcePath": "config/4.5.0/agent-roster.json",
       "destination": ".codex/development-system/agent-roster.json",
       "harness": "codex",
-      "sha256": "f57a96eb50197a7a5a02dc8acf0f83f3891b053a3d2f29f5ea1d51bdb6bf5723",
+      "sha256": "7ff16e455957af9d1d7337f5818ab38d4157d4d0849518e79aebd6e477b508c6",
       "expectedMirrorOf": null
     },
     {
@@ -108,19 +108,19 @@
     {
       "id": "codex-agent.code-mapper",
       "logicalName": "codex-agent-code-mapper",
-      "sourcePath": "artifacts/2.0.0/agents/codex/code-mapper.toml",
+      "sourcePath": "artifacts/4.5.0/agents/codex/code-mapper.toml",
       "destination": ".codex/agents/code-mapper.toml",
       "harness": "codex",
-      "sha256": "89e2883788b2a3791c862adc93df21a3aa4f4db54142ca8783ca0ec955dc6706",
+      "sha256": "453ee114a2027d944972aa317e840f3b802b81c0c3e97f8943274ae70b618a6b",
       "expectedMirrorOf": null
     },
     {
       "id": "codex-agent.docs-researcher",
       "logicalName": "codex-agent-docs-researcher",
-      "sourcePath": "artifacts/2.0.0/agents/codex/docs-researcher.toml",
+      "sourcePath": "artifacts/4.5.0/agents/codex/docs-researcher.toml",
       "destination": ".codex/agents/docs-researcher.toml",
       "harness": "codex",
-      "sha256": "7e40b9e4bf0b9f2eb79fbc97c8b2dc8513cd81e7f37c0434e29291eafa1375b4",
+      "sha256": "bd155cf60adf470f83861115bcee8a3f472253544387a3baa7cd5c523e96ec12",
       "expectedMirrorOf": null
     },
     {
@@ -144,10 +144,10 @@
     {
       "id": "codex-agent.fast-implementer",
       "logicalName": "codex-agent-fast-implementer",
-      "sourcePath": "artifacts/2.0.0/agents/codex/fast-implementer.toml",
+      "sourcePath": "artifacts/4.5.0/agents/codex/fast-implementer.toml",
       "destination": ".codex/agents/fast-implementer.toml",
       "harness": "codex",
-      "sha256": "8159993d368a6d8f65301dc4edbeba90ed6614d72276c38b70664a851e9881bd",
+      "sha256": "e399ac14f7ca412c767d7bb8f9ea7468af86e73bdac7cd95d6856ec54c144120",
       "expectedMirrorOf": null
     },
     {
@@ -162,10 +162,10 @@
     {
       "id": "codex-agent.mechanical-worker",
       "logicalName": "codex-agent-mechanical-worker",
-      "sourcePath": "artifacts/2.0.0/agents/codex/mechanical-worker.toml",
+      "sourcePath": "artifacts/4.5.0/agents/codex/mechanical-worker.toml",
       "destination": ".codex/agents/mechanical-worker.toml",
       "harness": "codex",
-      "sha256": "d29e14b0d7208632bc07632b0a398ef93f2cceef64150bfe106eddaa99e7fd3c",
+      "sha256": "98214cc0ec13d638cc8ec6060841a705a78ad564c63c35254b98a4402a69930b",
       "expectedMirrorOf": null
     },
     {
@@ -621,19 +621,19 @@
     {
       "id": "claude-orchestration-roster-guard-mjs.claude",
       "logicalName": "claude-orchestration-roster-guard-mjs",
-      "sourcePath": "artifacts/4.1.0/runtime/claude-orchestration/roster-guard.mjs",
+      "sourcePath": "artifacts/4.5.0/runtime/claude-orchestration/roster-guard.mjs",
       "destination": ".codex/development-system/runtime/claude-orchestration/roster-guard.mjs",
       "harness": "claude",
-      "sha256": "afcc3c8c33faa5c5fab666db6ead9865e4e663e33f01d29268e5a5a3e0b0f78b",
+      "sha256": "f1c941d660b772fbf4c6fa0fc6fe615aa236f1905d0fd686c53b3052df7e91ec",
       "expectedMirrorOf": null
     },
     {
       "id": "claude-orchestration-policy-json.claude",
       "logicalName": "claude-orchestration-policy-json",
-      "sourcePath": "artifacts/4.1.0/runtime/claude-orchestration/policy.json",
+      "sourcePath": "artifacts/4.5.0/runtime/claude-orchestration/policy.json",
       "destination": ".codex/development-system/runtime/claude-orchestration/policy.json",
       "harness": "claude",
-      "sha256": "423772b0c0812f12a505a91bc5f5dd888a383414c8bf7720f17f9a34d6ee37da",
+      "sha256": "fa605da280c4fc3ccf30f1de30a10d1fc0bf869b2f391f66fde0942aa56d08e9",
       "expectedMirrorOf": null
     },
     {
@@ -720,10 +720,10 @@
     {
       "id": "claude-agent-plan-reviewer.claude",
       "logicalName": "claude-agent-plan-reviewer",
-      "sourcePath": "artifacts/2.14.0/claude/agents/plan-reviewer.md",
+      "sourcePath": "artifacts/4.5.0/claude/agents/plan-reviewer.md",
       "destination": ".claude/agents/plan-reviewer.md",
       "harness": "claude",
-      "sha256": "045be0aba1fdae13cd1ff504d055dced9dcdb92e58564694629170277aa0b9e6",
+      "sha256": "46239eb55eadec20f265e5bc84e1cb6f1ec6a4c3b7130de0cac32b5504c7f900",
       "expectedMirrorOf": null
     },
     {
@@ -747,10 +747,10 @@
     {
       "id": "claude-agent-reviewer.claude",
       "logicalName": "claude-agent-reviewer",
-      "sourcePath": "artifacts/2.14.0/claude/agents/reviewer.md",
+      "sourcePath": "artifacts/4.5.0/claude/agents/reviewer.md",
       "destination": ".claude/agents/reviewer.md",
       "harness": "claude",
-      "sha256": "cfaae11e14b7d39d77acf23fb9e6d28fd57aa2b0b9bacfb37f4a2621e81ea947",
+      "sha256": "bb2e53a9e037b9d71250cbf16280845f40175fbf3b158466e746ffeaff68a325",
       "expectedMirrorOf": null
     },
     {
@@ -765,10 +765,10 @@
     {
       "id": "claude-agent-security-reviewer.claude",
       "logicalName": "claude-agent-security-reviewer",
-      "sourcePath": "artifacts/2.14.0/claude/agents/security-reviewer.md",
+      "sourcePath": "artifacts/4.5.0/claude/agents/security-reviewer.md",
       "destination": ".claude/agents/security-reviewer.md",
       "harness": "claude",
-      "sha256": "31cf4fc2986bd0d4ecfa6be2fc983ac9885aebf0d1cc438393c150a1b9523775",
+      "sha256": "d6d987250d6fc174a31999418022b428b97b77acc6c161139a8378cadba8893c",
       "expectedMirrorOf": null
     },
     {

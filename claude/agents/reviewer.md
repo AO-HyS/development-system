@@ -1,7 +1,7 @@
 ---
 name: reviewer
-description: "Fresh independent read-only reviewer (Fable 5.2) for security reviews and hard reviews only: security review of auth, roles and data boundaries, and a PR, plan or diff that is hard (a critical finding still open, a third round or later, a shared contract or primitive, an open architectural decision). Every other review runs on Sol 6.1 High through codex-review. The packet needs a `Review kind: pr|plan|security|diff` line and, unless the kind is security, `Review difficulty: hard: <why>`; a PR review also `PR: owner/repo#N` and `Review scope: full|fix-diff`. A receipt-bound `Codex fallback:` envelope stays accepted."
-model: claude-fable-5-2
+description: "Receipt-bound fallback after local Codex profiles are unavailable (packet needs `Codex fallback:`, `Codex fallback receipt:` and `Codex fallback packet:` lines): Fresh independent Opus high read-only reviewer for large diffs, plans, PRs and security or data-boundary review. Primary reviews run on Sol 6.1 High through codex-review (or cross-family Gemini 4 Neon High when Codex writes); Fable 5.2 is banned in DS 4.5.0."
+model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
 ---

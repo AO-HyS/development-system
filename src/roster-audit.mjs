@@ -155,9 +155,10 @@ export function auditRoster(options = {}) {
   /** @type {Array<Record<string, unknown>>} */
   let rows;
   try {
-    const stdout = execFileSync("sqlite3", ["-readonly", "-json", dbPath, sql], {
+    const stdout = execFileSync("sqlite3", ["-init", "/dev/null", "-readonly", "-json", "-cmd", ".timeout 3000", dbPath, sql], {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
+      timeout: 10000,
       stdio: ["ignore", "pipe", "pipe"],
     });
     const trimmed = stdout.trim();

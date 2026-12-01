@@ -169,9 +169,21 @@ pageBytes = Buffer.byteLength(globalPage);
 if (pageBytes > pageBudget) throw new Error(`Global page is ${pageBytes} bytes, over ${pageBudget}`);
 let globalPageShippedPath = null;
 
+const updatedCodexAgents = new Set([
+  'codex-agent-fast-implementer',
+  'codex-agent-mechanical-worker',
+  'codex-agent-code-mapper',
+  'codex-agent-docs-researcher',
+]);
+
 for (const artifact of manifest.artifacts) {
   const name = artifact.logicalName;
   if (name === 'skill-catalog') artifact.sourcePath = `catalog/${catalogVersion}.json`;
+  if (updatedCodexAgents.has(name)) {
+    const filename = `${name.slice('codex-agent-'.length)}.toml`;
+    const nextPath = `${prefix}/agents/codex/${filename}`;
+    await ship(artifact, nextPath, await bytes(nextPath));
+  }
   if (name === 'claude-orchestration-policy-json') await ship(artifact, `${prefix}/runtime/claude-orchestration/policy.json`, await bytes('claude/orchestration/policy.json'));
   if (name === 'claude-orchestration-codex-review-mjs') await ship(artifact, `${prefix}/runtime/claude-orchestration/codex-review.mjs`, await bytes('claude/orchestration/codex-review.mjs'));
   if (name === 'claude-orchestration-roster-guard-mjs') await ship(artifact, `${prefix}/runtime/claude-orchestration/roster-guard.mjs`, await bytes('claude/orchestration/roster-guard.mjs'));
@@ -236,6 +248,27 @@ const antigravityRuleBytes = Buffer.byteLength(antigravityRule);
 if (antigravityRuleBytes > ruleBudget) throw new Error(`Antigravity rule is ${antigravityRuleBytes} bytes, over ${ruleBudget}`);
 const antigravityRuleArtifact = manifest.artifacts.find((/** @type {{logicalName:string}} */ artifact) => artifact.logicalName === 'antigravity-rule-orchestration-md');
 if (!antigravityRuleArtifact || !(await bytes(antigravityRuleArtifact.sourcePath)).equals(Buffer.from(antigravityRule))) throw new Error('The manifest does not ship the generated Antigravity rule');
+
+// DS 4.5.0 invariants: no Codex agent ships gpt-6-luna, and Claude policy/agents do not admit claude-fable-5-2.
+for (const artifact of manifest.artifacts) {
+  if (String(artifact.logicalName).startsWith('codex-agent-')) {
+    const text = (await bytes(artifact.sourcePath)).toString('utf8');
+    if (/\bgpt-6-luna\b/iu.test(text)) throw new Error(`Shipped Codex agent still references gpt-6-luna: ${artifact.sourcePath}`);
+  }
+  if (String(artifact.logicalName).startsWith('claude-agent-')) {
+    const text = (await bytes(artifact.sourcePath)).toString('utf8');
+    if (/^model:\s*.*fable/imu.test(text)) throw new Error(`Shipped Claude agent still uses Fable: ${artifact.sourcePath}`);
+  }
+}
+const policyArtifact = manifest.artifacts.find((/** @type {{logicalName:string}} */ artifact) => artifact.logicalName === 'claude-orchestration-policy-json');
+if (!policyArtifact) throw new Error('Missing claude-orchestration-policy-json in manifest');
+const shippedPolicy = JSON.parse((await bytes(policyArtifact.sourcePath)).toString('utf8'));
+if (shippedPolicy.review?.primary !== null && shippedPolicy.review?.primary !== undefined) {
+  throw new Error('Claude policy review.primary must be null in 4.5.0 (Fable primary review is retired)');
+}
+for (const [roleName, role] of Object.entries(shippedPolicy.roster ?? {})) {
+  if (/fable/iu.test(String(role?.model ?? ''))) throw new Error(`Shipped Claude policy role still uses Fable: ${roleName}`);
+}
 
 await output(`manifests/${version}.json`, JSON.stringify(manifest, null, 2) + '\n');
 const pkg = JSON.parse((await bytes('package.json')).toString());
