@@ -52,5 +52,3 @@ beta.
 
 - [xstate-v5](../xstate-v5/README.md) for projects on `xstate` 5
 - [stately](../stately/README.md) to view or check a machine in Stately
-- [model-based-testing](../model-based-testing/README.md) to generate tests
-  from a v6 machine

@@ -433,8 +433,10 @@ Report findings first. Change code only when the user asks, one candidate per
 change, in rank order. Follow
 [Make a machine explicit](references/implicit-machines.md#make-a-machine-explicit):
 
-1. Write characterization tests for the current observable behavior and one
-   regression test per confirmed finding, before changing anything.
+1. Record the current observable behavior (normal and edge paths) and exact
+   reproduction steps for each confirmed finding before changing anything. Do
+   not create or run automated tests or evals (unless explicitly authorized via
+   `development-system allow-tests`).
 2. Write the machine in XState v6 (`xstate@6` beta, the version the checker
    pins), using `createFSM` from `xstate/fsm` for flat machines with no
    hierarchy, parallel regions, or actors. When the project already depends
@@ -448,7 +450,10 @@ change, in rank order. Follow
    transitions come from the code with no estimate step, and
    [Check a fix](#check-a-fix) runs on the real machine. Guard and action
    behavior still comes from the rules file, each citing its implementation.
-   Save the machine to Stately, then run the full test suite.
+   Save the machine to Stately, then run the repository's allowed checks
+   (`typecheck`, `lint`, TLC / native checker when applicable) and live
+   behavioral verification (`verificar`) over the baseline and fixed paths;
+   never create or run automated tests.
 
 Not every candidate needs changing. Say so for a two-phase, single-owner
 candidate with no async step and no invalid combination. After the first

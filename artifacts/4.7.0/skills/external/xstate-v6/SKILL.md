@@ -1,6 +1,6 @@
 ---
 name: xstate-v6
-description: Write, review, test, and migrate XState v6 machines and actors by reading the documentation that ships inside the installed xstate package. Use when a project depends on xstate 6 (including betas), when the user asks for XState v6, or when migrating XState v5 code to v6. For a project on xstate 5, use the xstate-v5 skill instead.
+description: Write, review, verify, and migrate XState v6 machines and actors by reading the documentation that ships inside the installed xstate package. Use when a project depends on xstate 6 (including betas), when the user asks for XState v6, or when migrating XState v5 code to v6. For a project on xstate 5, use the xstate-v5 skill instead.
 ---
 
 # XState v6
@@ -60,16 +60,15 @@ These cause most v6 mistakes, so check them even after reading the docs:
 
 ## Verify
 
-- Typecheck without suppressions or broad casts.
-- Run the project's tests. Add tests for the paths you changed, including
-  failure, cancellation, and stop.
-- For a data-only definition, use the CLI that ships with the package:
-  `npx xstate validate`, `simulate`, `test` (with `never` and `reachable`
-  checks), and `replay` for a saved counterexample. The input formats are in
-  `agents.md`. A passing `test` covers only the event representatives you
-  supplied; report it that way.
-- When fixing a bug, save the failing event sequence first and replay it after
-  the fix.
+- Typecheck and lint without suppressions or broad casts.
+- Verify changed paths live (including failure, cancellation, and stop) through
+  the running app or `verificar`. Do not create or run automated tests or evals
+  (unless explicitly authorized via `development-system allow-tests`).
+- For a data-only definition, use the non-test CLI checks that ship with the
+  package (`npx xstate validate`, `simulate`, and `replay` for a saved
+  counterexample). The input formats are in `agents.md`.
+- When fixing a bug, record the failing event sequence first and replay it
+  after the fix.
 
 ## Migrate from v5
 

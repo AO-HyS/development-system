@@ -175,17 +175,13 @@ See `references/advanced-patterns.md` for concrete persistence and hydration pat
 
 ## Verify behavior
 
-Type-check changed code and run the relevant existing tests. If the flow has
-no focused test, start an actor, send the affected events, and inspect the
-resulting snapshots. Include a rejected event or failure path when the change
-affects one. If a check fails, trace the first unexpected snapshot back to its
-transition, guard, or invoke, correct it, and rerun the same check. Report
-which checks you ran.
-
-When asked to write tests, assert transitions, guards, and actor outcomes. For
-UI tests, check the behavior users can observe. See
-[XState testing](https://stately.ai/docs/testing) and
-[path generation](https://stately.ai/docs/graph).
+Type-check and lint changed code, then verify transitions, guards, and actor
+outcomes live through the real app entry point or `verificar` (never create or
+run automated tests or evals unless explicitly authorized via
+`development-system allow-tests`). Include a rejected event or failure path when
+the change affects one. If a check fails, trace the first unexpected state back
+to its transition, guard, or invoke, correct it, and rerun the same check.
+Report which checks you ran and any path left unverified.
 
 ## Optional tools
 

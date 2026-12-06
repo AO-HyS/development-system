@@ -75,7 +75,7 @@
       "sourcePath": "catalog/0.94.0.json",
       "destination": ".codex/development-system/skills.json",
       "harness": "codex",
-      "sha256": "49d8e9a9a932add900233f882863725eddbd01955e04225555ebf50d60a73594",
+      "sha256": "757cca4a24b61ef299df927f45a45a4268149a0a6678287b1bcc52b342a1359d",
       "expectedMirrorOf": null
     },
     {

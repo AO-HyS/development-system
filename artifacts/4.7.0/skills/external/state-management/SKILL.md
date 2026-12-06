@@ -72,8 +72,10 @@ status.
 ## Verify the model
 
 For a design, walk a normal path and a failing or out-of-order path through
-the event and transition list. For a refactor, run the affected tests or
-replay those paths through the existing entry point. Check the observable
+the event and transition list. For a refactor, typecheck, lint, and replay
+those paths through the existing entry point (never creating or running
+automated tests or evals unless explicitly authorized via
+`development-system allow-tests`). Check the observable
 state and effects against the invariants. If a path fails, revise the event,
 transition, or owner that caused the mismatch, then rerun the same path.
 Report any path you could only check by inspection.

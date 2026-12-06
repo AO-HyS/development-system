@@ -210,9 +210,10 @@ Report the findings first and change code only when the user asks. Make one
 candidate explicit per change, in rank order, and preserve external behavior
 unless the user authorizes a change.
 
-1. **Tests first.** Write characterization tests that drive the candidate's
-   real entry points and assert what a user or caller observes today. Add one
-   regression test per confirmed finding; it fails before the change.
+1. **Baseline first.** Record what a user or caller observes today across the
+   candidate's real entry points and document exact reproduction steps for each
+   confirmed finding before changing anything. Do not create or run automated
+   tests or evals (unless explicitly authorized via `development-system allow-tests`).
 2. **Pick the library.** Use XState v6 (`xstate@6` beta, pinned to the version
    the native checker uses). Use `createFSM` from `xstate/fsm` for a flat
    machine with no hierarchy, parallel regions, or actors, and `setup` or
@@ -235,8 +236,10 @@ unless the user authorizes a change.
    [Check a fix](../SKILL.md#check-a-fix) runs on the real machine. Guard and
    action behavior still comes from the rules file; cite each implementation's
    `path:line`. Save the machine to Stately.
-5. **Run the whole suite**, then the characterization and regression tests
-   again.
+5. **Run allowed verification**: run the repository's `typecheck`, `lint`,
+   and native checker / TLC where applicable, then verify the baseline and
+   fixed paths live (`verificar` / real browser or CLI). Never create or run
+   automated tests.
 
 ```ts
 // xstate-version: 6

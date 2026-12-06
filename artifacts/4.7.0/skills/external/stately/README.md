@@ -250,11 +250,12 @@ It never reads an installed pstack plugin or requires one at runtime.
 Use Stately to make the upload flags explicit.
 ```
 
-The skill writes tests for the current behavior first, then replaces the flags
+The skill records the current observable behavior first, then replaces the flags
 with an XState machine and deletes the flags it replaces. It uses XState v6 beta
 by default, or XState v5 when the project already depends on it. It checks the
-new machine against the same rules and runs the test suite. This is the only
-request that changes your code. See
+new machine against the same rules and verifies with allowed repository checks
+(`typecheck`, `lint`, live verification) without creating or running automated
+tests. This is the only request that changes your code. See
 [Make a machine explicit](references/implicit-machines.md#make-a-machine-explicit).
 
 ### Model a flow in Stately

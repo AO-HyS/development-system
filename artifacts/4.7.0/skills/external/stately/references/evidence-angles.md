@@ -37,18 +37,18 @@ gets. Record disagreements as findings. Do not change the model to hide them.
    the behavior. Never cite a file you have not opened, and never cite your own
    working notes or generated output.
 
-## Add tests and docs as evidence
+## Add docs and verification receipts as evidence
 
-1. Read the test suite and rewrite each test as a Given/When/Then statement
-   about what a user does and sees, without selectors, test IDs or helper
-   names. Classify each one as a user flow, an edge case or an implementation
-   detail.
+1. Read existing verification receipts (such as `verificar` runs or live
+   observations) and rewrite each observed path as a Given/When/Then statement
+   about what a user does and sees, without selectors or internal helper names.
+   Do not create or run automated tests.
 2. Read the user docs and extract each documented capability or rule as a
    Given/When/Then claim with its file and line range.
-3. Match tests and claims to journey states and transitions. A match must
+3. Match receipts and claims to journey states and transitions. A match must
    describe the same situation, action and outcome, not only the same area.
 4. Append matches to the entity's evidence and keep its existing entries:
-   `{ "source": "tests/onboarding.e2e.ts:12", "status": "observed", "description": "Test: ..." }`
+   `{ "source": "docs/verification/onboarding.md:12", "status": "observed", "description": "Observed: ..." }`
    and `{ "source": "docs/user/setup.md:3-7", "status": "inferred", "description": "Docs: ..." }`.
    With `edit_stately_model`, set the entity's `meta` key `@statelyai.evidence`
    to the full list and keep its other `meta` keys. Hosts that render MCP apps

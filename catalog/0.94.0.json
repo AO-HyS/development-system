@@ -2325,7 +2325,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-accessibility",
           "destination": ".agents/skills/better-accessibility",
-          "folderSha256": "425d0046659b283036e2eb00e4efa64c311760578ed70222f7b2ec6f14a3365d",
+          "folderSha256": "e0b04d5566af680af6f35950ef165a0b9adc60fe2d028d77cb66f73037496d8c",
           "expectedMirrorOf": null
         },
         {
@@ -2333,7 +2333,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-accessibility",
           "destination": ".claude/skills/better-accessibility",
-          "folderSha256": "425d0046659b283036e2eb00e4efa64c311760578ed70222f7b2ec6f14a3365d",
+          "folderSha256": "e0b04d5566af680af6f35950ef165a0b9adc60fe2d028d77cb66f73037496d8c",
           "expectedMirrorOf": "better-accessibility.codex",
           "install": "symlink"
         },
@@ -2342,7 +2342,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-accessibility",
           "destination": ".gemini/config/skills/better-accessibility",
-          "folderSha256": "425d0046659b283036e2eb00e4efa64c311760578ed70222f7b2ec6f14a3365d",
+          "folderSha256": "e0b04d5566af680af6f35950ef165a0b9adc60fe2d028d77cb66f73037496d8c",
           "expectedMirrorOf": "better-accessibility.codex",
           "install": "symlink"
         }
@@ -2423,7 +2423,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/internal/better-interface",
           "destination": ".agents/skills/better-interface",
-          "folderSha256": "fb11978189b54c0e2e306533829ad5d326033ed2efa60c1969ce3bdc6f82ece6",
+          "folderSha256": "cf1b5fd5c3299c65ebcb74d6dc5923d41e54c7f8be28f15ddfc27dc9dda6f5b4",
           "expectedMirrorOf": null
         },
         {
@@ -2431,7 +2431,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/internal/better-interface",
           "destination": ".claude/skills/better-interface",
-          "folderSha256": "fb11978189b54c0e2e306533829ad5d326033ed2efa60c1969ce3bdc6f82ece6",
+          "folderSha256": "cf1b5fd5c3299c65ebcb74d6dc5923d41e54c7f8be28f15ddfc27dc9dda6f5b4",
           "expectedMirrorOf": "better-interface.codex",
           "install": "symlink"
         },
@@ -2440,7 +2440,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/internal/better-interface",
           "destination": ".gemini/config/skills/better-interface",
-          "folderSha256": "fb11978189b54c0e2e306533829ad5d326033ed2efa60c1969ce3bdc6f82ece6",
+          "folderSha256": "cf1b5fd5c3299c65ebcb74d6dc5923d41e54c7f8be28f15ddfc27dc9dda6f5b4",
           "expectedMirrorOf": "better-interface.codex",
           "install": "symlink"
         }
@@ -2472,7 +2472,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-layout",
           "destination": ".agents/skills/better-layout",
-          "folderSha256": "02d62e9f0a5075a2060d48115e15e8746ea91f68ff38e19e5c19c1e7ef93949f",
+          "folderSha256": "39c94271bfe396a0631d7b96b33e543dcbc2a32f6bda4348abf15d9b3d1d54bc",
           "expectedMirrorOf": null
         },
         {
@@ -2480,7 +2480,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-layout",
           "destination": ".claude/skills/better-layout",
-          "folderSha256": "02d62e9f0a5075a2060d48115e15e8746ea91f68ff38e19e5c19c1e7ef93949f",
+          "folderSha256": "39c94271bfe396a0631d7b96b33e543dcbc2a32f6bda4348abf15d9b3d1d54bc",
           "expectedMirrorOf": "better-layout.codex",
           "install": "symlink"
         },
@@ -2489,7 +2489,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-layout",
           "destination": ".gemini/config/skills/better-layout",
-          "folderSha256": "02d62e9f0a5075a2060d48115e15e8746ea91f68ff38e19e5c19c1e7ef93949f",
+          "folderSha256": "39c94271bfe396a0631d7b96b33e543dcbc2a32f6bda4348abf15d9b3d1d54bc",
           "expectedMirrorOf": "better-layout.codex",
           "install": "symlink"
         }
@@ -2521,7 +2521,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-typography",
           "destination": ".agents/skills/better-typography",
-          "folderSha256": "be2ae60551e6b76c2c1a62a920e333d6fa0489a3842fcb7aebae0e0ac4c11c66",
+          "folderSha256": "f82ce510bb644777e8d3dbb1a74c066e81b4136704930a49317239f8248add63",
           "expectedMirrorOf": null
         },
         {
@@ -2529,7 +2529,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-typography",
           "destination": ".claude/skills/better-typography",
-          "folderSha256": "be2ae60551e6b76c2c1a62a920e333d6fa0489a3842fcb7aebae0e0ac4c11c66",
+          "folderSha256": "f82ce510bb644777e8d3dbb1a74c066e81b4136704930a49317239f8248add63",
           "expectedMirrorOf": "better-typography.codex",
           "install": "symlink"
         },
@@ -2538,7 +2538,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-typography",
           "destination": ".gemini/config/skills/better-typography",
-          "folderSha256": "be2ae60551e6b76c2c1a62a920e333d6fa0489a3842fcb7aebae0e0ac4c11c66",
+          "folderSha256": "f82ce510bb644777e8d3dbb1a74c066e81b4136704930a49317239f8248add63",
           "expectedMirrorOf": "better-typography.codex",
           "install": "symlink"
         }
@@ -2570,7 +2570,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-ui",
           "destination": ".agents/skills/better-ui",
-          "folderSha256": "730a7445e1e2d012604c8db2adfd93fa3c45c23014ac76ead9a45e97f83ba506",
+          "folderSha256": "af7b5ab61467cacb27a0fd90cbf2251137bd44613de07700398eebc4e81b6e21",
           "expectedMirrorOf": null
         },
         {
@@ -2578,7 +2578,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-ui",
           "destination": ".claude/skills/better-ui",
-          "folderSha256": "730a7445e1e2d012604c8db2adfd93fa3c45c23014ac76ead9a45e97f83ba506",
+          "folderSha256": "af7b5ab61467cacb27a0fd90cbf2251137bd44613de07700398eebc4e81b6e21",
           "expectedMirrorOf": "better-ui.codex",
           "install": "symlink"
         },
@@ -2587,7 +2587,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-ui",
           "destination": ".gemini/config/skills/better-ui",
-          "folderSha256": "730a7445e1e2d012604c8db2adfd93fa3c45c23014ac76ead9a45e97f83ba506",
+          "folderSha256": "af7b5ab61467cacb27a0fd90cbf2251137bd44613de07700398eebc4e81b6e21",
           "expectedMirrorOf": "better-ui.codex",
           "install": "symlink"
         }
@@ -2668,7 +2668,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/internal/interface-review",
           "destination": ".agents/skills/interface-review",
-          "folderSha256": "d581b1563c3f5be885a66983f30ca521a392a65e55a75625a15af72604d42560",
+          "folderSha256": "2086883a2abfc503a6ff6eab67906cfe80c27b412069155e239ad0c884f96f32",
           "expectedMirrorOf": null
         },
         {
@@ -2676,7 +2676,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/internal/interface-review",
           "destination": ".claude/skills/interface-review",
-          "folderSha256": "d581b1563c3f5be885a66983f30ca521a392a65e55a75625a15af72604d42560",
+          "folderSha256": "2086883a2abfc503a6ff6eab67906cfe80c27b412069155e239ad0c884f96f32",
           "expectedMirrorOf": "interface-review.codex",
           "install": "symlink"
         },
@@ -2685,7 +2685,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/internal/interface-review",
           "destination": ".gemini/config/skills/interface-review",
-          "folderSha256": "d581b1563c3f5be885a66983f30ca521a392a65e55a75625a15af72604d42560",
+          "folderSha256": "2086883a2abfc503a6ff6eab67906cfe80c27b412069155e239ad0c884f96f32",
           "expectedMirrorOf": "interface-review.codex",
           "install": "symlink"
         }
@@ -4818,7 +4818,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-motion",
           "destination": ".agents/skills/better-motion",
-          "folderSha256": "f3cf765126604d33364eda6d6fa94917501c74226310243648f3f3c85a2b106f",
+          "folderSha256": "5c61c525a7058850ae288bd4dbbec614e49132dca14bea39e2a4359e39b2ef3c",
           "expectedMirrorOf": null
         },
         {
@@ -4826,7 +4826,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-motion",
           "destination": ".claude/skills/better-motion",
-          "folderSha256": "f3cf765126604d33364eda6d6fa94917501c74226310243648f3f3c85a2b106f",
+          "folderSha256": "5c61c525a7058850ae288bd4dbbec614e49132dca14bea39e2a4359e39b2ef3c",
           "expectedMirrorOf": "better-motion.codex",
           "install": "symlink"
         },
@@ -4835,7 +4835,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/upstream/better-motion",
           "destination": ".gemini/config/skills/better-motion",
-          "folderSha256": "f3cf765126604d33364eda6d6fa94917501c74226310243648f3f3c85a2b106f",
+          "folderSha256": "5c61c525a7058850ae288bd4dbbec614e49132dca14bea39e2a4359e39b2ef3c",
           "expectedMirrorOf": "better-motion.codex",
           "install": "symlink"
         }
@@ -4867,7 +4867,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/state-management",
           "destination": ".agents/skills/state-management",
-          "folderSha256": "f0aaf30cbe0fca6b953b395548cf6a93f9d52bc225ba04611ae419823e566343",
+          "folderSha256": "14bb502631a55b9d0a05b87c9fce3f7042f5dcb49f5827a351c20e5a7dde0e31",
           "expectedMirrorOf": null
         },
         {
@@ -4875,7 +4875,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/state-management",
           "destination": ".claude/skills/state-management",
-          "folderSha256": "f0aaf30cbe0fca6b953b395548cf6a93f9d52bc225ba04611ae419823e566343",
+          "folderSha256": "14bb502631a55b9d0a05b87c9fce3f7042f5dcb49f5827a351c20e5a7dde0e31",
           "expectedMirrorOf": "state-management.codex",
           "install": "symlink"
         },
@@ -4884,7 +4884,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/state-management",
           "destination": ".gemini/config/skills/state-management",
-          "folderSha256": "f0aaf30cbe0fca6b953b395548cf6a93f9d52bc225ba04611ae419823e566343",
+          "folderSha256": "14bb502631a55b9d0a05b87c9fce3f7042f5dcb49f5827a351c20e5a7dde0e31",
           "expectedMirrorOf": "state-management.codex",
           "install": "symlink"
         }
@@ -4916,7 +4916,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".agents/skills/stately",
-          "folderSha256": "aff451bc5e70773f5d89716d7c24e7fa22c49bea7ab7926c11a3a2ed2fa54fe4",
+          "folderSha256": "989a61b62363dbb76d9bfcd43a273a4b5f2a55beb068820fd87c9db14ddeaaa3",
           "expectedMirrorOf": null
         },
         {
@@ -4924,7 +4924,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".claude/skills/stately",
-          "folderSha256": "aff451bc5e70773f5d89716d7c24e7fa22c49bea7ab7926c11a3a2ed2fa54fe4",
+          "folderSha256": "989a61b62363dbb76d9bfcd43a273a4b5f2a55beb068820fd87c9db14ddeaaa3",
           "expectedMirrorOf": "stately.codex",
           "install": "symlink"
         },
@@ -4933,7 +4933,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".gemini/config/skills/stately",
-          "folderSha256": "aff451bc5e70773f5d89716d7c24e7fa22c49bea7ab7926c11a3a2ed2fa54fe4",
+          "folderSha256": "989a61b62363dbb76d9bfcd43a273a4b5f2a55beb068820fd87c9db14ddeaaa3",
           "expectedMirrorOf": "stately.codex",
           "install": "symlink"
         }
@@ -4965,7 +4965,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v5",
           "destination": ".agents/skills/xstate-v5",
-          "folderSha256": "20b0727f275d9ca7b5f2c09d025e51028a46308509164935ab8201872b8a14da",
+          "folderSha256": "8092a459176e8bf9b5371de17b95ee4630bedbde6f71e9a1e75dbc9f4a8655ff",
           "expectedMirrorOf": null
         },
         {
@@ -4973,7 +4973,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v5",
           "destination": ".claude/skills/xstate-v5",
-          "folderSha256": "20b0727f275d9ca7b5f2c09d025e51028a46308509164935ab8201872b8a14da",
+          "folderSha256": "8092a459176e8bf9b5371de17b95ee4630bedbde6f71e9a1e75dbc9f4a8655ff",
           "expectedMirrorOf": "xstate-v5.codex",
           "install": "symlink"
         },
@@ -4982,7 +4982,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v5",
           "destination": ".gemini/config/skills/xstate-v5",
-          "folderSha256": "20b0727f275d9ca7b5f2c09d025e51028a46308509164935ab8201872b8a14da",
+          "folderSha256": "8092a459176e8bf9b5371de17b95ee4630bedbde6f71e9a1e75dbc9f4a8655ff",
           "expectedMirrorOf": "xstate-v5.codex",
           "install": "symlink"
         }
@@ -5014,7 +5014,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v6",
           "destination": ".agents/skills/xstate-v6",
-          "folderSha256": "3dbfbbda9ba4620e0b6f6535557756b5003ce66e624bfeb63ac40534ae0f08ba",
+          "folderSha256": "f12143a4d0b8d39164892c9631714c65bbe3c888aca2ab168a5347afad84ef52",
           "expectedMirrorOf": null
         },
         {
@@ -5022,7 +5022,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v6",
           "destination": ".claude/skills/xstate-v6",
-          "folderSha256": "3dbfbbda9ba4620e0b6f6535557756b5003ce66e624bfeb63ac40534ae0f08ba",
+          "folderSha256": "f12143a4d0b8d39164892c9631714c65bbe3c888aca2ab168a5347afad84ef52",
           "expectedMirrorOf": "xstate-v6.codex",
           "install": "symlink"
         },
@@ -5031,7 +5031,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v6",
           "destination": ".gemini/config/skills/xstate-v6",
-          "folderSha256": "3dbfbbda9ba4620e0b6f6535557756b5003ce66e624bfeb63ac40534ae0f08ba",
+          "folderSha256": "f12143a4d0b8d39164892c9631714c65bbe3c888aca2ab168a5347afad84ef52",
           "expectedMirrorOf": "xstate-v6.codex",
           "install": "symlink"
         }
