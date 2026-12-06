@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @ts-check
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { lstat, mkdir, open, readFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -453,7 +454,21 @@ const html = `<!doctype html>
 `;
 
 await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, html);
+const outFlags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0);
+let handle;
+try {
+  handle = await open(outputPath, outFlags, 0o644);
+} catch (error) {
+  if (error instanceof Error && 'code' in error && (error.code === 'EEXIST' || error.code === 'ELOOP')) {
+    throw new Error(`Refusing to overwrite existing destination (file, symlink, or hardlink): ${outputPath}`);
+  }
+  throw error;
+}
+try {
+  await handle.writeFile(html, 'utf8');
+} finally {
+  await handle.close();
+}
 
 console.log(JSON.stringify({
   htmlPath: outputPath,

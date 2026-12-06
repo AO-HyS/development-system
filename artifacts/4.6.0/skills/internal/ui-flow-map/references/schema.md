@@ -6,7 +6,7 @@ Pass a single UTF-8 JSON file (`<= 2 MiB`) to:
 node <skill-dir>/scripts/render.mjs --input /path/to/map.json --output /path/to/flow-map.html
 ```
 
-Image paths (`image`, `beforeImage`) resolve relative to the directory of `--input` (or as absolute paths) and must point to readable regular raster files (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`; max `10 MiB` per file). The renderer embeds them as base64 data URIs so the output HTML is completely self-contained.
+Image paths (`image`, `beforeImage`) resolve relative to the directory of `--input` (or as absolute paths) and must point to readable regular raster files (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`; max `10 MiB` per file). The renderer embeds them as base64 data URIs so the output HTML is completely self-contained. `--output` is written exclusively (`O_CREAT | O_EXCL | O_NOFOLLOW`) and refuses existing files, symlinks, or hardlinks to prevent accidental overwrite.
 
 ## Top-level object
 

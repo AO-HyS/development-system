@@ -151,11 +151,11 @@
   let showAllCross = false;
   let baView = DATA.mode === 'before-after' ? 'compare' : 'after';
 
-  const hasBeforeAfter = DATA.mode === 'before-after' || DATA.nodes.some(n => Boolean(n.beforeImage));
+  const hasBeforeAfter = DATA.mode === 'before-after' || DATA.nodes.some(n => Boolean(n.beforeImageDataUri));
   const totalCaptured = DATA.nodes.filter(n => n.evidence === 'captured').length;
   const totalCodeOnly = DATA.nodes.filter(n => n.evidence === 'code_only').length;
   const totalMocks = DATA.nodes.filter(n => n.evidence === 'mock').length;
-  const totalChanged = DATA.nodes.filter(n => n.beforeImage || (n.changeStatus && n.changeStatus !== 'unchanged')).length;
+  const totalChanged = DATA.nodes.filter(n => Boolean(n.beforeImageDataUri) || (n.changeStatus && n.changeStatus !== 'unchanged')).length;
   const totalNodeFindings = DATA.nodes.filter(n => (n.findings && n.findings.length > 0)).length;
 
   document.getElementById('statsPill').textContent = I18N.counts(totalCaptured, totalCodeOnly, totalMocks, DATA.edges.length);
