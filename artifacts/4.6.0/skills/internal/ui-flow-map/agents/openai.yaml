@@ -1,0 +1,4 @@
+interface:
+  display_name: "ui-flow-map"
+  short_description: "Interactive zoomable map of app screens, states, overlays, and labeled transitions"
+  default_prompt: "Use $ui-flow-map to audit this app's screens, visual states, overlays, and transitions into a zoomable HTML canvas and coverage inventory."
