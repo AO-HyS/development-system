@@ -4275,7 +4275,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.6.0/skills/internal/ui-flow-map",
           "destination": ".agents/skills/ui-flow-map",
-          "folderSha256": "cea97d0fbf526d9bf49f475ff2c0e58e4efab16696e6c5af80e0d26fd0368ec7",
+          "folderSha256": "b551780c6b01418f6249ad429b6294039d8937b8c7be305c7cedd680d0e8301f",
           "expectedMirrorOf": null
         },
         {
@@ -4283,7 +4283,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.6.0/skills/internal/ui-flow-map",
           "destination": ".claude/skills/ui-flow-map",
-          "folderSha256": "cea97d0fbf526d9bf49f475ff2c0e58e4efab16696e6c5af80e0d26fd0368ec7",
+          "folderSha256": "b551780c6b01418f6249ad429b6294039d8937b8c7be305c7cedd680d0e8301f",
           "expectedMirrorOf": "ui-flow-map.codex",
           "install": "symlink"
         },
@@ -4292,7 +4292,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.6.0/skills/internal/ui-flow-map",
           "destination": ".gemini/config/skills/ui-flow-map",
-          "folderSha256": "cea97d0fbf526d9bf49f475ff2c0e58e4efab16696e6c5af80e0d26fd0368ec7",
+          "folderSha256": "b551780c6b01418f6249ad429b6294039d8937b8c7be305c7cedd680d0e8301f",
           "expectedMirrorOf": "ui-flow-map.codex",
           "install": "symlink"
         }

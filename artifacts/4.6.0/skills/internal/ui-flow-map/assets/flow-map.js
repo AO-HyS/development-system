@@ -788,9 +788,10 @@
 
   // Pan & zoom interactions
   let dragging = false, startX = 0, startY = 0;
+  const hasClosest = (target, sel) => target instanceof Element && Boolean(target.closest(sel));
   viewport.addEventListener('mousedown', ev => {
     if (ev.button !== 0) return;
-    if (ev.target.closest('.node-card, .inspector, .findings-drawer, .legend-float')) return;
+    if (hasClosest(ev.target, '.node-card, .inspector, .findings-drawer, .legend-float')) return;
     dragging = true;
     startX = ev.clientX - tx;
     startY = ev.clientY - ty;
@@ -808,10 +809,10 @@
     viewport.classList.remove('dragging');
   });
   viewport.addEventListener('click', ev => {
-    if (!ev.target.closest('.node-card, .inspector, .findings-drawer')) clearSelection();
+    if (!hasClosest(ev.target, '.node-card, .inspector, .findings-drawer')) clearSelection();
   });
   viewport.addEventListener('wheel', ev => {
-    if (ev.target.closest('.inspector, .findings-drawer')) return;
+    if (hasClosest(ev.target, '.inspector, .findings-drawer')) return;
     ev.preventDefault();
     const rect = viewport.getBoundingClientRect();
     const mx = ev.clientX - rect.left;
@@ -844,7 +845,7 @@
       if (lightbox.classList.contains('open')) closeLightbox();
       else if (findingsDrawer.classList.contains('open')) findingsDrawer.classList.remove('open');
       else clearSelection();
-    } else if (!ev.target.closest('input, textarea')) {
+    } else if (!hasClosest(ev.target, 'input, textarea')) {
       if (ev.key === '+' || ev.key === '=') { scale = Math.min(2.4, scale * 1.18); applyTransform(); }
       else if (ev.key === '-') { scale = Math.max(0.14, scale / 1.18); applyTransform(); }
       else if (ev.key === '0') { fitAll(); }
