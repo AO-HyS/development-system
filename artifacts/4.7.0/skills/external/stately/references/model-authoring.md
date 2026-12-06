@@ -183,11 +183,12 @@ bug, provide the rule, its domain meaning, and the path using the report's step
 numbers. Preserve closing loops/stutters, say what the model omits and what the
 chart hides, and give the command with a fresh `--out` directory.
 
-For code models, replay each action against the real application through its
-existing tests or a live reproduction. Drive only entry points a user, client,
-or peer can reach, and check observable effects, not only model positions. A
-test that asserts a flag it set itself, calls private helpers, or greps source
-proves nothing about the application. Say which part of a conclusion a run
+For code models, replay each action as a live reproduction against the running
+application or authorized CLI (never create or run automated tests). Drive only
+entry points a user, client, or peer can reach, and check observable effects,
+not only model positions. A synthetic check that asserts a flag it set itself,
+calls private helpers, or greps source proves nothing about the application. Say
+which part of a conclusion a run
 proves and which part rests on reading the code. If the path fails to reproduce, first suspect the model or its mapping
 to real operations; investigate before claiming an application defect. Record
 actual passed/failed checks separately from formal results, or `not-run` with a

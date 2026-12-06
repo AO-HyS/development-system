@@ -4916,7 +4916,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".agents/skills/stately",
-          "folderSha256": "c819d2fd672ddf0263e432d669d52954b3567b1628dda6d2f37cabc26a37c6b6",
+          "folderSha256": "712faf79f2c32ccd84cef4840ecc27e1b6ec7d4bdc7b25485c0ef6fee33a4988",
           "expectedMirrorOf": null
         },
         {
@@ -4924,7 +4924,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".claude/skills/stately",
-          "folderSha256": "c819d2fd672ddf0263e432d669d52954b3567b1628dda6d2f37cabc26a37c6b6",
+          "folderSha256": "712faf79f2c32ccd84cef4840ecc27e1b6ec7d4bdc7b25485c0ef6fee33a4988",
           "expectedMirrorOf": "stately.codex",
           "install": "symlink"
         },
@@ -4933,7 +4933,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".gemini/config/skills/stately",
-          "folderSha256": "c819d2fd672ddf0263e432d669d52954b3567b1628dda6d2f37cabc26a37c6b6",
+          "folderSha256": "712faf79f2c32ccd84cef4840ecc27e1b6ec7d4bdc7b25485c0ef6fee33a4988",
           "expectedMirrorOf": "stately.codex",
           "install": "symlink"
         }
