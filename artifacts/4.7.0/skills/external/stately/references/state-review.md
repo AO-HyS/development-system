@@ -122,20 +122,18 @@ n. <acting line> (path:line): <what it does without the check>
 consequence: <what the user or data ends up with>
 introduced by: <diff line or "pre-existing">
 fix: <smallest change, such as moving the reset into finally>
-test: <sketch, not run>
+reproduction: <manual steps, not run>
 ```
 
-### Test sketch
+### Reproduction sketch
 
-Give each finding a test sketch in the repository's own test runner and
-style; copy the setup from an existing test of the same module. Each numbered
-step becomes one arrange or act line, and the assertion states that the
-consequence does not happen (the button is enabled again, the receipt is sent
-once). Mark it `sketch, not run`. Run it only when the user asks; a sketch that
-passes against the head means the finding is wrong, as in
-[Verify before reporting](state-bugs.md#verify-before-reporting). When the
-repository has no tests for the module, describe the sequence as a manual
-reproduction instead.
+Give each finding a manual reproduction sketch against the real application
+entry points (browser or CLI; never create or run automated tests). Each
+numbered step becomes one user or system action, and the expected observation
+states that the consequence does not happen (the button is enabled again, the
+receipt is sent once). Mark it `sketch, not run`. Run it live only when the
+user asks; a replay that does not reproduce against the head means the finding
+is wrong, as in [Verify before reporting](state-bugs.md#verify-before-reporting).
 
 ### Bug path diagram
 
@@ -186,8 +184,8 @@ cleared, or not checked), and the deciding `path:line`. Keep cleared rows to
 one line each.
 
 When posting to a PR, post each finding and question as an inline comment on
-its acting line or its introducing diff line, with the sequence, the test
-sketch, and the diagram link plus its Mermaid when there is one. Label questions as questions. Ask before posting; a
+its acting line or its introducing diff line, with the sequence, the
+reproduction sketch, and the diagram link plus its Mermaid when there is one. Label questions as questions. Ask before posting; a
 review comment is outward-facing.
 
 ## Make it explicit
@@ -195,5 +193,6 @@ review comment is outward-facing.
 When a finding comes from flags that encode one lifecycle, offer the smallest
 change that makes the states explicit in the existing framework: a
 discriminated union, a reducer, or a statechart. For a consequential finding,
-offer to model the sequence and check it, then replay the counterexample as a
-test, as in [Verify before reporting](state-bugs.md#verify-before-reporting).
+offer to model the sequence and check it, then replay the counterexample live
+against the running app (never automated tests), as in
+[Verify before reporting](state-bugs.md#verify-before-reporting).

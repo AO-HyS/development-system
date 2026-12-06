@@ -76,7 +76,7 @@ part maps to a stronger Stately workflow:
 | States and transitions of each machine | Inventory document with a transition table citing `path:line`, updated in place on re-runs |
 | Possible bugs | Twelve state bug kinds, absence checks, and the evidence format with a re-trace ([state-bugs.md](state-bugs.md)) |
 | Diagrams | A Stately link per candidate, in rank order |
-| Refactor suggestions | [Make a machine explicit](../SKILL.md#make-a-machine-explicit): tests first, XState v6, replaced flags deleted, the real machine checked with the same rules |
+| Refactor suggestions | [Make a machine explicit](../SKILL.md#make-a-machine-explicit): baseline first, XState v6, replaced flags deleted, the real machine checked with the same rules (no automated tests) |
 | Confidence that a fix works | [Check a fix](../SKILL.md#check-a-fix) and an application replay |
 | Review of new changes | [Review a change for state bugs](../SKILL.md#review-a-change-for-state-bugs), benchmarked in the evaluation results |
 | Fewer implicit machines later | The repository rule in [Prevent new implicit machines](implicit-machines.md#prevent-new-implicit-machines) |
@@ -89,20 +89,17 @@ plus the three local label/module-provenance adaptations. Record every future ed
 `scripts/engine/` in `upstream.json` and in [Vendored engine version](#vendored-engine-version). Packaging omits unused legacy
 launchers and the development corpus; the owned runtime needs neither.
 
-Repository checks run the source lock before checker/workflow tests. To audit a
-new upstream checkout without making it a runtime dependency:
+To audit a new upstream checkout without making it a runtime dependency:
 
 ```sh
 node scripts/check-stately-engine.mjs --upstream /path/to/statechart/scripts
-pnpm test:skill
-pnpm test:plugin
 ```
 
 An added, missing, or changed runtime file fails the source check. Review every
-upstream delta, update the explicit adaptation record, and add behavior cases
-before changing the baseline. Source equality complements actual TLC and
-installed-package checks; it does not replace them. Record executed platforms
-and test receipts in the repository's evaluation results.
+upstream delta, update the explicit adaptation record, and verify with live
+checks before changing the baseline. Source equality complements actual TLC and
+installed-package checks; it does not replace them. Never run or add automated
+tests or evals in managed repositories.
 
 ## Credits
 

@@ -4916,7 +4916,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".agents/skills/stately",
-          "folderSha256": "989a61b62363dbb76d9bfcd43a273a4b5f2a55beb068820fd87c9db14ddeaaa3",
+          "folderSha256": "c819d2fd672ddf0263e432d669d52954b3567b1628dda6d2f37cabc26a37c6b6",
           "expectedMirrorOf": null
         },
         {
@@ -4924,7 +4924,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".claude/skills/stately",
-          "folderSha256": "989a61b62363dbb76d9bfcd43a273a4b5f2a55beb068820fd87c9db14ddeaaa3",
+          "folderSha256": "c819d2fd672ddf0263e432d669d52954b3567b1628dda6d2f37cabc26a37c6b6",
           "expectedMirrorOf": "stately.codex",
           "install": "symlink"
         },
@@ -4933,7 +4933,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/stately",
           "destination": ".gemini/config/skills/stately",
-          "folderSha256": "989a61b62363dbb76d9bfcd43a273a4b5f2a55beb068820fd87c9db14ddeaaa3",
+          "folderSha256": "c819d2fd672ddf0263e432d669d52954b3567b1628dda6d2f37cabc26a37c6b6",
           "expectedMirrorOf": "stately.codex",
           "install": "symlink"
         }
@@ -5014,7 +5014,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v6",
           "destination": ".agents/skills/xstate-v6",
-          "folderSha256": "f12143a4d0b8d39164892c9631714c65bbe3c888aca2ab168a5347afad84ef52",
+          "folderSha256": "9c98c613585c551532ba19de2d08a07c21626068f59e679905d1a7246eca1e51",
           "expectedMirrorOf": null
         },
         {
@@ -5022,7 +5022,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v6",
           "destination": ".claude/skills/xstate-v6",
-          "folderSha256": "f12143a4d0b8d39164892c9631714c65bbe3c888aca2ab168a5347afad84ef52",
+          "folderSha256": "9c98c613585c551532ba19de2d08a07c21626068f59e679905d1a7246eca1e51",
           "expectedMirrorOf": "xstate-v6.codex",
           "install": "symlink"
         },
@@ -5031,7 +5031,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.7.0/skills/external/xstate-v6",
           "destination": ".gemini/config/skills/xstate-v6",
-          "folderSha256": "f12143a4d0b8d39164892c9631714c65bbe3c888aca2ab168a5347afad84ef52",
+          "folderSha256": "9c98c613585c551532ba19de2d08a07c21626068f59e679905d1a7246eca1e51",
           "expectedMirrorOf": "xstate-v6.codex",
           "install": "symlink"
         }

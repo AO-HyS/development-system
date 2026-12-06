@@ -114,6 +114,7 @@ bytes, including the full result reference where present.
 
 Recheck sends a coding-host request, preserving an immutable edited proposal.
 It does not execute shell strings in metadata or turn graph edits into a proof.
-The host resolves trusted workspace inputs, reconciles edits, reruns checks and
-application tests, then saves with the current revision. Keep the original
+The host resolves trusted workspace inputs, reconciles edits, reruns checker
+and live behavioral verification (never automated tests), then saves with the
+current revision. Keep the original
 native model separate from a synthetic explored/projection view.

@@ -47,7 +47,8 @@ by the coding host, never by the hosted Stately connection.
    snapshot requires current source review, not a claim of freshness.
 
 4. Implement the authorized intent in the application's existing stack and
-   mapped working directory. Use its existing test runner for real-code replay.
+   mapped working directory. Use live browser or CLI reproduction (`verificar`,
+   never automated tests) for real-code replay.
    A React reducer, backend handler, or other state library can stay as-is.
    Source access and implementation authorization must already be available.
 
@@ -55,7 +56,7 @@ by the coding host, never by the hosted Stately connection.
    independently. Include every edited file. Do not copy the proposed graph to
    manufacture a match. Call `save_stately_models` with the existing machineId
    and `proposalVersionId: versionId`. Report its verification result and any
-   differences separately from application-test results.
+   differences separately from live application-replay results.
 
 `save_stately_models` does not upload arbitrary files. Keep formal artifacts,
 specs, reports, and raw traces alongside the application or in accessible

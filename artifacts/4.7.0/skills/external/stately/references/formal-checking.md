@@ -185,23 +185,23 @@ reviewed assumptions, rule outcomes and proof/application limits, even when
 there is no chart. State-level `PROPERTY` predicates are identified as initial
 checks; use `INVARIANT` or temporal formulas for throughout-behavior obligations.
 
-After running the real application's tests/reproduction, write actual
-observations to a separate file:
+After running a live reproduction against the real application (never automated
+tests), write actual observations to a separate file:
 
 ```json
 [
   {
-    "name": "Late callback regression",
+    "name": "Late callback verification",
     "status": "passed",
-    "summary": "The existing application's regression test passed.",
-    "source": "src/payment.test.ts; pnpm test --run src/payment.test.ts"
+    "summary": "Live replay confirmed late callback is ignored after completion.",
+    "source": "docs/verification/payment-live-receipt.md"
   }
 ]
 ```
 
 Status is `passed`, `failed`, or `not-run`; name/summary are required and source
 is an optional citation. This records host observations; it does not execute or
-attest a test. Never copy this example as a claimed test run.
+attest a check. Never copy this example as a claimed live run.
 
 ```sh
 sh SKILL_DIR/scripts/stately-check record-app-checks RUN_DIR/graph.json actual-checks.json checked-with-app.graph.json
@@ -210,8 +210,8 @@ sh SKILL_DIR/scripts/stately-check freshness RUN_DIR/check-result.json --workspa
 
 The attachment command preserves the existing view seal and rejects edited or
 unbound graphs; it never reseals an edit. Save the new graph object. Original
-checker artifacts remain unchanged. Keep complete test output locally and cite
-it. Model playback and application tests stay distinct.
+checker artifacts remain unchanged. Keep complete live verification receipts
+locally and cite them. Model playback and live application checks stay distinct.
 
 `freshness` resolves `recheck.sourceFiles` inside the chosen physical workspace
 using that workspace as the base for relative source paths, and emits ready-to-use `currentArtifacts` for `get_stately_check_result`. Select the equivalent project root to compare a moved or second checkout. All `recheck` paths are relative to the workspace root, and `recheck.workingDirectory` is only the workspace folder name; Stately never stores absolute local paths and strips them from older reports. Missing

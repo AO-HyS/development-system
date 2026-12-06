@@ -194,7 +194,8 @@ and which part rests on reading the code.
 For a consequential finding, go further when the user asks or the cost of a
 miss is high (payments, sync, migrations, job queues, auth): build a small
 model of the sequence, check it with [Check invariants](../SKILL.md#check-invariants),
-and replay the counterexample as a test against the real code.
+and replay the counterexample live against the running application (never
+creating or running automated tests).
 
 ## The lead ledger
 

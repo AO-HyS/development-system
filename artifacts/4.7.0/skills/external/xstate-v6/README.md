@@ -1,6 +1,6 @@
 # XState v6 skill
 
-The `xstate-v6` skill teaches coding agents to write, review, test, and migrate
+The `xstate-v6` skill teaches coding agents to write, review, verify, and migrate
 XState v6 machines and actors. XState v6 ships its documentation inside the
 `xstate` package, so the skill points the agent at the installed docs instead
 of relying on memory or v5 examples.
@@ -35,8 +35,8 @@ The skill:
 - reads `node_modules/xstate/docs/agents.md` before writing code, then only the
   doc pages the task needs
 - checks the v6 rules that cause most mistakes, such as object-form transitions
-- verifies with the typechecker, the project's tests, and the `xstate` CLI
-  (`validate`, `simulate`, `test`, `replay`)
+- verifies with the typechecker, live verification (`verificar`, no automated
+  tests), and non-test `xstate` CLI checks (`validate`, `simulate`, `replay`)
 - migrates v5 code with `@xstate/codemod` and reports done only when `verify`
   exits 0
 
