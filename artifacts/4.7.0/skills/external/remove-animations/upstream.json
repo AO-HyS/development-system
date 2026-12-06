@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+  "path": "skills/remove-animations",
+  "localName": "remove-animations",
+  "license": "MIT",
+  "syncedAt": "2026-12-06",
+  "files": {
+    "SKILL.md": "228d98a3d05637f2ff8fc2d1c2bd88c14783c8c901105cac39a7ae24a4d3e408"
+  }
+}

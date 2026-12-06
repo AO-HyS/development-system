@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+  "path": "skills/ask-emil",
+  "localName": "ask-emil",
+  "license": "MIT",
+  "syncedAt": "2026-12-06",
+  "files": {
+    "SKILL.md": "28d6d7977c5c493d2ff4ac0f8d3f99eff49e3f40ccef9ee7fa053b8bf1e6df9c"
+  }
+}
