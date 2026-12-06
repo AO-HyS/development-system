@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+  "path": "skills/prototype",
+  "localName": "emil-prototype",
+  "license": "MIT",
+  "syncedAt": "2026-12-06",
+  "files": {
+    "PICKER.md": "6c1d7a8d1f34dbc83a2e2068cd49f42107f1d02fb4e80369bb4e978d1e026b8d",
+    "SKILL.md": "582427a8738b4f1df8d05ec30f414e5f493e6555ad192f36195f6aee4d5a0b7f"
+  }
+}
