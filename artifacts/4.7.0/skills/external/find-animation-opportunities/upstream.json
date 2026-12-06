@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+  "path": "skills/find-animation-opportunities",
+  "localName": "find-animation-opportunities",
+  "license": "MIT",
+  "syncedAt": "2026-12-06",
+  "files": {
+    "SKILL.md": "331479e0d867f90d637ef3ef1bdbbd38498d144ab493442afdfbc138abc751b4"
+  }
+}
