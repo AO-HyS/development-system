@@ -1,0 +1,140 @@
+{
+  "title": "Demo App · Mapa de Autenticación y Citas",
+  "subtitle": "Ejemplo compacto de paquete JSON con captura real, solo-código, mock ilustrativo y antes/después",
+  "language": "es",
+  "mode": "before-after",
+  "columnsPerFlow": 3,
+  "flows": [
+    {
+      "id": "auth",
+      "title": "1. Acceso y sesión",
+      "subtitle": "Login, validación, error 401 y timeout externo",
+      "color": "#0f766e"
+    },
+    {
+      "id": "appointments",
+      "title": "2. Citas del cliente",
+      "subtitle": "Vista vacía, lista activa y diálogo de confirmación",
+      "color": "#0284c7"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "login_initial",
+      "flow": "auth",
+      "title": "Iniciar sesión (inicial)",
+      "route": "/auth/sign-in",
+      "stateType": "initial",
+      "evidence": "captured",
+      "image": "./captures/login-initial.png",
+      "dataset": "Sin sesión",
+      "sourceRef": "src/views/auth/sign-in.tsx:24",
+      "notes": "Formulario estándar de correo y contraseña."
+    },
+    {
+      "id": "login_error_401",
+      "flow": "auth",
+      "title": "Error 401 credenciales inválidas",
+      "route": "/auth/sign-in",
+      "stateType": "error",
+      "evidence": "captured",
+      "image": "./captures/login-error-after.png",
+      "beforeImage": "./captures/login-error-before.png",
+      "changeStatus": "fixed",
+      "changeSummary": "Antes limpiaba la contraseña y disparaba doble error inline; ahora conserva el correo y muestra solo la alerta superior.",
+      "dataset": "Sin sesión",
+      "sourceRef": "src/views/auth/sign-in.tsx:88"
+    },
+    {
+      "id": "login_reset_email",
+      "flow": "auth",
+      "title": "Restablecer contraseña (correo externo)",
+      "route": "/auth/reset-password",
+      "stateType": "session",
+      "evidence": "code_only",
+      "unverifiedReason": "Requiere token real enviado por Resend fuera del ambiente local aislado.",
+      "sourceRef": "src/views/auth/reset-password.tsx:15"
+    },
+    {
+      "id": "appts_empty",
+      "flow": "appointments",
+      "title": "Citas (usuario nuevo vacío)",
+      "route": "/portal/appointments",
+      "stateType": "empty",
+      "evidence": "captured",
+      "image": "./captures/appts-empty.png",
+      "dataset": "Nuevo / Vacío",
+      "sourceRef": "src/views/appointments/list.tsx:41"
+    },
+    {
+      "id": "appts_billing_lock",
+      "flow": "appointments",
+      "title": "Escritura bloqueada por mora de clínica",
+      "route": "/portal/appointments",
+      "stateType": "guard",
+      "evidence": "mock",
+      "unverifiedReason": "Requiere clínica en mora real de Stripe; ilustrado a partir del componente BillingNotice.",
+      "mockCard": {
+        "heading": "Acción temporalmente deshabilitada",
+        "lines": [
+          "Tu clínica está actualizando su suscripción.",
+          "Tus citas pasadas siguen visibles en modo solo lectura."
+        ],
+        "cta": "Contactar soporte",
+        "tone": "warning"
+      },
+      "sourceRef": "src/components/billing-notice.tsx:19"
+    }
+  ],
+  "edges": [
+    {
+      "from": "login_initial",
+      "to": "login_error_401",
+      "label": "Enviar clave inválida (401)",
+      "kind": "error",
+      "verified": true
+    },
+    {
+      "from": "login_error_401",
+      "to": "login_initial",
+      "label": "Reintentar",
+      "kind": "retry",
+      "verified": true
+    },
+    {
+      "from": "login_initial",
+      "to": "login_reset_email",
+      "label": "Click «Olvidé mi contraseña»",
+      "kind": "nav",
+      "verified": false
+    },
+    {
+      "from": "login_initial",
+      "to": "appts_empty",
+      "label": "Login exitoso (nuevo)",
+      "kind": "success",
+      "verified": true
+    },
+    {
+      "from": "appts_empty",
+      "to": "appts_billing_lock",
+      "label": "Confirmar con clínica en mora",
+      "kind": "guard",
+      "verified": false
+    }
+  ],
+  "findings": [
+    {
+      "severity": "P1",
+      "title": "Doble mensaje de error en 401 (corregido)",
+      "summary": "El reset de contraseña tras 401 activaba la validación requerida inline junto al banner superior.",
+      "nodeId": "login_error_401"
+    },
+    {
+      "severity": "keep",
+      "title": "Estado vacío claro con guía inicial",
+      "summary": "La vista vacía explica el siguiente paso sin ocultar la navegación principal.",
+      "nodeId": "appts_empty"
+    }
+  ]
+}
