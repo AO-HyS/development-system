@@ -1,9 +1,9 @@
 // @ts-check
-// Read-only macOS hygiene diagnostic for `doctor` (DS 4.4.0).
-// Inspects `/private/tmp/claude-501` accumulation and orphan MCP processes (ppid=1).
-// Never deletes files and never terminates processes.
+// macOS hygiene diagnostic for `doctor` (DS 4.4.0) and ownership-verified orphan-MCP pruning (DS 4.8.0).
+// `macHygiene()` is strictly read-only. `pruneOrphanMcps()` only signals explicitly owned `{ pid, startTime }`
+// entries whose live `ppid=1`, `lstart`, and MCP identity match immediately before SIGTERM.
 import { execFileSync } from "node:child_process";
-import { lstatSync, readdirSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const DEFAULT_TMP_DIR = "/private/tmp/claude-501";
@@ -11,6 +11,7 @@ const DEFAULT_TMP_WARN_BYTES = 50 * 1024 * 1024;
 const DEFAULT_TMP_WARN_FILES = 500;
 const MAX_TMP_ENTRIES = 5000;
 const MAX_ORPHAN_REPORTED = 20;
+const MAX_PRUNE_PIDS = 100;
 const PS_TIMEOUT_MS = 2000;
 
 const MCP_PATTERN = /\bmcp\b|@modelcontextprotocol|mcp-server|opencode-browse|playwright-mcp|convex-mcp|linear-mcp|context7/i;
@@ -254,4 +255,185 @@ export function formatMacHygiene(report) {
   if (!report.supported) return [];
   if (report.warnings.length === 0) return ["Higiene Mac: limpio"];
   return ["Higiene Mac: avisos", ...report.warnings.map((warning) => `- ${warning}`)];
+}
+
+/**
+ * Reads live `ppid`, `lstart`, and `command` for one PID right before signaling.
+ * @param {number} pid
+ * @returns {{ ppid: number, startTime: string, command: string } | null}
+ */
+function inspectLivePid(pid) {
+  try {
+    const out = execFileSync("ps", ["-o", "ppid=,lstart=,command=", "-p", String(pid)], {
+      encoding: "utf8",
+      timeout: PS_TIMEOUT_MS,
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+    if (!out) return null;
+    // macOS `lstart` is 5 whitespace-separated fields, e.g. `Mon Dec  7 13:05:12 2026`.
+    const match = /^(\d+)\s+([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+\d{4})\s+(.+)$/u.exec(out);
+    if (!match) return null;
+    return {
+      ppid: Number(match[1]),
+      startTime: match[2].replace(/\s+/gu, " ").trim(),
+      command: match[3].trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Normalizes a `ps` `lstart` timestamp for exact identity comparison.
+ * @param {string} value
+ * @returns {string}
+ */
+function normalizeStartTime(value) {
+  return String(value ?? "").replace(/\s+/gu, " ").trim();
+}
+
+/**
+ * @typedef {{
+ *   pid: number,
+ *   startTime: string,
+ * }} OwnedMcpProcess
+ */
+
+/**
+ * @typedef {{
+ *   pid: number,
+ *   executable: string,
+ *   status: "terminated" | "already-exited" | "permission-denied" | "skipped-identity" | "skipped-not-orphan" | "dry-run" | "error",
+ * }} PrunedMcpEntry
+ */
+
+/**
+ * Safely prunes ONLY explicitly owned MCP processes (`{ pid, startTime }`) after verifying
+ * live `ppid === 1`, exact `lstart` identity, non-system path, and MCP identity right before SIGTERM.
+ * Unowned processes (such as launchd-managed persistent MCPs or unrelated processes) are never signaled.
+ * @param {{
+ *   platform?: string,
+ *   ownedProcesses?: OwnedMcpProcess[],
+ *   dryRun?: boolean,
+ *   inspectPidFn?: (pid: number) => { ppid: number, startTime: string, command: string } | null,
+ *   killFn?: (pid: number, signal: NodeJS.Signals) => void,
+ * }} [options]
+ */
+export function pruneOrphanMcps(options = {}) {
+  const platform = options.platform ?? process.platform;
+  const hasOverride = options.inspectPidFn !== undefined || options.killFn !== undefined;
+  const dryRun = options.dryRun === true;
+  if (platform !== "darwin" && !hasOverride) {
+    return {
+      ok: true,
+      operation: "hygiene",
+      supported: false,
+      dryRun,
+      scanned: 0,
+      terminated: 0,
+      entries: /** @type {PrunedMcpEntry[]} */ ([]),
+    };
+  }
+
+  const owned = Array.isArray(options.ownedProcesses) ? options.ownedProcesses.slice(0, MAX_PRUNE_PIDS) : [];
+  const inspectFn = options.inspectPidFn ?? inspectLivePid;
+  const killFn = options.killFn ?? ((pid, signal) => process.kill(pid, signal));
+  /** @type {PrunedMcpEntry[]} */
+  const entries = [];
+  let terminated = 0;
+
+  for (const item of owned) {
+    const pid = Number(item?.pid);
+    const expectedStart = normalizeStartTime(item?.startTime);
+    if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid || !expectedStart) {
+      entries.push({ pid: Number.isFinite(pid) ? pid : -1, executable: "unknown", status: "skipped-identity" });
+      continue;
+    }
+    const live = inspectFn(pid);
+    if (!live) {
+      entries.push({ pid, executable: "unknown", status: "already-exited" });
+      continue;
+    }
+    const executable = safeExecutable(live.command);
+    if (live.ppid !== 1) {
+      entries.push({ pid, executable, status: "skipped-not-orphan" });
+      continue;
+    }
+    if (normalizeStartTime(live.startTime) !== expectedStart || SYSTEM_PATH_PATTERN.test(live.command) || !MCP_PATTERN.test(live.command)) {
+      entries.push({ pid, executable, status: "skipped-identity" });
+      continue;
+    }
+    if (dryRun) {
+      entries.push({ pid, executable, status: "dry-run" });
+      continue;
+    }
+    try {
+      killFn(pid, "SIGTERM");
+      terminated += 1;
+      entries.push({ pid, executable, status: "terminated" });
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      if (code === "ESRCH") entries.push({ pid, executable, status: "already-exited" });
+      else if (code === "EPERM") entries.push({ pid, executable, status: "permission-denied" });
+      else entries.push({ pid, executable, status: "error" });
+    }
+  }
+
+  return {
+    ok: true,
+    operation: "hygiene",
+    supported: true,
+    dryRun,
+    scanned: owned.length,
+    terminated,
+    entries,
+  };
+}
+
+/**
+ * CLI handler for `development-system hygiene [--prune-orphans --owned <file>] [--dry-run] [--json]`.
+ * @param {string[]} argv
+ */
+export function runHygieneCommand(argv) {
+  let json = false;
+  let pruneOrphans = false;
+  let dryRun = false;
+  /** @type {string | null} */
+  let ownedPath = null;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--json") json = true;
+    else if (arg === "--prune-orphans") pruneOrphans = true;
+    else if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--owned") {
+      const next = argv[++i];
+      if (!next || next.startsWith("--")) throw new Error("--owned requires a JSON manifest path");
+      ownedPath = next;
+    } else {
+      throw new Error(`Unknown option for hygiene: ${arg}`);
+    }
+  }
+  if (!pruneOrphans) {
+    const report = { operation: "hygiene", ...macHygiene() };
+    return {
+      result: report,
+      output: json ? JSON.stringify(report) : formatMacHygiene(report).join("\n") || "Higiene Mac: no soportado en esta plataforma.",
+      json,
+    };
+  }
+  if (!ownedPath) {
+    throw new Error("--prune-orphans requires --owned <manifest.json> with [{ pid, startTime }] entries owned by this run; without ownership proof, run `development-system hygiene` for read-only diagnostics.");
+  }
+  const parsed = JSON.parse(readFileSync(ownedPath, "utf8"));
+  const ownedProcesses = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.processes) ? parsed.processes : null;
+  if (!ownedProcesses) throw new Error("--owned manifest must be a JSON array or { processes: [{ pid, startTime }] }");
+  const result = pruneOrphanMcps({ ownedProcesses, dryRun });
+  const human = !result.supported
+    ? "Higiene Mac: no soportado en esta plataforma."
+    : result.scanned === 0
+      ? "Higiene Mac: 0 procesos propios registrados."
+      : dryRun
+        ? `Higiene Mac (dry-run): ${result.entries.filter((e) => e.status === "dry-run").length}/${result.scanned} proceso(s) propios verificados para SIGTERM.`
+        : `Higiene Mac: ${result.terminated}/${result.scanned} proceso(s) propios verificados terminados con SIGTERM.`;
+  return { result, output: json ? JSON.stringify(result) : human, json };
 }

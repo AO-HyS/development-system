@@ -417,7 +417,8 @@ const COMMAND_TABLE = [
   ["setup", `[--version <x.y.z>] [--source-root <dir>] [--during-active-runs <who>] ${COMMON_OPTIONS}`],
   ["update", `[--version <x.y.z>] [--source-root <dir>] [--during-active-runs <who>] ${COMMON_OPTIONS}`],
   ["doctor", COMMON_OPTIONS],
-  ["roster-audit", `[--days <1-365>] ${COMMON_OPTIONS} (4.5.0: read-only T3 compliance audit against DS 4.5.0 multi-account roster)`],
+  ["roster-audit", `[--days <1-365>] ${COMMON_OPTIONS} (4.8.0: read-only T3 compliance audit against DS multi-account roster)`],
+  ["hygiene", "[--prune-orphans --owned <file>] [--dry-run] [--json] (4.8.0: inspect Mac hygiene or SIGTERM only owned ppid=1 MCPs with verified PID+startTime)"],
   ["shared-audit", COMMON_OPTIONS],
   ["recover-shared", COMMON_OPTIONS],
   ["install", `[--version <x.y.z>] [--source-commit <sha>] [--source-root <dir>] ${COMMON_OPTIONS}`],
@@ -637,6 +638,7 @@ async function runCommand(argv) {
   if (argv[0] === "skills-upstream") return (await import("./skills-upstream.mjs")).runSkillsUpstreamCommand(argv.slice(1));
   if (argv[0] === "check-file-size") return (await import("./file-size.mjs")).runFileSizeCommand(argv.slice(1));
   if (argv[0] === "clean-cache") return (await import("./clean-cache.mjs")).runCleanCacheCommand(argv.slice(1));
+  if (argv[0] === "hygiene") return (await import("./mac-hygiene.mjs")).runHygieneCommand(argv.slice(1));
   if (argv[0] === "allow-tests" || argv[0] === "test-grants") {
     const json = argv.includes("--json");
     /** @type {Record<string, string>} */
