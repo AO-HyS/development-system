@@ -9,12 +9,13 @@ import { fileURLToPath } from "node:url";
 const marker = "AOHYS_GLOBAL_AGENT_GUARDRAILS=1";
 const stateRelative = ".development-system/guardrails/state.json";
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-/** Catalog 0.87.0 ships policy 3.1.0 (adds Antigravity fail-closed hook, ACP OAuth protection, multi-root test-write guard, and unconditional MCP merge stops), from artifacts/4.2.0/skills/internal/global-agent-guardrails. */
-const guardCatalogVersion = "0.87.0";
+/** Catalog 0.95.0 ships policy 3.1.0 / MCP policy 2.1.0 (adds read-only PostHog switch-project allowlist and clamps parseGit subIndex bounds), from artifacts/4.7.1/skills/internal/global-agent-guardrails. */
+const guardCatalogVersion = "0.95.0";
 /** The contract release that installs the guard of guardCatalogVersion; mismatched HOMEs are told to run its setup. */
-const guardSetupVersion = "4.2.0";
+const guardSetupVersion = "4.7.1";
 /** Previous catalogued guard versions still accepted during audits of un-upgraded HOMEs. */
 const legacyGuardCatalogVersions = /** @type {const} */ ([
+  { version: "0.87.0", harnesses: ["codex", "claude", "antigravity"] },
   { version: "0.83.0", harnesses: ["codex", "claude"] },
   { version: "0.13.0", harnesses: ["codex"] },
 ]);
