@@ -437,3 +437,73 @@ export function runHygieneCommand(argv) {
         : `Higiene Mac: ${result.terminated}/${result.scanned} proceso(s) propios verificados terminados con SIGTERM.`;
   return { result, output: json ? JSON.stringify(result) : human, json };
 }
+
+/**
+ * Parses a simple `major.minor.patch` version from CLI output.
+ * @param {string} raw
+ * @returns {string | null}
+ */
+function parseSemver(raw) {
+  const m = /(\d+\.\d+\.\d+)/u.exec(String(raw ?? ""));
+  return m ? m[1] : null;
+}
+
+/**
+ * Compares two `major.minor.patch` strings; returns true when `current < minimum`.
+ * @param {string} current
+ * @param {string} minimum
+ */
+function semverLessThan(current, minimum) {
+  const a = current.split(".").map(Number);
+  const b = minimum.split(".").map(Number);
+  for (let i = 0; i < 3; i += 1) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) < (b[i] ?? 0);
+  }
+  return false;
+}
+
+/**
+ * Strictly read-only, informative check for optional local workflow tools (`browse` Rust >= 0.1.0 and `everystate`).
+ * Never affects `doctor.ok` and never installs or mutates anything.
+ * @param {{ execFn?: (file: string, args: string[]) => string | null }} [options]
+ */
+export function localToolsReport(options = {}) {
+  const execFn = options.execFn ?? ((file, args) => {
+    try {
+      return execFileSync(file, args, { encoding: "utf8", timeout: 1500, stdio: ["ignore", "pipe", "pipe"] }).trim();
+    } catch {
+      return null;
+    }
+  });
+  const browseRaw = execFn("browse", ["--version"]);
+  const browseVersion = browseRaw ? parseSemver(browseRaw) : null;
+  const browseNeedsRustUpgrade = browseVersion !== null && semverLessThan(browseVersion, "0.1.0");
+
+  const everystatePath = execFn("which", ["everystate"]);
+  const everystateInstalled = Boolean(everystatePath);
+
+  /** @type {string[]} */
+  const hints = [];
+  if (browseNeedsRustUpgrade) {
+    hints.push(`browse ${browseVersion} detectado (< 0.1.0 Rust); considera actualizar cuando autorices cambios globales.`);
+  }
+  if (!everystateInstalled) {
+    hints.push("everystate no está en PATH (opcional: acelera la verificación TLA+ de /stately).");
+  }
+
+  return {
+    browse: { installed: browseRaw !== null, version: browseVersion, rustReady: browseVersion !== null && !browseNeedsRustUpgrade },
+    everystate: { installed: everystateInstalled },
+    hints,
+  };
+}
+
+/**
+ * Formats a compact informative line for `doctor` human output.
+ * @param {ReturnType<typeof localToolsReport>} report
+ * @returns {string[]}
+ */
+export function formatLocalTools(report) {
+  if (!report || report.hints.length === 0) return [];
+  return ["Herramientas opcionales (informativo):", ...report.hints.map((hint) => `- ${hint}`)];
+}
