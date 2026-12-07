@@ -1489,7 +1489,7 @@
           "destination": ".codex/skills/coding-orchestration",
           "expectedMirrorOf": null,
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "73801730d0eb645d55d55e497e0ae56936f17d5443a865e05257bcaeb17b2f74"
+          "folderSha256": "fc1c565e5ce2ec4f741b4f753504518feb8d8e0538b8e17d385f923f1e69f3e4"
         },
         {
           "id": "coding-orchestration.agents",
@@ -1498,7 +1498,7 @@
           "destination": ".agents/skills/coding-orchestration",
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "73801730d0eb645d55d55e497e0ae56936f17d5443a865e05257bcaeb17b2f74"
+          "folderSha256": "fc1c565e5ce2ec4f741b4f753504518feb8d8e0538b8e17d385f923f1e69f3e4"
         },
         {
           "id": "coding-orchestration.claude",
@@ -1508,14 +1508,14 @@
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "install": "symlink",
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "73801730d0eb645d55d55e497e0ae56936f17d5443a865e05257bcaeb17b2f74"
+          "folderSha256": "fc1c565e5ce2ec4f741b4f753504518feb8d8e0538b8e17d385f923f1e69f3e4"
         },
         {
           "id": "coding-orchestration.antigravity",
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.8.0/skills/internal/coding-orchestration",
           "destination": ".gemini/config/skills/coding-orchestration",
-          "folderSha256": "73801730d0eb645d55d55e497e0ae56936f17d5443a865e05257bcaeb17b2f74",
+          "folderSha256": "fc1c565e5ce2ec4f741b4f753504518feb8d8e0538b8e17d385f923f1e69f3e4",
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "install": "symlink"
         }
@@ -5055,7 +5055,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.8.0/skills/internal/large-migration",
           "destination": ".agents/skills/large-migration",
-          "folderSha256": "9bd9b9f7982722a267cdf23f012439cd4cdaa9f6d18c61f524b6c4f0cbdf87a7",
+          "folderSha256": "9b071ac866d04c96b44432bdda26e43b049317509c0447605253febf0796460a",
           "expectedMirrorOf": null
         },
         {
@@ -5063,7 +5063,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.8.0/skills/internal/large-migration",
           "destination": ".claude/skills/large-migration",
-          "folderSha256": "9bd9b9f7982722a267cdf23f012439cd4cdaa9f6d18c61f524b6c4f0cbdf87a7",
+          "folderSha256": "9b071ac866d04c96b44432bdda26e43b049317509c0447605253febf0796460a",
           "expectedMirrorOf": "large-migration.codex",
           "install": "symlink"
         },
@@ -5072,7 +5072,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.8.0/skills/internal/large-migration",
           "destination": ".gemini/config/skills/large-migration",
-          "folderSha256": "9bd9b9f7982722a267cdf23f012439cd4cdaa9f6d18c61f524b6c4f0cbdf87a7",
+          "folderSha256": "9b071ac866d04c96b44432bdda26e43b049317509c0447605253febf0796460a",
           "expectedMirrorOf": "large-migration.codex",
           "install": "symlink"
         }

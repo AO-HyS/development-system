@@ -57,7 +57,7 @@
       "sourcePath": "config/4.8.0/agent-roster.json",
       "destination": ".codex/development-system/agent-roster.json",
       "harness": "codex",
-      "sha256": "372c48ab9d9cb1f1934db0dc276bbd5464afbdc6c5e3b2f99c144a57efb2ab63",
+      "sha256": "bd12b3bd5eccdcad06671c39a7afb1ba1810d49542762a506b1c483b2da7f2ae",
       "expectedMirrorOf": null
     },
     {
@@ -75,7 +75,7 @@
       "sourcePath": "catalog/0.96.0.json",
       "destination": ".codex/development-system/skills.json",
       "harness": "codex",
-      "sha256": "1023c28a71af0ed31843cb7ed5f8b0aa29ce1c7fa4bdf74d9eb73e977c5fbb78",
+      "sha256": "7bc6da076147fa2e8680d8bf3895f7cfcb58ab989ef73c6a0569207edbdc5088",
       "expectedMirrorOf": null
     },
     {
@@ -291,7 +291,7 @@
       "sourcePath": "artifacts/4.8.0/global-codex-instructions.md",
       "destination": ".codex/AGENTS.md",
       "harness": "codex",
-      "sha256": "9d257d2cf36ed32ba36914bcb5df258bb5fc3dc2784de8271091f468dd52f9c6",
+      "sha256": "e0d68db2979d001f19170daf58bed35badaad4849f3804a8f06883032bc3a79d",
       "expectedMirrorOf": null
     },
     {
@@ -912,7 +912,7 @@
       "sourcePath": "artifacts/4.8.0/global-codex-instructions.md",
       "destination": ".gemini/config/AGENTS.md",
       "harness": "antigravity",
-      "sha256": "9d257d2cf36ed32ba36914bcb5df258bb5fc3dc2784de8271091f468dd52f9c6",
+      "sha256": "e0d68db2979d001f19170daf58bed35badaad4849f3804a8f06883032bc3a79d",
       "expectedMirrorOf": "personal-codex-instructions.codex"
     },
     {
@@ -921,7 +921,7 @@
       "sourcePath": "artifacts/4.8.0/antigravity/rules/orchestration.md",
       "destination": ".gemini/config/rules/orchestration.md",
       "harness": "antigravity",
-      "sha256": "1d3d628b97680495b3e17363abcb9729f62e09c111f6b37c6d15d38a3d42e125",
+      "sha256": "6a1e843ff978a322fae914ec1bbb6167f94ac4122c8646ed2d25a341397fb29e",
       "expectedMirrorOf": null
     }
   ],

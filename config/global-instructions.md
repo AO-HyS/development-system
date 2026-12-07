@@ -16,11 +16,11 @@ Owner's standing decisions:
   (`development-system allow-tests` is his). QuickE2E flows live in
   `~/.development-system/private/quicke2e-flows/`, never in a repo.
 - Delegate exploration/mechanical edits to fast models without saturating RAM/CPU.
-  Before closing, clean everything you spawned: stop your servers/watchers by PID,
-  remove your temp files/worktrees, disable finished heartbeats, and run
-  `development-system hygiene --prune-orphans`.
+  Before closing, clean everything you spawned: stop own servers/watchers/MCPs by
+  PID (or `hygiene --prune-orphans --owned <file>`), remove temp files/worktrees,
+  disable finished heartbeats, and run `development-system hygiene`.
 - Prefer AST codemods for repetitive multi-file edits and Code Mode
-  (`executor:execute` when connected) to batch multi-step tool calls.
+  (`executor:execute` if connected) to batch tool calls.
 - Secrets never go in chat: `request_secret`, once per task. Never read
   `~/.development-system/private/secrets`.
 - Verify web flows via OpenCode Browse MCP or T3 preview (`verificar` limits);

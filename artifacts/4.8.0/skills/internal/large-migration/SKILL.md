@@ -34,4 +34,4 @@ description: Manual-only playbook for large multi-lane migrations (disjoint lane
 Before declaring the migration done:
 1. Disable/delete any heartbeat or temporary scheduled task.
 2. Remove every temporary worktree, scratch script, and temp file you created.
-3. Stop every server/watcher you started by PID and run `development-system hygiene --prune-orphans`.
+3. Stop every server, watcher, and MCP you started by PID (or via `development-system hygiene --prune-orphans --owned <manifest.json>`) and run `development-system hygiene` to inspect remaining orphans (never signal unowned processes).

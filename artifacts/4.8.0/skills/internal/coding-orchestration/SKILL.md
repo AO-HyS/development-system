@@ -93,10 +93,11 @@ resuming. Workers preserve unrelated edits and return changed paths, commands,
 results and remaining gaps. A clean diff, first implementation or passing lint
 does not close unverified behavior.
 
-Before finishing, clean up **everything** you spawned: stop every server and
-watcher by PID, close every opened browser tab/session, remove temporary
-directories, scripts and worktrees you created, disable finished scheduled
-heartbeats, and run `development-system hygiene --prune-orphans`.
+Before finishing, clean up **everything** you spawned: stop every server,
+watcher, and MCP you started by PID (or via `development-system hygiene --prune-orphans --owned <manifest.json>`),
+close every opened browser tab/session, remove temporary directories, scripts
+and worktrees you created, disable finished scheduled heartbeats, and run
+`development-system hygiene` for read-only orphan diagnostics (never signal unowned processes).
 
 ## Automated tests and evidence
 

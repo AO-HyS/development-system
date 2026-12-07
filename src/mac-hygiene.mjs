@@ -1,8 +1,9 @@
 // @ts-check
-// macOS hygiene diagnostic for `doctor` (DS 4.4.0) and bounded orphan-MCP pruning (DS 4.8.0).
-// `macHygiene()` is strictly read-only. `pruneOrphanMcps()` only signals verified ppid=1 MCPs.
+// macOS hygiene diagnostic for `doctor` (DS 4.4.0) and ownership-verified orphan-MCP pruning (DS 4.8.0).
+// `macHygiene()` is strictly read-only. `pruneOrphanMcps()` only signals explicitly owned `{ pid, startTime }`
+// entries whose live `ppid=1`, `lstart`, and MCP identity match immediately before SIGTERM.
 import { execFileSync } from "node:child_process";
-import { lstatSync, readdirSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const DEFAULT_TMP_DIR = "/private/tmp/claude-501";
@@ -257,43 +258,70 @@ export function formatMacHygiene(report) {
 }
 
 /**
- * Re-verifies a single live PID right before signaling to avoid PID-reuse races.
+ * Reads live `ppid`, `lstart`, and `command` for one PID right before signaling.
  * @param {number} pid
- * @returns {boolean}
+ * @returns {{ ppid: number, startTime: string, command: string } | null}
  */
-function verifyLiveOrphanMcp(pid) {
+function inspectLivePid(pid) {
   try {
-    const out = execFileSync("ps", ["-o", "ppid=,command=", "-p", String(pid)], {
+    const out = execFileSync("ps", ["-o", "ppid=,lstart=,command=", "-p", String(pid)], {
       encoding: "utf8",
       timeout: PS_TIMEOUT_MS,
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
-    if (!out) return false;
-    const match = /^(\d+)\s+(.+)$/u.exec(out);
-    if (!match) return false;
-    const ppid = Number(match[1]);
-    const command = match[2].trim();
-    return ppid === 1 && pid !== process.pid && !SYSTEM_PATH_PATTERN.test(command) && MCP_PATTERN.test(command);
+    if (!out) return null;
+    // macOS `lstart` is 5 whitespace-separated fields, e.g. `Mon Dec  7 13:05:12 2026`.
+    const match = /^(\d+)\s+([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+\d{4})\s+(.+)$/u.exec(out);
+    if (!match) return null;
+    return {
+      ppid: Number(match[1]),
+      startTime: match[2].replace(/\s+/gu, " ").trim(),
+      command: match[3].trim(),
+    };
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Normalizes a `ps` `lstart` timestamp for exact identity comparison.
+ * @param {string} value
+ * @returns {string}
+ */
+function normalizeStartTime(value) {
+  return String(value ?? "").replace(/\s+/gu, " ").trim();
 }
 
 /**
  * @typedef {{
  *   pid: number,
+ *   startTime: string,
+ * }} OwnedMcpProcess
+ */
+
+/**
+ * @typedef {{
+ *   pid: number,
  *   executable: string,
- *   status: "terminated" | "already-exited" | "permission-denied" | "skipped-changed" | "dry-run" | "error",
+ *   status: "terminated" | "already-exited" | "permission-denied" | "skipped-identity" | "skipped-not-orphan" | "dry-run" | "error",
  * }} PrunedMcpEntry
  */
 
 /**
- * Safely prunes verified orphan MCP processes (ppid === 1, matching MCP_PATTERN, non-system path) via SIGTERM.
- * @param {{ platform?: string, psOutput?: string, dryRun?: boolean, killFn?: (pid: number, signal: NodeJS.Signals) => void }} [options]
+ * Safely prunes ONLY explicitly owned MCP processes (`{ pid, startTime }`) after verifying
+ * live `ppid === 1`, exact `lstart` identity, non-system path, and MCP identity right before SIGTERM.
+ * Unowned processes (such as launchd-managed persistent MCPs or unrelated processes) are never signaled.
+ * @param {{
+ *   platform?: string,
+ *   ownedProcesses?: OwnedMcpProcess[],
+ *   dryRun?: boolean,
+ *   inspectPidFn?: (pid: number) => { ppid: number, startTime: string, command: string } | null,
+ *   killFn?: (pid: number, signal: NodeJS.Signals) => void,
+ * }} [options]
  */
 export function pruneOrphanMcps(options = {}) {
   const platform = options.platform ?? process.platform;
-  const hasOverride = options.psOutput !== undefined;
+  const hasOverride = options.inspectPidFn !== undefined || options.killFn !== undefined;
   const dryRun = options.dryRun === true;
   if (platform !== "darwin" && !hasOverride) {
     return {
@@ -307,47 +335,47 @@ export function pruneOrphanMcps(options = {}) {
     };
   }
 
-  const raw = options.psOutput !== undefined ? options.psOutput : readProcessTable();
-  /** @type {OrphanMcpProcess[]} */
-  const candidates = [];
-  for (const rawLine of raw.split(/\r?\n/u)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    const match = /^(\d+)\s+(\d+)\s+(.+)$/u.exec(line);
-    if (!match) continue;
-    const pid = Number(match[1]);
-    const ppid = Number(match[2]);
-    const command = match[3].trim();
-    if (ppid !== 1 || pid === process.pid) continue;
-    if (SYSTEM_PATH_PATTERN.test(command)) continue;
-    if (!MCP_PATTERN.test(command)) continue;
-    candidates.push({ pid, ppid, executable: safeExecutable(command) });
-    if (candidates.length >= MAX_PRUNE_PIDS) break;
-  }
-
+  const owned = Array.isArray(options.ownedProcesses) ? options.ownedProcesses.slice(0, MAX_PRUNE_PIDS) : [];
+  const inspectFn = options.inspectPidFn ?? inspectLivePid;
   const killFn = options.killFn ?? ((pid, signal) => process.kill(pid, signal));
   /** @type {PrunedMcpEntry[]} */
   const entries = [];
   let terminated = 0;
 
-  for (const candidate of candidates) {
-    if (dryRun) {
-      entries.push({ pid: candidate.pid, executable: candidate.executable, status: "dry-run" });
+  for (const item of owned) {
+    const pid = Number(item?.pid);
+    const expectedStart = normalizeStartTime(item?.startTime);
+    if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid || !expectedStart) {
+      entries.push({ pid: Number.isFinite(pid) ? pid : -1, executable: "unknown", status: "skipped-identity" });
       continue;
     }
-    if (!hasOverride && !verifyLiveOrphanMcp(candidate.pid)) {
-      entries.push({ pid: candidate.pid, executable: candidate.executable, status: "skipped-changed" });
+    const live = inspectFn(pid);
+    if (!live) {
+      entries.push({ pid, executable: "unknown", status: "already-exited" });
+      continue;
+    }
+    const executable = safeExecutable(live.command);
+    if (live.ppid !== 1) {
+      entries.push({ pid, executable, status: "skipped-not-orphan" });
+      continue;
+    }
+    if (normalizeStartTime(live.startTime) !== expectedStart || SYSTEM_PATH_PATTERN.test(live.command) || !MCP_PATTERN.test(live.command)) {
+      entries.push({ pid, executable, status: "skipped-identity" });
+      continue;
+    }
+    if (dryRun) {
+      entries.push({ pid, executable, status: "dry-run" });
       continue;
     }
     try {
-      killFn(candidate.pid, "SIGTERM");
+      killFn(pid, "SIGTERM");
       terminated += 1;
-      entries.push({ pid: candidate.pid, executable: candidate.executable, status: "terminated" });
+      entries.push({ pid, executable, status: "terminated" });
     } catch (error) {
       const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
-      if (code === "ESRCH") entries.push({ pid: candidate.pid, executable: candidate.executable, status: "already-exited" });
-      else if (code === "EPERM") entries.push({ pid: candidate.pid, executable: candidate.executable, status: "permission-denied" });
-      else entries.push({ pid: candidate.pid, executable: candidate.executable, status: "error" });
+      if (code === "ESRCH") entries.push({ pid, executable, status: "already-exited" });
+      else if (code === "EPERM") entries.push({ pid, executable, status: "permission-denied" });
+      else entries.push({ pid, executable, status: "error" });
     }
   }
 
@@ -356,25 +384,34 @@ export function pruneOrphanMcps(options = {}) {
     operation: "hygiene",
     supported: true,
     dryRun,
-    scanned: candidates.length,
+    scanned: owned.length,
     terminated,
     entries,
   };
 }
 
 /**
- * CLI handler for `development-system hygiene [--prune-orphans] [--dry-run] [--json]`.
+ * CLI handler for `development-system hygiene [--prune-orphans --owned <file>] [--dry-run] [--json]`.
  * @param {string[]} argv
  */
 export function runHygieneCommand(argv) {
   let json = false;
   let pruneOrphans = false;
   let dryRun = false;
-  for (const arg of argv) {
+  /** @type {string | null} */
+  let ownedPath = null;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
     if (arg === "--json") json = true;
     else if (arg === "--prune-orphans") pruneOrphans = true;
     else if (arg === "--dry-run") dryRun = true;
-    else throw new Error(`Unknown option for hygiene: ${arg}`);
+    else if (arg === "--owned") {
+      const next = argv[++i];
+      if (!next || next.startsWith("--")) throw new Error("--owned requires a JSON manifest path");
+      ownedPath = next;
+    } else {
+      throw new Error(`Unknown option for hygiene: ${arg}`);
+    }
   }
   if (!pruneOrphans) {
     const report = { operation: "hygiene", ...macHygiene() };
@@ -384,13 +421,19 @@ export function runHygieneCommand(argv) {
       json,
     };
   }
-  const result = pruneOrphanMcps({ dryRun });
+  if (!ownedPath) {
+    throw new Error("--prune-orphans requires --owned <manifest.json> with [{ pid, startTime }] entries owned by this run; without ownership proof, run `development-system hygiene` for read-only diagnostics.");
+  }
+  const parsed = JSON.parse(readFileSync(ownedPath, "utf8"));
+  const ownedProcesses = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.processes) ? parsed.processes : null;
+  if (!ownedProcesses) throw new Error("--owned manifest must be a JSON array or { processes: [{ pid, startTime }] }");
+  const result = pruneOrphanMcps({ ownedProcesses, dryRun });
   const human = !result.supported
     ? "Higiene Mac: no soportado en esta plataforma."
     : result.scanned === 0
-      ? "Higiene Mac: 0 procesos MCP huérfanos detectados."
+      ? "Higiene Mac: 0 procesos propios registrados."
       : dryRun
-        ? `Higiene Mac (dry-run): ${result.scanned} proceso(s) MCP huérfano(s) elegibles para SIGTERM.`
-        : `Higiene Mac: ${result.terminated}/${result.scanned} proceso(s) MCP huérfano(s) terminados con SIGTERM.`;
+        ? `Higiene Mac (dry-run): ${result.entries.filter((e) => e.status === "dry-run").length}/${result.scanned} proceso(s) propios verificados para SIGTERM.`
+        : `Higiene Mac: ${result.terminated}/${result.scanned} proceso(s) propios verificados terminados con SIGTERM.`;
   return { result, output: json ? JSON.stringify(result) : human, json };
 }
