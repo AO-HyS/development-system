@@ -26,7 +26,7 @@
         "integrar trabajo y resolver correcciones",
         "aceptar comportamiento con evidencia"
       ],
-      "when": "DS 4.5.0 multi-account orchestration: 1st antigravity/gemini-4-neon (medium daily default; high only for architecture/critical risk; never low/xhigh), 2nd acpRegistry_factory_droid/gemini-4-neon (medium), 3rd acpRegistry_devin/gemini-4-neon-high (high, promo rotation through 2026-12-18). Session-selected parent owns integration.",
+      "when": "DS 4.8.0 multi-account orchestration (permanent promos, quality-first): 1st antigravity/gemini-4-neon (medium daily default; high only for architecture/critical risk; never low/xhigh), 2nd acpRegistry_factory_droid/gemini-4-neon (medium), 3rd acpRegistry_devin/gemini-4-neon-high (high, permanent rotation). Session-selected parent owns integration.",
       "candidates": [
         {
           "id": "antigravity-neon-orchestration",
@@ -55,7 +55,7 @@
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "Devin rotation through 2026-12-18 (acpRegistry_devin) with freshContext per batch",
+          "independenceBoundary": "Devin permanent rotation (acpRegistry_devin) with freshContext per batch",
           "requiresVerifiedRuntimeAvailability": true
         }
       ]
@@ -70,7 +70,7 @@
         "ejecutar paquetes acotados",
         "corregir codigo y verificacion real dentro del ownership asignado"
       ],
-      "when": "Logic work (0 OpenCode Go in critical logic): 1st urgent sprint <=2026-12-18 devin/swe-2-1-medium (medium, ultrafast), 2nd $0 background <=2026-12-08 devin/swe-2-1-medium (medium, standard), 3rd daily now and post-2026-12-18 antigravity/gemini-4-neon (medium; high only critical), 4th bounded fast logic antigravity/gemini-4-hydrogen (high), 5th escalation/complex UI antigravity|factory/claude-opus-5-5 (medium), 6th cheap Codex backup codex/gpt-6.1-terra (max, priority).",
+      "when": "Logic work (quality-first, 0 OpenCode Go in critical logic): 1st urgent sprint devin/swe-2-1-medium (medium, ultrafast), 2nd $0 background devin/swe-2-1-medium (medium, standard), 3rd daily antigravity/gemini-4-neon (medium; high only critical), 4th bounded fast logic antigravity/gemini-4-hydrogen (high), 5th escalation/complex UI antigravity|factory/claude-opus-5-5 (medium), 6th Codex backup codex/gpt-6.1-terra (max, priority).",
       "candidates": [
         {
           "id": "devin-swe21ultra-implementation",
@@ -79,7 +79,7 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "urgent logic sprint through 2026-12-18 (acpRegistry_devin, speed: ultrafast, 0 OpenCode Go on logic); never ultrafast on mechanical work",
+          "independenceBoundary": "urgent logic sprint (acpRegistry_devin, speed: ultrafast, 0 OpenCode Go on logic); never ultrafast on mechanical work",
           "serviceTier": {
             "tier": "priority",
             "label": "ultrafast",
@@ -94,7 +94,7 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "$0 background logic packet through 2026-12-08 (acpRegistry_devin, speed: standard) with full surface gates",
+          "independenceBoundary": "$0 background logic packet (acpRegistry_devin, speed: standard, permanent promo) with full surface gates",
           "serviceTier": {
             "tier": "default",
             "label": "standard",
@@ -109,7 +109,7 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "measured T3 source writer daily default now and post-2026-12-18 (medium; high only for critical risk; never low/xhigh)",
+          "independenceBoundary": "measured T3 source writer daily default (medium; high only for critical risk; never low/xhigh)",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -173,7 +173,7 @@
         "generar y editar codigo",
         "aplicar correcciones"
       ],
-      "when": "Mechanical, codemods, and UI-token batches (never ultrafast on mechanical): 1st fast antigravity/claude-sonnet-5-5 (medium, 17.6s), 2nd fast antigravity/gemini-4-hydrogen (medium, 29.0s), 3rd $0 massive batches opencode/opencode-go/glm-5.3-flash (high), 4th $0 background <=2026-12-08 devin/swe-2-1-medium (medium, standard).",
+      "when": "Mechanical, codemods, and UI-token batches (never ultrafast on mechanical): 1st fast antigravity/claude-sonnet-5-5 (medium), 2nd fast antigravity/gemini-4-hydrogen (medium), 3rd $0 massive batches opencode/opencode-go/glm-5.3-flash or glm-5.4 (high), 4th $0 background devin/swe-2-1-medium (medium, standard).",
       "candidates": [
         {
           "id": "antigravity-sonnet-fast",
@@ -212,12 +212,42 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "$0 background mechanical packet through 2026-12-08 (acpRegistry_devin, speed: standard; never ultrafast on mechanical)",
+          "independenceBoundary": "$0 background mechanical packet (acpRegistry_devin, speed: standard, permanent promo; never ultrafast on mechanical)",
           "serviceTier": {
             "tier": "default",
             "label": "standard",
             "status": "runtime-observed"
           },
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "opencode-go-glm54-mechanical",
+          "harness": "opencode",
+          "model": "opencode-go/glm-5.4",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "OpenCode Go mechanical/codemod batch option (never critical logic or visual judging)",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "opencode-go-minimax-mechanical",
+          "harness": "opencode",
+          "model": "opencode-go/minimax-m4",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "OpenCode Go bounded mechanical/triage option (never critical logic or visual judging)",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "opencode-go-kimi-mechanical",
+          "harness": "opencode",
+          "model": "opencode-go/kimi-k3.1-pro",
+          "reasoning": "high",
+          "evidenceStatus": "provisional",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "OpenCode Go secondary mechanical option (never critical logic or visual judging)",
           "requiresVerifiedRuntimeAvailability": true
         }
       ]
@@ -484,7 +514,7 @@
         "juzgar calidad visual",
         "revisar interacciones y responsive"
       ],
-      "when": "Cuando el cambio visible requiere diseno o juicio visual (sin Fable 5.2): 1st antigravity/claude-opus-5-5 (high) y acpRegistry_factory_droid/claude-opus-5-5 (high), 2nd antigravity/gemini-4-neon (high).",
+      "when": "Visual design critique and blind visual judges (ONLY visual-capable models; never Hydrogen, Terra, Fable 5.2, or OpenCode Go): 1st antigravity|acpRegistry_factory_droid/claude-opus-5-5 (high), 2nd antigravity/gemini-4-neon (high), 3rd codex/gpt-6.1-sol (high). Never replace an approved visual direction for a numeric score.",
       "candidates": [
         {
           "id": "antigravity-opus-visual-review",
@@ -493,7 +523,7 @@
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "fresh independent visual critique on Antigravity Ultra (high); read-only",
+          "independenceBoundary": "fresh independent visual critique / blind visual judge on Antigravity Ultra (high); read-only",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -501,9 +531,9 @@
           "harness": "factory",
           "model": "claude-opus-5-5",
           "reasoning": "high",
-          "evidenceStatus": "provisional",
-          "mappingStatus": "runtime-required",
-          "independenceBoundary": "fresh independent visual critique on Factory Droid Team (acpRegistry_factory_droid, high); read-only",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "fresh independent visual critique / blind visual judge on Factory Droid Team (acpRegistry_factory_droid, high); read-only",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -513,7 +543,17 @@
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "fresh independent multimodal visual critique; read-only",
+          "independenceBoundary": "fresh independent multimodal visual critique / blind visual judge; read-only",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "codex-sol-visual-review",
+          "harness": "codex",
+          "model": "gpt-6.1-sol",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "fresh independent blind visual judge on Codex (high); read-only, never substitutes for approved visual direction",
           "requiresVerifiedRuntimeAvailability": true
         }
       ]
@@ -529,7 +569,7 @@
         "mapear APIs y versiones",
         "entregar evidencia sin editar producto"
       ],
-      "when": "Read-only exploration and code mapping: 1st acpRegistry_devin/swe-2-flash-medium (medium, $0 promo through 2026-12-04), 2nd (1st post-2026-12-04) antigravity/gemini-4-hydrogen (medium), 3rd opencode/opencode-go/glm-5.3-flash (high, $0 AG/Devin quota), 4th acpRegistry_factory_droid/gemini-4-hydrogen (medium).",
+      "when": "Read-only exploration and code mapping (permanent promos): 1st acpRegistry_devin/swe-2-flash-medium (medium, $0 permanent), 2nd antigravity/gemini-4-hydrogen (medium), 3rd opencode/opencode-go/glm-5.3-flash (high), 4th acpRegistry_factory_droid/gemini-4-hydrogen (medium).",
       "candidates": [
         {
           "id": "devin-swe2flash-research",
@@ -538,7 +578,7 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "bounded read-only exploration ($0 promo through 2026-12-04); no source writes",
+          "independenceBoundary": "bounded read-only exploration ($0 permanent promo); no source writes",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -548,7 +588,7 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "1st post-2026-12-04 bounded read-only exploration on Antigravity Ultra (medium); no source writes",
+          "independenceBoundary": "fast bounded read-only exploration on Antigravity Ultra (medium); no source writes",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -654,7 +694,7 @@
         "resolver decisiones tecnicas",
         "dividir paquetes y dependencias"
       ],
-      "when": "DS 4.5.0 planning: 1st antigravity/gemini-4-neon (medium daily default; high only for architecture/critical risk; never low/xhigh), 2nd acpRegistry_factory_droid/gemini-4-neon (medium), 3rd acpRegistry_devin/gemini-4-neon-high (high, rotation through 2026-12-18). Bounded no-plan writer contracts stay default.",
+      "when": "DS 4.8.0 planning: 1st antigravity/gemini-4-neon (medium daily default; high only for architecture/critical risk; never low/xhigh), 2nd acpRegistry_factory_droid/gemini-4-neon (medium), 3rd acpRegistry_devin/gemini-4-neon-high (high, permanent rotation). Bounded no-plan writer contracts stay default.",
       "candidates": [
         {
           "id": "antigravity-neon-implementation-planning",
@@ -683,7 +723,7 @@
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "Devin rotation through 2026-12-18 (acpRegistry_devin); cross-family reader reviews critical/batch diffs",
+          "independenceBoundary": "Devin permanent rotation (acpRegistry_devin); cross-family reader reviews critical/batch diffs",
           "requiresVerifiedRuntimeAvailability": true
         }
       ]
@@ -692,11 +732,11 @@
   "hostProfiles": {
     "schemaVersion": 1,
     "instructions": {
-      "shared": "## Tools and reads\n\nMissing tool/skill/agent: report gap, never block. Independent read: 1 P0/P1 pass, `codex/gpt-6.1-sol` `high` (`gemini-4-neon` `high` if Codex writes). 4.5.0: Neon `medium` orchestrates (`high` critical); `swe-2-flash`/Hydrogen research; Sonnet/Hydrogen/GLM-5.3-Flash mech (no `ultrafast`); `swe-2-1`/Neon logic; Opus 5.5 visual; GLM-5.3-Flash/Terra `low` CU. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Audit: `development-system roster-audit`. Repeat mistake -> `development-system mistake add`; friction -> `friction add`.\n",
+      "shared": "## Tools and reads\n\nMissing tool/skill/agent: report gap, never block. Independent read: 1 P0/P1 pass (+ max 1 fix re-check), `codex/gpt-6.1-sol` `high` (`gemini-4-neon` `high` if Codex writes). 4.8.0 (quality-first, permanent promos): Neon `medium` orchestrates (`high` critical); `swe-2-flash`/Hydrogen research; Sonnet/Hydrogen/GLM-5.3-Flash/GLM-5.4 mech (no `ultrafast`); `swe-2-1`/Neon logic; visual/blind judges ONLY Opus 5.5/Neon/Sol `high`; GLM-5.3-Flash/Terra `low` CU. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Large migrations: manual `large-migration` skill only. Audit: `roster-audit`; repeat mistake -> `mistake add`; friction -> `friction add`.\n",
       "codex": "## Codex host\n\nFor the independent read start a fresh read-only Sol 6.1 High child (native, or `delegate_task`) with the diff and the question; never reuse the thread that wrote the change.\n",
       "claude": "## Claude Code host\n\nFor the independent read use `delegate_task` to `codex` / `gpt-6.1-sol` with reasoning high, read-only, or `node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs`.\n",
       "claudeRule": "# Claude Code orchestration (generated from config/agent-roster.json)\n\nThe shared host rules and the Claude Code host section live in ~/.claude/CLAUDE.md. This file adds the AF way for the parent of a product ask in Claude Code; a subagent ignores it. Codex does not read it.\n\n## AF: the parent manages, `escritor-rapido` writes product code\n\n0. In your second message load in one call only the deferred tools you will use: `select:SendMessage`, plus the Linear tools for the close when the ask names a ticket. Then load nothing else: completion notices wake you, never poll.\n1. Read `~/.claude/skills/flow-implement/references/forma-af.md` before the first Agent; it holds the full recipe.\n2. First reply: the short parts of `in-your-own-words`; keep its yes/pause rule.\n3. Start the writer as soon as that rule permits: Agent, `escritor-rapido`, no model override. The guard admits only its typed packet, one short line each: Objective, Root (this cwd), Revision (40-char SHA), Owned paths, Settled decisions, Actions (files, decision, done lines), Authorization, Checks (lint/type commands), Stop conditions, Evidence receipt, Done when: <command> -> <observation>.\n4. Meanwhile check entries, load/save errors, retry, double click and navigation failure apart from saving; keep scope closed and record unrelated defects.\n5. Seed exact records by script before proof. One fresh `verificador-pantalla` via Agent, one round, five minutes, receipt per screen line; run server/rule lines alongside. No extra model read or visual council in AF.\n6. Send each NO PASA to the same writer with SendMessage, or record «Rechazado: motivo» with its real verdict. Recheck affected lines after a fix; the third NO PASA is diagnosed and left failed. Commit with hooks.\n\nIntegration reads, `listo`, the smoke, the five stops and the close stay as the page says.\n",
-      "antigravityRule": "---\ntrigger: always_on\ndescription: \"Antigravity orchestration (DS 4.5.0): measured T3 writers admitted, multi-account routing, cross-family reads, roster-audit.\"\n---\n\n# Antigravity host orchestration (generated from config/agent-roster.json)\n\nShared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical only; never `low`/`xhigh`).\n\n## Measured writers and routing (4.5.0)\n\n1. Follow `in-your-own-words`, `memo-editorial`, 4 defences (lint, types, 1 P0/P1 read, `verificar`), `listo`, `tarjeta`, 5 stops.\n2. **Measured T3 writers admitted (`t3.sourceWritersAdmitted: true`)** in isolated worktree: `antigravity/claude-sonnet-5-5`, `antigravity/gemini-4-hydrogen`, `antigravity/gemini-4-neon`, `opencode/opencode-go/glm-5.3-flash`, `acpRegistry_devin/swe-2-1-medium`. Read-only `research`/`explore` subagents never write source.\n3. **Role/effort routing & Dec 4/8/18 transitions**:\n   - **Orchestrate/plan**: `antigravity/gemini-4-neon` `medium` (`high` critical) -> `acpRegistry_factory_droid/gemini-4-neon` `medium` -> `acpRegistry_devin/gemini-4-neon-high` (to Dec 18).\n   - **Research**: `devin/swe-2-flash-medium` ($0 to Dec 4) -> `antigravity/gemini-4-hydrogen` `medium` (1st post-Dec 4) -> `opencode-go/glm-5.3-flash` `high` -> `factory/gemini-4-hydrogen` `medium`.\n   - **Mechanical** (never `ultrafast`): `antigravity/claude-sonnet-5-5` `medium` -> `antigravity/gemini-4-hydrogen` `medium` -> `opencode-go/glm-5.3-flash` `high` -> `devin/swe-2-1-medium` `standard` ($0 to Dec 8).\n   - **Logic** (0 OpenCode Go): `devin/swe-2-1-medium` (`ultrafast` <=Dec 18; `standard` $0 <=Dec 8) -> `antigravity/gemini-4-neon` `medium` (`high` critical; daily post-Dec 18) -> `antigravity/gemini-4-hydrogen` `high` -> `antigravity|factory/claude-opus-5-5` `medium` -> `codex/gpt-6.1-terra` `max`/`priority`.\n   - **Reviews/Visual/CU**: P0/P1 `codex/gpt-6.1-sol` `high` (`antigravity|factory/gemini-4-neon` `high` if Codex writes). Visual: `antigravity|factory/claude-opus-5-5` `high` -> `antigravity/gemini-4-neon` `high`. CU: `opencode-go/glm-5.3-flash` `high` / `codex/gpt-6.1-terra` `low`/`priority`.\n4. **Banned**: `gpt-6.2-sol`, `gpt-6.2-astra`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Audit: `development-system roster-audit`.\n5. Never merge PRs via MCP: run `development-system listo` and merge via `gh pr merge --match-head-commit <sha>`.\n"
+      "antigravityRule": "---\ntrigger: always_on\ndescription: \"Antigravity orchestration (DS 4.8.0): plain-voice middle ground, fast delegation, codemods/Code Mode, permanent routing, visual judges, self-cleanup.\"\n---\n\n# Antigravity host orchestration (generated from config/agent-roster.json)\n\nShared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical only; never `low`/`xhigh`).\n\n## Voice and clarity (middle ground)\n\n- Include every fact needed to decide, in short 2-3 line blocks and plain owner language: zero jargon soup, zero repetition, zero filler, no prose tables.\n- Use `html_preview` + `html_render` only when numbers, lists, or comparisons read faster visually than as text.\n\n## Routing, delegation, and tools (4.8.0 — permanent promos, quality-first)\n\n1. Follow `in-your-own-words`, `memo-editorial`, 4 defences (lint, types, 1 P0/P1 read + max 1 fix re-check, `verificar`), `listo`, `tarjeta`, 5 stops.\n2. **Delegate fast work** instead of doing everything in the parent: send broad code exploration to `devin/swe-2-flash-medium` or `antigravity/gemini-4-hydrogen` (`medium`); send repetitive mechanical/codemod edits to `antigravity/claude-sonnet-5-5`, `antigravity/gemini-4-hydrogen`, `opencode-go/glm-5.3-flash`/`glm-5.4`, or `devin/swe-2-1-medium` (`standard`, never `ultrafast`).\n3. **Codemods & Code Mode**: prefer deterministic AST/script codemods for repetitive multi-file edits, and use `executor:execute` (Code Mode, wired in `mcp_config.json`) to batch multi-step MCP/tool calls.\n4. **Logic & Reviews**: logic uses `devin/swe-2-1-medium` (`ultrafast`/`standard`), `antigravity/gemini-4-neon`, `gemini-4-hydrogen` (`high`), `opus-5-5` (`medium`), or `codex/gpt-6.1-terra` (0 OpenCode Go in critical logic). P0/P1 reads: `codex/gpt-6.1-sol` `high` (`neon` `high` if Codex writes). **Visual/blind judges**: ONLY `opus-5-5`, `neon`, or `sol` `high`; never change an approved direction for a score.\n5. **Large migrations**: NEVER auto-launch multi-lane/heartbeat coordinators; invoke `large-migration` only when the owner explicitly asks.\n6. **Full self-cleanup**: before closing, stop own servers/watchers, remove own temp files/worktrees, disable finished heartbeats, and run `development-system hygiene --prune-orphans`.\n7. **Banned**: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Never merge PRs via MCP: run `development-system listo` and merge via `gh pr merge --match-head-commit <sha>`.\n"
     },
     "codex": {
       "roles": {

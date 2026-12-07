@@ -1,7 +1,6 @@
 // @ts-check
-// Read-only macOS hygiene diagnostic for `doctor` (DS 4.4.0).
-// Inspects `/private/tmp/claude-501` accumulation and orphan MCP processes (ppid=1).
-// Never deletes files and never terminates processes.
+// macOS hygiene diagnostic for `doctor` (DS 4.4.0) and bounded orphan-MCP pruning (DS 4.8.0).
+// `macHygiene()` is strictly read-only. `pruneOrphanMcps()` only signals verified ppid=1 MCPs.
 import { execFileSync } from "node:child_process";
 import { lstatSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +10,7 @@ const DEFAULT_TMP_WARN_BYTES = 50 * 1024 * 1024;
 const DEFAULT_TMP_WARN_FILES = 500;
 const MAX_TMP_ENTRIES = 5000;
 const MAX_ORPHAN_REPORTED = 20;
+const MAX_PRUNE_PIDS = 100;
 const PS_TIMEOUT_MS = 2000;
 
 const MCP_PATTERN = /\bmcp\b|@modelcontextprotocol|mcp-server|opencode-browse|playwright-mcp|convex-mcp|linear-mcp|context7/i;
@@ -254,4 +254,143 @@ export function formatMacHygiene(report) {
   if (!report.supported) return [];
   if (report.warnings.length === 0) return ["Higiene Mac: limpio"];
   return ["Higiene Mac: avisos", ...report.warnings.map((warning) => `- ${warning}`)];
+}
+
+/**
+ * Re-verifies a single live PID right before signaling to avoid PID-reuse races.
+ * @param {number} pid
+ * @returns {boolean}
+ */
+function verifyLiveOrphanMcp(pid) {
+  try {
+    const out = execFileSync("ps", ["-o", "ppid=,command=", "-p", String(pid)], {
+      encoding: "utf8",
+      timeout: PS_TIMEOUT_MS,
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+    if (!out) return false;
+    const match = /^(\d+)\s+(.+)$/u.exec(out);
+    if (!match) return false;
+    const ppid = Number(match[1]);
+    const command = match[2].trim();
+    return ppid === 1 && pid !== process.pid && !SYSTEM_PATH_PATTERN.test(command) && MCP_PATTERN.test(command);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @typedef {{
+ *   pid: number,
+ *   executable: string,
+ *   status: "terminated" | "already-exited" | "permission-denied" | "skipped-changed" | "dry-run" | "error",
+ * }} PrunedMcpEntry
+ */
+
+/**
+ * Safely prunes verified orphan MCP processes (ppid === 1, matching MCP_PATTERN, non-system path) via SIGTERM.
+ * @param {{ platform?: string, psOutput?: string, dryRun?: boolean, killFn?: (pid: number, signal: NodeJS.Signals) => void }} [options]
+ */
+export function pruneOrphanMcps(options = {}) {
+  const platform = options.platform ?? process.platform;
+  const hasOverride = options.psOutput !== undefined;
+  const dryRun = options.dryRun === true;
+  if (platform !== "darwin" && !hasOverride) {
+    return {
+      ok: true,
+      operation: "hygiene",
+      supported: false,
+      dryRun,
+      scanned: 0,
+      terminated: 0,
+      entries: /** @type {PrunedMcpEntry[]} */ ([]),
+    };
+  }
+
+  const raw = options.psOutput !== undefined ? options.psOutput : readProcessTable();
+  /** @type {OrphanMcpProcess[]} */
+  const candidates = [];
+  for (const rawLine of raw.split(/\r?\n/u)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const match = /^(\d+)\s+(\d+)\s+(.+)$/u.exec(line);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    const ppid = Number(match[2]);
+    const command = match[3].trim();
+    if (ppid !== 1 || pid === process.pid) continue;
+    if (SYSTEM_PATH_PATTERN.test(command)) continue;
+    if (!MCP_PATTERN.test(command)) continue;
+    candidates.push({ pid, ppid, executable: safeExecutable(command) });
+    if (candidates.length >= MAX_PRUNE_PIDS) break;
+  }
+
+  const killFn = options.killFn ?? ((pid, signal) => process.kill(pid, signal));
+  /** @type {PrunedMcpEntry[]} */
+  const entries = [];
+  let terminated = 0;
+
+  for (const candidate of candidates) {
+    if (dryRun) {
+      entries.push({ pid: candidate.pid, executable: candidate.executable, status: "dry-run" });
+      continue;
+    }
+    if (!hasOverride && !verifyLiveOrphanMcp(candidate.pid)) {
+      entries.push({ pid: candidate.pid, executable: candidate.executable, status: "skipped-changed" });
+      continue;
+    }
+    try {
+      killFn(candidate.pid, "SIGTERM");
+      terminated += 1;
+      entries.push({ pid: candidate.pid, executable: candidate.executable, status: "terminated" });
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      if (code === "ESRCH") entries.push({ pid: candidate.pid, executable: candidate.executable, status: "already-exited" });
+      else if (code === "EPERM") entries.push({ pid: candidate.pid, executable: candidate.executable, status: "permission-denied" });
+      else entries.push({ pid: candidate.pid, executable: candidate.executable, status: "error" });
+    }
+  }
+
+  return {
+    ok: true,
+    operation: "hygiene",
+    supported: true,
+    dryRun,
+    scanned: candidates.length,
+    terminated,
+    entries,
+  };
+}
+
+/**
+ * CLI handler for `development-system hygiene [--prune-orphans] [--dry-run] [--json]`.
+ * @param {string[]} argv
+ */
+export function runHygieneCommand(argv) {
+  let json = false;
+  let pruneOrphans = false;
+  let dryRun = false;
+  for (const arg of argv) {
+    if (arg === "--json") json = true;
+    else if (arg === "--prune-orphans") pruneOrphans = true;
+    else if (arg === "--dry-run") dryRun = true;
+    else throw new Error(`Unknown option for hygiene: ${arg}`);
+  }
+  if (!pruneOrphans) {
+    const report = { operation: "hygiene", ...macHygiene() };
+    return {
+      result: report,
+      output: json ? JSON.stringify(report) : formatMacHygiene(report).join("\n") || "Higiene Mac: no soportado en esta plataforma.",
+      json,
+    };
+  }
+  const result = pruneOrphanMcps({ dryRun });
+  const human = !result.supported
+    ? "Higiene Mac: no soportado en esta plataforma."
+    : result.scanned === 0
+      ? "Higiene Mac: 0 procesos MCP huérfanos detectados."
+      : dryRun
+        ? `Higiene Mac (dry-run): ${result.scanned} proceso(s) MCP huérfano(s) elegibles para SIGTERM.`
+        : `Higiene Mac: ${result.terminated}/${result.scanned} proceso(s) MCP huérfano(s) terminados con SIGTERM.`;
+  return { result, output: json ? JSON.stringify(result) : human, json };
 }
