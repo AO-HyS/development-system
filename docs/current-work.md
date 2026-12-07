@@ -1,5 +1,10 @@
 # Current work
 
+## 4.7.1 — Guardrails PostHog `switch-project` allowlist & `parseGit` bounds fix (catalog 0.95.0; 2026-12-07)
+
+- Owner-authorized during weekly Steward retro (`2026-12-07`): allow read-only `posthog:exec call switch-project {"projectId": <positive integer>}` in `global-agent-guardrails` (MCP policy `2.1.0`) so Steward audits can inspect all allowlisted PostHog projects while mutating PostHog calls remain stopped as `mcp-unknown`, and clamp `subIndex` in `parseGit` (`command-guard.mjs`) to `rest.length` so trailing `-C`/option fragments in interpreter heredocs do not throw `Cannot read properties of undefined (reading 'value')`.
+- Verification receipt: `~/.development-system/private/verification/ds-471/receipt.json`.
+
 ## Generados en `listo` (sobre 4.2.0; pedido el 2026-11-24 por el hilo «F5 · Coordinador NutriPlan»)
 
 - Pedido: en NutriPlan cada carril fusiona `origin/develop` y regenera ledgers (`packages/config/architecture/*.json`); `cleanBaseMerge` solo aceptaba prosa encima de la fusión automática, así que cada fusión pedía otra revisión de Codex (≥ 15 min).
