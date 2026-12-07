@@ -66,7 +66,7 @@ import { planOrchestration } from "./orchestration-plan.mjs";
 import { verifyPathConfinement } from "./path-confinement.mjs";
 import { runSupervisedWorker } from "./supervised-worker.mjs";
 import { codexQuota } from "./codex-quota.mjs";
-import { formatMacHygiene, macHygiene } from "./mac-hygiene.mjs";
+import { formatLocalTools, formatMacHygiene, localToolsReport, macHygiene } from "./mac-hygiene.mjs";
 import { auditRoster, compactRosterAudit, formatRosterAudit, parseAuditDays } from "./roster-audit.mjs";
 import { formatSkillListing, skillListingReport } from "./skill-listing.mjs";
 import { auditSharedInstallation, rollbackSharedInstallation, setupSharedInstallation, withLegacyInstallationMutation } from "./shared-installation.mjs";
@@ -170,7 +170,10 @@ function formatHuman(result) {
     const hygieneLines = hygieneFormatted.length ? `\n${hygieneFormatted.join("\n")}` : "";
     const rosterAudit = /** @type {ReturnType<typeof compactRosterAudit> | undefined} */ (result.rosterAudit);
     const rosterLines = rosterAudit ? `\n${formatRosterAudit(rosterAudit, { compact: true })}` : "";
-    return `${label}: ${result.ok ? "healthy" : "problems found"}.${problems.length ? `\n- ${problems.join("\n- ")}` : ""}${quotaLines}${listingLines}${hygieneLines}${rosterLines}`;
+    const localTools = /** @type {ReturnType<typeof localToolsReport> | undefined} */ (result.localTools);
+    const localToolsFormatted = localTools ? formatLocalTools(localTools) : [];
+    const localToolsLines = localToolsFormatted.length ? `\n${localToolsFormatted.join("\n")}` : "";
+    return `${label}: ${result.ok ? "healthy" : "problems found"}.${problems.length ? `\n- ${problems.join("\n- ")}` : ""}${quotaLines}${listingLines}${hygieneLines}${rosterLines}${localToolsLines}`;
   }
   if (result.operation === "roster-audit") {
     return formatRosterAudit(/** @type {ReturnType<typeof auditRoster>} */ (result));
@@ -763,6 +766,7 @@ async function runCommand(argv) {
         codexQuota: codexQuota({ home: options.home }),
         skillListing: await skillListingReport({ home: options.home }),
         hygiene: macHygiene(),
+        localTools: localToolsReport(),
         rosterAudit: compactRosterAudit(auditRoster({ home: options.home, days: 7 })),
       };
     }
