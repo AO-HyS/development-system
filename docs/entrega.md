@@ -46,7 +46,9 @@ producción sigue requiriendo la autorización correspondiente.
 Usa un archivo regular fuera de carpetas de secretos, sin enlaces simbólicos
 en la ruta, o un enlace HTTP(S) sin credenciales. El comando valida la referencia
 sin leer el contenido ni visitar el enlace. Quien comprueba la entrega debe
-abrir el recibo y confirmar su alcance. Conserva evidencias privadas y estables.
+abrir el recibo y confirmar su alcance. En macOS se normalizan únicamente los
+alias del sistema `/tmp` y `/var` a sus rutas en `/private`. Para conservar
+evidencia usa un directorio privado estable fuera del área temporal.
 
 ```sh
 development-system tarjeta renglon --id turno-libre --n R1 --veredicto pasa --recibo "$CAPTURA"

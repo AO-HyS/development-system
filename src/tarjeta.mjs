@@ -137,13 +137,21 @@ const dsVersion = () => {
   try { return String(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")).version); } catch { return "desconocida"; }
 };
 
-/** @param {Tarjeta} card @param {string[]} lines @param {string} now @param {string} checkout */
-function setLines(card, lines, now, checkout) {
+/** @param {Tarjeta} card @param {string[]} lines @param {string} now @param {string} checkout @param {string[]} [deletions] */
+function setLines(card, lines, now, checkout, deletions = []) {
+  // Snapshot the entire previous contract before the first edit advances its revision.
+  // Key by line object so a replacement in this same command cannot inherit a pass.
+  const previous = new Map(marks(card).map(({ line, last }) => [line, last]));
+  const { revisiones } = measurement(card);
+  /** @param {Renglon} anterior @param {"quitar"|"cambiar"} accion */
+  function archive(anterior, accion) {
+    revisiones.push({ en: now, accion, anterior, previo: previous.get(anterior) ?? null });
+  }
   for (const value of lines) {
     const line = lineOf(value, now);
     const index = card.terminado.renglones.findIndex((item) => item.n === line.n);
     if (index >= 0) {
-      archive(card, index, "cambiar", now);
+      archive(card.terminado.renglones[index], "cambiar");
       card.terminado.renglones[index] = line;
     }
     else card.terminado.renglones.push(line);
@@ -153,13 +161,13 @@ function setLines(card, lines, now, checkout) {
     card.terminado.primerRenglon = now;
     card.terminado.antesDelPrimerCambio = beforeFirstChange(checkout);
   }
-}
-
-/** @param {Tarjeta} card @param {number} index @param {"quitar"|"cambiar"} accion @param {string} en */
-function archive(card, index, accion, en) {
-  const anterior = card.terminado.renglones[index];
-  const previo = marks(card)[index].last;
-  measurement(card).revisiones.push({ en, accion, anterior, previo });
+  for (const n of deletions) {
+    const index = card.terminado.renglones.findIndex((item) => item.n === n);
+    if (index < 0) throw new Error(`--quitar ${n}: ese renglón no existe`);
+    archive(card.terminado.renglones[index], "quitar");
+    card.terminado.renglones.splice(index, 1);
+    if (card.terminado.si) card.terminado.cambiosTrasElSi += 1;
+  }
 }
 
 /**
@@ -274,14 +282,7 @@ export function runTarjetaCommand(argv) {
   if (command === "terminado") {
     const removed = values.quitar ?? [];
     if (!(values.renglon ?? []).length && !removed.length) throw new Error("terminado necesita --renglon o --quitar");
-    setLines(card, values.renglon ?? [], now, checkout);
-    for (const n of removed) {
-      const index = card.terminado.renglones.findIndex((item) => item.n === n);
-      if (index < 0) throw new Error(`--quitar ${n}: ese renglón no existe`);
-      archive(card, index, "quitar", now);
-      card.terminado.renglones.splice(index, 1);
-      if (card.terminado.si) card.terminado.cambiosTrasElSi += 1;
-    }
+    setLines(card, values.renglon ?? [], now, checkout, removed);
     write(path, card);
     return done(card);
   }

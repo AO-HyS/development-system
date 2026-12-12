@@ -1,6 +1,6 @@
 // @ts-check
 // Manual observations attached to the existing card. No network fetches or release decisions.
-import { lstatSync } from "node:fs";
+import { lstatSync, readlinkSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 /** @typedef {import("./tarjeta.mjs").Tarjeta} Tarjeta */
@@ -53,7 +53,12 @@ export function receipt(value) {
     if (url.username || url.password) throw new Error("no incluyas credenciales");
     return url.href;
   }
-  const path = resolve(value);
+  let path = resolve(value);
+  // Only expand the two system aliases on macOS. Never follow an arbitrary parent link.
+  const root = process.platform === "darwin" && path.match(/^\/(?:tmp|var)\//)?.[0].slice(0, -1);
+  if (root && lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink() && readlinkSync(root) === "private" + root) {
+    path = "/private" + path;
+  }
   if (/(^|\/)\.development-system\/private\/secrets(?:\/|$)/i.test(path.normalize("NFC"))) {
     throw new Error("ubicación de recibo prohibida");
   }
