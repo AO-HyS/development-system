@@ -1489,7 +1489,7 @@
           "destination": ".codex/skills/coding-orchestration",
           "expectedMirrorOf": null,
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "03d0d2754c3e6bb9402d1b5ed494f50c7f81bb0311785794fc50e0b9243122dd"
+          "folderSha256": "516d2cceec1096a46f2b83b2ab1ca9cad112bc81b2fb55baa9e8a17a0e92f8db"
         },
         {
           "id": "coding-orchestration.agents",
@@ -1498,7 +1498,7 @@
           "destination": ".agents/skills/coding-orchestration",
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "03d0d2754c3e6bb9402d1b5ed494f50c7f81bb0311785794fc50e0b9243122dd"
+          "folderSha256": "516d2cceec1096a46f2b83b2ab1ca9cad112bc81b2fb55baa9e8a17a0e92f8db"
         },
         {
           "id": "coding-orchestration.claude",
@@ -1508,14 +1508,14 @@
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "install": "symlink",
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "03d0d2754c3e6bb9402d1b5ed494f50c7f81bb0311785794fc50e0b9243122dd"
+          "folderSha256": "516d2cceec1096a46f2b83b2ab1ca9cad112bc81b2fb55baa9e8a17a0e92f8db"
         },
         {
           "id": "coding-orchestration.antigravity",
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.11.0/skills/internal/coding-orchestration",
           "destination": ".gemini/config/skills/coding-orchestration",
-          "folderSha256": "03d0d2754c3e6bb9402d1b5ed494f50c7f81bb0311785794fc50e0b9243122dd",
+          "folderSha256": "516d2cceec1096a46f2b83b2ab1ca9cad112bc81b2fb55baa9e8a17a0e92f8db",
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "install": "symlink"
         }
@@ -4197,7 +4197,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.11.0/skills/internal/verificar",
           "destination": ".agents/skills/verificar",
-          "folderSha256": "90434b44e3305732941891864b903b6c4e14e9fb019830c6003be0b88fecea3f",
+          "folderSha256": "acd6a9446e4d244dfb10cb74e12de3d5139918e6950f48f11f22a1a236f3789c",
           "expectedMirrorOf": null
         },
         {
@@ -4205,7 +4205,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.11.0/skills/internal/verificar",
           "destination": ".claude/skills/verificar",
-          "folderSha256": "90434b44e3305732941891864b903b6c4e14e9fb019830c6003be0b88fecea3f",
+          "folderSha256": "acd6a9446e4d244dfb10cb74e12de3d5139918e6950f48f11f22a1a236f3789c",
           "expectedMirrorOf": "verificar.codex",
           "install": "symlink"
         },
@@ -4214,7 +4214,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.11.0/skills/internal/verificar",
           "destination": ".gemini/config/skills/verificar",
-          "folderSha256": "90434b44e3305732941891864b903b6c4e14e9fb019830c6003be0b88fecea3f",
+          "folderSha256": "acd6a9446e4d244dfb10cb74e12de3d5139918e6950f48f11f22a1a236f3789c",
           "expectedMirrorOf": "verificar.codex",
           "install": "symlink"
         }

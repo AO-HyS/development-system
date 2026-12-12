@@ -180,9 +180,8 @@ In Claude AF the verifier checks the look and the console; no visual council
 and no other model is called. The two look lines stay, and five minutes is
 never an automatic pass.
 
-In Codex, only when the change touched a screen, after its lines pass: show
-the captures to the visual council, one judge at a time and without telling the judge the
-goal (Opus 5.5 High, then Sol 6.1 High, then Fable 5.2 Medium). A judge that
-scores under 9 names what to fix; fix it and ask the same judge again. A third
-round on the same screen goes to the owner. The council judges how it looks; it
-does not count as a read and orders none.
+In Codex, after the affected screen lines pass, use the independent visual
+critique in `design-quality`. Keep its approved high-effort roster and the
+owner's direction. A score alone never reopens a round. Correct grounded
+issues together and inspect the affected states. Visual critique cannot
+replace the independent P0/P1 read or waive a failed line.

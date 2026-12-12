@@ -58,8 +58,11 @@ read-only and effectful steps separate. Never retry an uncertain write.
 For competing approaches, freeze task, baseline, data, effort, price basis
 and acceptance before opening outputs. Isolate users and backend state. Keep
 failures, intervention count and total elapsed time including handoffs. Use
-an independent blind read. Compare repeated matched work manually, without
-automated evals. One fast run does not change routing. Missing spend is unknown.
+an independent blind read. Compare the exact checks agreed before the run
+with commands in the receipts. A green subset with a missing architecture
+gate is incomplete. Record the omission before ranking. Compare repeated
+matched work manually, without automated evals. One fast run does not change
+routing. Missing spend is unknown.
 
 ## Coordinate the full feature
 

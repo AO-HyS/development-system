@@ -94,11 +94,12 @@ export function runContextoCommand(args) {
     const alertas = [];
     if (!canon || !shared) alertas.push("falta lectura local o de catálogo");
     else if (shared.sha256 !== canon.sha256) alertas.push("global ≠ paquete");
-    if (skill.variants.some((/** @type {{destination:string}} */ v) => v.destination === ".codex/skills/" + name) && !codex) alertas.push("falta copia Codex");
+    const mirror = skill.variants.find((/** @type {{destination:string}} */ v) => v.destination === ".codex/skills/" + name);
+    if (mirror && mirror.install !== "symlink" && !codex) alertas.push("copia Codex sin lectura");
     if (codex && codex.sha256 !== shared?.sha256) alertas.push("Codex ≠ global");
     if (proyecto && proyecto.sha256 !== shared?.sha256) alertas.push("proyecto ≠ global");
     if (executor && shared && executor.sha256 !== shared.sha256) alertas.push("Executor ≠ global");
-    skills.push({ name, destino, canon, shared, codex, proyecto, executor, alertas });
+    skills.push({ name, destino, canon, shared, codex, espejoCodexPrevisto: mirror?.install === "symlink", proyecto, executor, alertas });
   }
   const hooks = { global: hookInfo(home), proyecto: hookInfo(repo) };
   const diseno = ["PostToolUse", "Stop"].map(evento => {
