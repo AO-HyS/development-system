@@ -20,8 +20,7 @@ vueltas puede empeorar la primera prioridad.
    y correcciones. Las herramientas ejecutan búsquedas, comandos y lotes estables.
 5. **Comprobar.** Seleccionamos comprobaciones por el cambio. Lint verifica reglas;
    typecheck, tipos; React Doctor, patrones React; reglas de arquitectura, límites
-   del repo. Un flujo real comprueba lo que hace la persona. Un test opcional
-   protege una regresión concreta. Cada fallo debe llevar a una corrección útil.
+   del repo. Un flujo real comprueba lo que hace la persona. Conservamos el recibo y el alcance. Cada fallo debe llevar a una corrección útil.
 6. **Revisar.** El orquestador revisa el trabajo y los riesgos. Especialistas entran cuando
    aportan una revisión necesaria. Para cambios visuales: dirección acordada,
    Impeccable, crítico independiente y correcciones de los estados afectados.
@@ -42,22 +41,9 @@ vueltas puede empeorar la primera prioridad.
 - Codex/T3: herramientas y ciclo de vida de ejecución. Usamos capacidades nativas
   disponibles, sin inferir funcionalidades de otros hosts a partir de una versión.
 
-## Configuración vigente (3.1.0)
+## Medir y decidir
 
-La fuente generada de verdad es `artifacts/3.1.0/model-routing.md`; la página
-`docs/model-routing.md` la resume. El modelo elegido al iniciar la conversación
-sigue siendo el orquestador y decide cómo trabajar: ningún agente, modelo,
-skill ni orden de trabajo es obligatorio.
-
-- Sol 6.1 High hace la lectura independiente de un cambio crítico antes de fusionarlo y la del lote de cambios normales al final de la sesión.
-- Fable 5.2 queda fuera de la rutina.
-- Opus 5.5, Sonnet 5.5 y Haiku 5.5 (`claude-haiku-5-5`): los agentes con nombre conservan su modelo; ninguno es obligatorio.
-- Terra 6.1 fast (prioridad): uso de computadora y navegador para lo que QuickE2E y Playwright no alcanzan.
-- Claude Code, forma AF (4.1.0): el padre administra; `escritor-rapido` (Sonnet 5.5 medium) escribe el producto y un `verificador-pantalla` fresco (Sonnet 5.5 medium, Browse por MCP) prueba los renglones de pantalla. Los pasos están en `~/.claude/rules/orchestration.md` y en `flow-implement/references/forma-af.md`; sin otra lectura de modelos dentro de la corrida. Codex no cambia.
-
-El guard del roster y la puerta de cierre ya no están conectados. Lo que pasa
-cada cambio está en [listo.md](listo.md): el nivel sale de `config/niveles.json`
-del repositorio (crítico, normal o mecánico), Codex terminó y cada comentario
-tiene respuesta, la prueba rápida con QuickE2E corre siempre sin frenar la
-fusión a develop, y un cambio crítico necesita antes de fusionar una lectura
-independiente, sus casos corridos de verdad y el registro.
+[La tarjeta](entrega.md) acompaña un encargo desde la primera petición. El
+balance distingue entrega observada, faltantes y correcciones. La autorización
+de fusión y producción sigue en [listo](listo.md). El perfil de la sesión y los
+límites de la evidencia de uso se explican en [modelos](model-routing.md).
