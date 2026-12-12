@@ -478,7 +478,7 @@ const COMMAND_TABLE = [
   ["progress", PROGRESS_USAGE],
   ["listo", LISTO_USAGE],
   ["registro", REGISTRO_USAGE],
-  ["tarjeta", "abrir|terminado|si|renglon|cerrar|ver --id <slug> … [--home <dir>] [--json] (the card of one ask: its «Terminado» lines, the result and receipt of each, and its numbers)"],
+  ["tarjeta", "abrir|terminado|si|renglon|observar|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
   ["smoke", SMOKE_USAGE],
   ["thread-health", "[--session <id>] [--thread <id>] [--since <time>] [--idle-minutes N] [--home <dir>] [--json]"],
   ...BROWSER_POOL_TABLE,

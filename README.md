@@ -4,13 +4,12 @@ One shared installation supplies agent skills, instructions, roles, guards,
 reports and tools on this computer. A product repository owns its domain,
 architecture, commands, verification and release policy.
 
-Current source candidate: **4.4.0**, shared skill catalog **0.89.0**. 4.4.0 optimizes for fast, right, then cheap:
-`development-system listo` retires Codex GitHub waits and sweeps, records PR-to-merge cycle time, and pairs with
-one independent P0/P1 read when a change is critical or closes a batch (`registro --lote`). `check-file-size` never
-blocks a diff that strictly reduces net file-size debt without new over-budget files, and `doctor` reports read-only
-Mac hygiene alongside installation health. What a change goes through is three commands
-([docs/listo.md](docs/listo.md)): `development-system listo` (level from the repository's `config/niveles.json`,
-checks, smoke, and record), `development-system registro` and `development-system smoke`.
+Current candidate **4.10.0** uses shared catalog **0.97.0**.
+[Measure one request or a cohort](docs/entrega.md) with `development-system tarjeta balance`.
+Keep the observed outcome, missing evidence, late failures and cost separate.
+`development-system roster-audit` distinguishes requested models from provider reports.
+[Release readiness](docs/listo.md) still uses `listo`, `registro` and `smoke`.
+
 Previous versions remain immutable in `artifacts/` and `manifests/`.
 
 The candidate is not a claim of publication or global installation. Browser

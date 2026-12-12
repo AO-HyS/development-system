@@ -3,17 +3,20 @@
 // way of working helped. One JSON file per ask under ~/.development-system/private/tarjetas/, written from the first
 // reply on, so an ask that stays open or fails has a card too. The card records; it is not a gate and orders no read.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { balance, dimension, instant, marks, measurement, receipt, removed } from "./tarjeta-medicion.mjs";
 import { fileURLToPath } from "node:url";
 
 export const TARJETA_USAGE = [
-  "abrir --id <slug> --repo <owner/repo> --pedido \"<palabras del dueño>\" [--tipo producto|ds|otro] [--ticket <KEY-1>] [--renglon \"R1 pantalla|servidor|regla: acción -> lo que se ve\"]... [--checkout <dir>]",
+  "abrir --id <slug> --repo <owner/repo> --pedido \"<palabras del dueño>\" [--pedido-en <UTC>] [--meta dimension=objetivo]... [--tipo producto|ds|otro] [--ticket <KEY-1>] [--renglon \"R1 pantalla|servidor|regla: acción -> lo que se ve\"]... [--checkout <dir>]",
   "terminado --id <slug> (--renglon \"R4 servidor: …\" | --quitar R3)... [--checkout <dir>] (agrega, cambia o quita renglones; después del «sí» cada cambio se cuenta)",
   "si --id <slug> (--palabras \"<lo que dijo el dueño>\" | --sin-espera \"<por qué no se esperó>\")",
   "renglon --id <slug> --n R1 --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|url> [--nota <texto>]",
   "cerrar --id <slug> [--pr <owner/repo#n>]... [--empujones N] [--correcciones N] [--lecturas N] [--hallazgos-de-regla N] [--objetivo-faltante \"<texto>\"]... [--fallido \"<motivo>\"]",
+  "observar --id <slug> --dimension <nombre> --dato <observación> --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|URL>",
+  "balance [--id <slug>] [--repo <owner/repo>] [--desde <UTC>] [--hasta <UTC>]",
   "ver [--id <slug>]",
 ].map((line) => `tarjeta ${line} [--home <dir>] [--json]`).join("\n  ");
 
@@ -27,6 +30,7 @@ const VERDICTS = /** @type {const} */ ({ "pasa": "PASA", "no-pasa": "NO PASA", "
  * @typedef {{ schema: 1, id: string, repo: string, tipo: string, pedido: string, ticket: string | null, dsVersion: string,
  *   abierta: string, cerrada: string | null, estado: "abierta"|"cerrada"|"cerrada-con-pendientes"|"fallida",
  *   terminado: { renglones: Renglon[], primerRenglon: string | null, antesDelPrimerCambio: boolean | null, si: { en: string, palabras: string } | null, sinEspera: string | null, cambiosTrasElSi: number },
+ *   medicion?: import("./tarjeta-medicion.mjs").Medicion,
  *   resultados: Record<string, Resultado[]>,
  *   cierre: { prs: string[], empujones: number | null, correcciones: number | null, lecturas: number | null, hallazgosDeRegla: number | null, objetivosFaltantes: string[], relojMinutos: number | null, minutosDeAgente: number | null, motivoFallido: string | null, cicloPrs?: CicloPr[] } }} Tarjeta
  */
@@ -73,6 +77,7 @@ function cardPath(home, id) {
 /** @param {string} path @returns {Tarjeta} */
 function read(path) {
   if (!existsSync(path)) throw new Error(`no existe la tarjeta ${path}: ábrela con «tarjeta abrir»`);
+  if (!lstatSync(path).isFile()) throw new Error("la tarjeta debe ser un archivo regular");
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
@@ -137,7 +142,10 @@ function setLines(card, lines, now, checkout) {
   for (const value of lines) {
     const line = lineOf(value, now);
     const index = card.terminado.renglones.findIndex((item) => item.n === line.n);
-    if (index >= 0) card.terminado.renglones[index] = line;
+    if (index >= 0) {
+      archive(card, index, "cambiar", now);
+      card.terminado.renglones[index] = line;
+    }
     else card.terminado.renglones.push(line);
     if (card.terminado.si) card.terminado.cambiosTrasElSi += 1;
   }
@@ -147,13 +155,11 @@ function setLines(card, lines, now, checkout) {
   }
 }
 
-/**
- * The last result of each line as it reads now. A result recorded before the line was written, changed or added again
- * proved another text: it stays in the history and does not count.
- * @param {Tarjeta} card
- */
-function marks(card) {
-  return card.terminado.renglones.map((line) => ({ line, last: (card.resultados[line.n] ?? []).filter((item) => item.en > line.desde).at(-1) ?? null }));
+/** @param {Tarjeta} card @param {number} index @param {"quitar"|"cambiar"} accion @param {string} en */
+function archive(card, index, accion, en) {
+  const anterior = card.terminado.renglones[index];
+  const previo = marks(card)[index].last;
+  measurement(card).revisiones.push({ en, accion, anterior, previo });
 }
 
 /**
@@ -182,6 +188,9 @@ function readCicloPrs(home, prs) {
 export function formatTarjeta(card) {
   const rows = marks(card).map(({ line, last }) => `  ${line.n} [${line.donde}] ${last ? last.veredicto : "SIN RECIBO"} · ${line.texto}${last ? ` · ${last.recibo}` : ""}`);
   const yes = card.terminado.si ? `sí del dueño: «${card.terminado.si.palabras}»` : card.terminado.sinEspera ? `sin espera: ${card.terminado.sinEspera}` : "sin respuesta del dueño todavía";
+  const hidden = removed(card);
+  if (hidden.length) rows.push("  Retirados sin pase: " + hidden.join(", "));
+  if (card.medicion?.incompleto) rows.push("  Historial incompleto.");
   const close = card.cerrada
     ? `cierre: ${card.cierre.relojMinutos} min de reloj, empujones ${card.cierre.empujones ?? "?"}, correcciones ${card.cierre.correcciones ?? "?"}, lecturas ${card.cierre.lecturas ?? "?"}, hallazgos que una regla atraparía ${card.cierre.hallazgosDeRegla ?? "?"}, objetivos del dueño fuera del terminado ${card.cierre.objetivosFaltantes.length}${card.cierre.prs.length ? `, ${card.cierre.prs.join(" ")}` : ""}`
     : "sin cerrar";
@@ -191,7 +200,7 @@ export function formatTarjeta(card) {
   return [
     `Tarjeta ${card.id} · ${card.repo} · ${card.tipo} · DS ${card.dsVersion} · ${card.estado}`,
     `pedido: ${card.pedido}${card.ticket ? ` (${card.ticket})` : ""}`,
-    `terminado: ${card.terminado.renglones.length} renglones, ${card.terminado.antesDelPrimerCambio === null ? "no se sabe si" : card.terminado.antesDelPrimerCambio ? "escrito antes" : "escrito después"} del primer cambio de código, ${card.terminado.cambiosTrasElSi} cambios después del sí; ${yes}`,
+    `terminado: ${card.terminado.renglones.length} renglones, ${card.terminado.antesDelPrimerCambio === null ? "no se sabe si" : card.terminado.antesDelPrimerCambio ? "escrito antes" : "con cambios ya presentes"} en el checkout, ${card.terminado.cambiosTrasElSi} cambios después del sí; ${yes}`,
     ...rows, close, ...(cycle ? [cycle] : []),
   ].join("\n");
 }
@@ -200,9 +209,29 @@ export function formatTarjeta(card) {
 export function runTarjetaCommand(argv) {
   const { command, values, json } = parse(argv);
   const home = resolve(one(values, "home") ?? homedir());
-  const now = new Date().toISOString();
+  // Timestamp only after acquiring the card lock so appends stay in command order.
   /** @param {Tarjeta} card @param {string[]} [extra] */
   const done = (card, extra = []) => ({ result: { ok: true, operation: `tarjeta-${command}`, tarjeta: card, avisos: extra }, output: json ? JSON.stringify({ ok: true, operation: `tarjeta-${command}`, tarjeta: card, avisos: extra }) : [formatTarjeta(card), ...extra].join("\n"), json });
+
+  if (command === "observar" || command === "abrir") {
+    const fields = command === "abrir" ? ["repo","pedido","tipo","ticket","pedido-en","meta","renglon","checkout"] :
+      ["dimension","dato","recibo","veredicto"];
+    for (const key of Object.keys(values)) if (!["id","home", ...fields].includes(key)) throw new Error("argumento desconocido: " + key);
+  }
+  if (command !== "abrir" && (values.meta || values["pedido-en"])) throw new Error("metas y pedido-en solo al abrir");
+  if (command === "balance") {
+    for (const key of Object.keys(values)) if (!["id","repo","desde","hasta","home"].includes(key)) throw new Error("filtro desconocido: " + key);
+    const id = one(values, "id", !!values.id);
+    const repo = one(values, "repo", !!values.repo);
+    const start = values.desde ? instant(one(values, "desde", true) ?? "") : null;
+    const end = values.hasta ? instant(one(values, "hasta", true) ?? "") : null;
+    if (start && end && end <= start) throw new Error("rango de apertura inválido");
+    const directory = resolve(home, ".development-system/private/tarjetas");
+    const cards = id ? [read(cardPath(home, id))] : existsSync(directory)
+      ? readdirSync(directory).filter(name => name.endsWith(".json")).map(name => read(cardPath(home, name.slice(0, -5)))) : [];
+    return balance(cards.filter(c => (!repo || c.repo.toLowerCase() === repo.toLowerCase()) &&
+      (!start || c.abierta >= start) && (!end || c.abierta < end)), !!id, json);
+  }
 
   if (command === "ver" && !values.id) {
     const directory = resolve(home, ".development-system/private/tarjetas");
@@ -220,6 +249,7 @@ export function runTarjetaCommand(argv) {
   return locked(path, () => change());
 
   function change() {
+  const now = new Date().toISOString();
   if (command === "abrir") {
     if (existsSync(path)) throw new Error(`la tarjeta ${id} ya existe: usa «tarjeta terminado» para cambiar sus renglones`);
     const repo = one(values, "repo", true) ?? "";
@@ -232,13 +262,14 @@ export function runTarjetaCommand(argv) {
       resultados: {},
       cierre: { prs: [], empujones: null, correcciones: null, lecturas: null, hallazgosDeRegla: null, objetivosFaltantes: [], relojMinutos: null, minutosDeAgente: null, motivoFallido: null },
     };
+    measurement(card, values.meta, one(values, "pedido-en"));
     setLines(card, values.renglon ?? [], now, checkout);
     write(path, card);
     return done(card);
   }
 
   const card = read(path);
-  if (card.cerrada && command !== "cerrar") throw new Error(`la tarjeta ${id} ya está cerrada (${card.estado})`);
+  if (card.cerrada && command !== "observar") throw new Error(`la tarjeta ${id} ya está cerrada (${card.estado})`);
 
   if (command === "terminado") {
     const removed = values.quitar ?? [];
@@ -247,6 +278,7 @@ export function runTarjetaCommand(argv) {
     for (const n of removed) {
       const index = card.terminado.renglones.findIndex((item) => item.n === n);
       if (index < 0) throw new Error(`--quitar ${n}: ese renglón no existe`);
+      archive(card, index, "quitar", now);
       card.terminado.renglones.splice(index, 1);
       if (card.terminado.si) card.terminado.cambiosTrasElSi += 1;
     }
@@ -264,18 +296,20 @@ export function runTarjetaCommand(argv) {
     return done(card);
   }
 
-  if (command === "renglon") {
-    const n = one(values, "n", true) ?? "";
-    if (!card.terminado.renglones.some((line) => line.n === n)) throw new Error(`--n ${n}: ese renglón no está en el terminado`);
+  if (command === "renglon" || command === "observar") {
     const key = /** @type {keyof typeof VERDICTS} */ (one(values, "veredicto", true));
-    if (!(key in VERDICTS)) throw new Error("--veredicto debe ser pasa, no-pasa o no-alcanzado");
-    let receipt = one(values, "recibo", true) ?? "";
-    // A receipt is something another person can open: a file that exists or a link.
-    if (!/^https?:\/\//.test(receipt)) {
-      receipt = isAbsolute(receipt) ? receipt : resolve(process.cwd(), receipt);
-      if (!existsSync(receipt)) throw new Error(`--recibo ${receipt}: el archivo no existe`);
+    if (!Object.hasOwn(VERDICTS, key)) throw new Error("--veredicto debe ser pasa, no-pasa o no-alcanzado");
+    const proof = receipt(one(values, "recibo", true) ?? "");
+    if (command === "observar") {
+      const name = dimension(one(values, "dimension", true) ?? "");
+      measurement(card).observaciones.push({ en: now, dimension: name, dato: one(values, "dato", true) ?? "",
+        veredicto: VERDICTS[key], recibo: proof });
+      write(path, card);
+      return done(card, [name + " · " + VERDICTS[key] + " · anotado sin cambiar el cierre"]);
     }
-    (card.resultados[n] ??= []).push({ en: now, veredicto: VERDICTS[key], recibo: receipt, nota: one(values, "nota") ?? null });
+    const n = one(values, "n", true) ?? "";
+    if (!card.terminado.renglones.some((line) => line.n === n)) throw new Error("renglón ausente: " + n);
+    (card.resultados[n] ??= []).push({ en: now, veredicto: VERDICTS[key], recibo: proof, nota: one(values, "nota") ?? null });
     write(path, card);
     const failed = card.resultados[n].filter((item) => item.veredicto === "NO PASA").length;
     return done(card, VERDICTS[key] === "NO PASA" && failed >= 3 ? [`${n} lleva ${failed} NO PASA: deja de parchar, diagnostica la causa, déjalo NO PASA, avísale al dueño en el cierre y sigue con lo demás.`] : []);
@@ -287,6 +321,9 @@ export function runTarjetaCommand(argv) {
     if (!failed && card.terminado.renglones.length === 0) throw new Error("no se cierra: la tarjeta no tiene renglones de «Terminado» (o ciérrala con --fallido \"<motivo>\")");
     if (!failed && missing.length) throw new Error(`no se cierra: sin recibo ${missing.join(", ")} (cada renglón necesita PASA, NO PASA o NO ALCANZADO con su recibo; o ciérrala con --fallido "<motivo>")`);
     const pending = marks(card).filter((item) => item.last?.veredicto !== "PASA").map((item) => item.line.n);
+    pending.push(...removed(card).map(n => n + " retirada sin pase"));
+    if (measurement(card).incompleto) pending.push("historial incompleto");
+    if (values["objetivo-faltante"]?.length) pending.push("objetivo faltante");
     const prs = values.pr ?? card.cierre.prs;
     const cicloPrs = readCicloPrs(home, prs);
     card.cerrada = now;

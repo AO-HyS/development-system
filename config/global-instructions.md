@@ -34,20 +34,18 @@ Owner's standing decisions:
 
 ## How an ask runs
 
-1. **First reply.** Answer a product ask (dictated or naming a Linear ticket)
-   with `in-your-own-words`. Its «Terminado» lines (`acción -> lo que se ve`)
-   are the contract; the skill says when to wait for his yes.
-2. **Build.** Load needed skills; give writers bounded no-plan contracts. Four
-   defences, in order: edit-time lint, types, one P0/P1 read, verification.
-   Turn repeated defects into rules via `correct`; prune prose rules once
-   enforced. Never block PRs reducing net file-size debt; run TLC only on
-   `.tla`/`.cfg` or critical state/concurrency changes.
-3. **Verify.** `verificar` ends every line PASA, NO PASA, or NO ALCANZADO with
-   a receipt. No review loops: a third NO PASA is diagnosed, told to him, and
-   left NO PASA.
-4. **Close.** `development-system tarjeta` keeps the ask's card. Update his
-   Linear ticket; leftovers go to a «Listo cuando» ticket (reuse one first);
-   asks closed in-thread create none.
+1. **Start.** For product asks (dictation or Linear), use `in-your-own-words`
+   and its wait rule. Open `development-system tarjeta` with `--pedido-en`
+   when known, goals and «Terminado» lines (acción -> lo que se ve).
+2. **Build.** Load needed skills. Bound writers, no plans. Edit-time lint,
+   types, one P0/P1 read, verification. Use `correct` for repeat defects,
+   prune enforced prose. Never block net file-size debt reductions. TLC only
+   on .tla/.cfg or critical state/concurrency changes.
+3. **Verify.** `verificar` records PASA, NO PASA or NO ALCANZADO per line
+   with a receipt. No loops. Diagnose, report and keep a third NO PASA.
+4. **Close.** Record outcomes (`tarjeta observar`), review `tarjeta balance`.
+   Update his Linear ticket. Reuse or file «Listo cuando» for leftovers.
+   No new ticket for asks closed in-thread.
 
 ## What every change goes through
 

@@ -1,5 +1,11 @@
 # Current work
 
+## 4.10.0 · From request to observed outcome (2026-12-12)
+
+- Owner approved implementation, Astra authors and integrates. Neon independently reviewed the design. Candidate branch `feat/mission-delivery-410`, base `1d1c3d79`. The installed 4.9.0 remains separate.
+- Adds request time, targets, dimension observations, preserved failures and cohort reporting to cards. Distinguishes reported from requested models. See [delivery guide](entrega.md).
+- Release remains subject to the existing protected workflow. Verify the exact head and independent verdict before any promotion. No production or global installation is implied.
+
 ## 4.7.1 — Guardrails PostHog `switch-project` allowlist & `parseGit` bounds fix (catalog 0.95.0; 2026-12-07)
 
 - Owner-authorized during weekly Steward retro (`2026-12-07`): allow read-only `posthog:exec call switch-project {"projectId": <positive integer>}` in `global-agent-guardrails` (MCP policy `2.1.0`) so Steward audits can inspect all allowlisted PostHog projects while mutating PostHog calls remain stopped as `mcp-unknown`, and clamp `subIndex` in `parseGit` (`command-guard.mjs`) to `rest.length` so trailing `-C`/option fragments in interpreter heredocs do not throw `Cannot read properties of undefined (reading 'value')`.
