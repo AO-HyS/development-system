@@ -1,5 +1,11 @@
 # Current work
 
+## 4.11.0 · Runtime visibility and flow coverage (2026-12-12)
+
+- Continue on `feat/mission-delivery-410` for PR 266. Astra authors, Neon reads independently. Keep 4.9.0 as the published upgrade and rollback base. The unpublished 4.10.0 candidate stays intact.
+- The [delivery guide](entrega.md) covers `contexto` and `cobertura`. The catalog ties product intent, UI execution, independent review and walkthroughs to existing skills. No global activation, account change or production launch.
+- Private evidence lives under `~/.development-system/private/ds-flujo-20261212/`. Preserve other work here. Recheck the exact head, installation and open card before promotion.
+
 ## 4.10.0 · From request to observed outcome (2026-12-12)
 
 - Owner approved implementation, Astra authors and integrates. Neon independently reviewed the design. Candidate branch `feat/mission-delivery-410`, base `1d1c3d79`. The installed 4.9.0 remains separate.

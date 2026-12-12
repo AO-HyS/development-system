@@ -37,7 +37,7 @@ Owner's standing decisions:
 1. **Start.** For product asks (dictation or Linear), use `in-your-own-words`
    and its wait rule. Open `development-system tarjeta` with `--pedido-en`
    when known, goals and «Terminado» lines (acción -> lo que se ve).
-2. **Build.** Load needed skills. Bound writers, no plans. Edit-time lint,
+2. **Build.** Route with `drive-development-flow`, then `coding-orchestration` for nontrivial work. Bound writers, no plans. Edit-time lint,
    types, one P0/P1 read, verification. Use `correct` for repeat defects,
    prune enforced prose. Never block net file-size debt reductions. TLC only
    on .tla/.cfg or critical state/concurrency changes.

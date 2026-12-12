@@ -144,3 +144,57 @@ antes y después, tiempo, costes y decisiones de ingeniería. Si no se observó
 adopción real, dejarla pendiente. Tope acumulado de veinte días y cero gasto
 adicional sin autorización. Parar la operación afectada ante riesgo a datos o
 cuota agotada. No contactar usuarios ni publicar para completar la demostración.
+
+
+## Qué recibió el agente
+
+Usa `development-system contexto --repo .` si cambia el entorno o hay dos
+copias. Compara el paquete que ejecutaste, la instalación, los archivos
+legibles y los scripts declarados. No ejecuta código del proyecto. El catálogo
+instalado define los procedimientos compartidos. Las reglas del producto,
+su diseño y la CLI fijada por el repositorio conservan su ámbito.
+
+Añade `--hilo <id> --json` para ver la última ejecución en la base local de T3.
+Usa el identificador, sin el prefijo del enlace. Se consulta solo ese hilo
+en modo lectura. Distingue modelo pedido, modelo de ejecución y modelos por
+turno. La ausencia de una señal no equivale a un fallo. La salida expone
+ordinales de llamadas conocidas, sin mensajes, entradas ni resultados crudos.
+El límite es de 2.000 llamadas y el campo `truncado` indica si faltan más.
+
+- **Anunciado** significa que se encontró una declaración.
+- **Llamada con respuesta** requiere un evento de herramienta completado
+  con respuesta. Para decir **cargado** comprueba además el contenido
+  devuelto en el recibo original. Una respuesta puede ser un error.
+- **No registrado por el host** incluye llamadas internas de Code Mode,
+  reglas de inicio y hooks que T3 no expone por separado. Nunca los infieras
+  de una instalación correcta.
+
+Para comparar Executor, usa `--executor huellas.json`. El archivo privado
+contiene `consultadoEn` en UTC y `skills`, una lista de `name`, `sha256` y
+`revision` opcional. Para cada lectura de `ao-skills` calcula SHA-256 sobre
+`content.replaceAll("\r\n", "\n").trim()` en UTF-8. No envíes el texto del
+proyecto. Una entrada ausente queda sin comparar. Las huellas cubren
+`SKILL.md`. Los scripts y referencias se validan con el catálogo. Si falta
+Impeccable en los hooks, usa la CLI y registra su versión por separado.
+
+## Qué falta en el recorrido
+
+`development-system cobertura --base original.json --actual actual.json`
+compara dos inventarios privados de `ui-flow-map`. Admite el inventario
+anterior con `group`, `routeCoverage` y capturas en `shots/`. Usa `--json`
+para obtener capítulos, estados y transiciones. Añade `--archivo ruta` por
+cada componente compartido. Marca referencias directas en cualquiera de los
+dos mapas y transiciones adyacentes. Revisa también los consumidores que
+no tengan referencia en el inventario.
+
+Conserva el primer mapa. Mantén IDs estables y distingue ruta, estado, rol,
+datos y tamaño de pantalla. Nuevos pasos nunca compensan pérdidas. Las
+capturas deben quedar dentro de la carpeta de su mapa. Se comprueba ruta,
+tamaño y firma del archivo. Un encabezado válido no prueba contenido,
+vigencia ni éxito. Una transición requiere `verified: true` y ambos extremos
+con captura. Los faltantes quedan abiertos hasta resolverlos en el producto
+o acordar un cambio de alcance.
+
+La salida 2 indica huecos, la 1 indica una entrada inválida y la 0 solo
+significa que este inventario no muestra huecos. No se publica ningún estado,
+no se abre un navegador y no se marca ningún renglón como aprobado.

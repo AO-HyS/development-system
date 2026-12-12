@@ -478,6 +478,8 @@ const COMMAND_TABLE = [
   ["progress", PROGRESS_USAGE],
   ["listo", LISTO_USAGE],
   ["registro", REGISTRO_USAGE],
+  ["contexto", "[--repo <dir>] [--home <dir>] [--executor <huellas.json>] [--hilo <id>] [--json]"],
+  ["cobertura", "--base <mapa.json> --actual <mapa.json> [--archivo <ruta>]... [--json]"],
   ["tarjeta", "abrir|terminado|si|renglon|observar|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
   ["smoke", SMOKE_USAGE],
   ["thread-health", "[--session <id>] [--thread <id>] [--since <time>] [--idle-minutes N] [--home <dir>] [--json]"],
@@ -690,6 +692,8 @@ async function runCommand(argv) {
   // 3.0.0: each module parses its own flags and returns { result, output, json, code } (exit 2 = espera / no flow).
   if (argv[0] === "listo") return (await import("./listo.mjs")).runListoCommand(argv.slice(1));
   if (argv[0] === "registro") return (await import("./registro.mjs")).runRegistroCommand(argv.slice(1));
+  if (argv[0] === "contexto") return (await import("./contexto.mjs")).runContextoCommand(argv.slice(1));
+  if (argv[0] === "cobertura") return (await import("./cobertura.mjs")).runCoberturaCommand(argv.slice(1));
   if (argv[0] === "tarjeta") return (await import("./tarjeta.mjs")).runTarjetaCommand(argv.slice(1));
   if (argv[0] === "smoke") return (await import("./smoke.mjs")).runSmokeCommand(argv.slice(1));
   if (argv[0] === "review") return (await import("./review-cli.mjs")).runReviewCommand(argv);
