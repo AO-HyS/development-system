@@ -13,7 +13,8 @@ export const TARJETA_USAGE = [
   "abrir --id <slug> --repo <owner/repo> --pedido \"<palabras del dueño>\" [--pedido-en <UTC>] [--meta dimension=objetivo]... [--tipo producto|ds|otro] [--ticket <KEY-1>] [--renglon \"R1 pantalla|servidor|regla: acción -> lo que se ve\"]... [--checkout <dir>]",
   "terminado --id <slug> (--renglon \"R4 servidor: …\" | --quitar R3)... [--checkout <dir>] (agrega, cambia o quita renglones; después del «sí» cada cambio se cuenta)",
   "si --id <slug> (--palabras \"<lo que dijo el dueño>\" | --sin-espera \"<por qué no se esperó>\")",
-  "renglon --id <slug> --n R1 --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|url> [--nota <texto>]",
+  "bitacora --id <slug> --clase decision|avance|siguiente --texto <resumen> --fuente <referencia> [--n R1]",
+  "renglon --id <slug> --n R1 --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|url> [--nota <texto>] [--revision <sha> --entorno <nombre>]",
   "cerrar --id <slug> [--pr <owner/repo#n>]... [--empujones N] [--correcciones N] [--lecturas N] [--hallazgos-de-regla N] [--objetivo-faltante \"<texto>\"]... [--fallido \"<motivo>\"]",
   "observar --id <slug> --dimension <nombre> --dato <observación> --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|URL>",
   "balance [--id <slug>] [--repo <owner/repo>] [--desde <UTC>] [--hasta <UTC>]",
@@ -25,11 +26,13 @@ const VERDICTS = /** @type {const} */ ({ "pasa": "PASA", "no-pasa": "NO PASA", "
 
 /**
  * @typedef {{ n: string, donde: "pantalla"|"servidor"|"regla", texto: string, desde: string }} Renglon
- * @typedef {{ en: string, veredicto: "PASA"|"NO PASA"|"NO ALCANZADO", recibo: string, nota: string | null }} Resultado
+ * @typedef {{ en: string, veredicto: "PASA"|"NO PASA"|"NO ALCANZADO", recibo: string, nota: string | null, revision?: string, entorno?: string }} Resultado
+ * @typedef {{ en: string, clase: string, texto: string, fuente: string, n: string | null }} Entrada
  * @typedef {{ schema: 1, pr: string, prCreado: string | null, primerListo: string, primerListoParaFusionar: string | null, ultimoListoParaFusionar: string | null, prAPrimerListoMin: number | null, primerListoAFusionarMin: number | null, prAFusionarMin: number | null }} CicloPr
  * @typedef {{ schema: 1, id: string, repo: string, tipo: string, pedido: string, ticket: string | null, dsVersion: string,
  *   abierta: string, cerrada: string | null, estado: "abierta"|"cerrada"|"cerrada-con-pendientes"|"fallida",
  *   terminado: { renglones: Renglon[], primerRenglon: string | null, antesDelPrimerCambio: boolean | null, si: { en: string, palabras: string } | null, sinEspera: string | null, cambiosTrasElSi: number },
+ *   bitacora?: Entrada[],
  *   medicion?: import("./tarjeta-medicion.mjs").Medicion,
  *   resultados: Record<string, Resultado[]>,
  *   cierre: { prs: string[], empujones: number | null, correcciones: number | null, lecturas: number | null, hallazgosDeRegla: number | null, objetivosFaltantes: string[], relojMinutos: number | null, minutosDeAgente: number | null, motivoFallido: string | null, cicloPrs?: CicloPr[] } }} Tarjeta
@@ -69,7 +72,7 @@ function count(values, key) {
 }
 
 /** @param {string} home @param {string} id */
-function cardPath(home, id) {
+export function cardPath(home, id) {
   if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(id)) throw new Error(`--id ${id}: usa minúsculas, números y guiones`);
   return resolve(home, ".development-system/private/tarjetas", `${id}.json`);
 }
@@ -154,7 +157,10 @@ function setLines(card, lines, now, checkout, deletions = []) {
       archive(card.terminado.renglones[index], "cambiar");
       card.terminado.renglones[index] = line;
     }
-    else card.terminado.renglones.push(line);
+    else {
+      if (card.terminado.si || card.terminado.sinEspera) revisiones.push({ en: now, accion: "agregar", alta: line });
+      card.terminado.renglones.push(line);
+    }
     if (card.terminado.si) card.terminado.cambiosTrasElSi += 1;
   }
   if (lines.length && card.terminado.primerRenglon === null) {
@@ -210,6 +216,7 @@ export function formatTarjeta(card) {
     `pedido: ${card.pedido}${card.ticket ? ` (${card.ticket})` : ""}`,
     `terminado: ${card.terminado.renglones.length} renglones, ${card.terminado.antesDelPrimerCambio === null ? "no se sabe si" : card.terminado.antesDelPrimerCambio ? "escrito antes" : "con cambios ya presentes"} en el checkout, ${card.terminado.cambiosTrasElSi} cambios después del sí; ${yes}`,
     ...rows, close, ...(cycle ? [cycle] : []),
+    ...(card.bitacora?.length ? ["Continuidad: development-system retomar --id " + card.id] : []),
   ].join("\n");
 }
 
@@ -297,6 +304,21 @@ export function runTarjetaCommand(argv) {
     return done(card);
   }
 
+  if (command === "bitacora") {
+    for (const key of Object.keys(values)) if (!["home", "id", "n", "clase", "texto", "fuente"].includes(key))
+      throw new Error("argumento desconocido: " + key);
+    const n = one(values, "n") ?? null;
+    if (n !== null && !card.terminado.renglones.some(line => line.n === n)) throw new Error("renglón ausente");
+    const clase = one(values, "clase", true) ?? "";
+    if (!["decision", "avance", "siguiente"].includes(clase)) throw new Error("usa decision, avance o siguiente");
+    const texto = one(values, "texto", true) ?? "", fuente = one(values, "fuente", true) ?? "";
+    if (texto.length > 600 || fuente.length > 120 || /[\x00-\x1f]/.test(texto + fuente))
+      throw new Error("usa una línea de hasta 600 caracteres y una fuente de hasta 120");
+    (card.bitacora ??= []).push({ en: now, clase, texto, fuente, n });
+    write(path, card);
+    return done(card);
+  }
+
   if (command === "renglon" || command === "observar") {
     const key = /** @type {keyof typeof VERDICTS} */ (one(values, "veredicto", true));
     if (!Object.hasOwn(VERDICTS, key)) throw new Error("--veredicto debe ser pasa, no-pasa o no-alcanzado");
@@ -310,7 +332,12 @@ export function runTarjetaCommand(argv) {
     }
     const n = one(values, "n", true) ?? "";
     if (!card.terminado.renglones.some((line) => line.n === n)) throw new Error("renglón ausente: " + n);
-    (card.resultados[n] ??= []).push({ en: now, veredicto: VERDICTS[key], recibo: proof, nota: one(values, "nota") ?? null });
+    const revision = one(values, "revision"), entorno = one(values, "entorno");
+    if ((revision !== undefined || entorno !== undefined) &&
+        (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(revision ?? "") || !/^[\w.-]{1,60}$/.test(entorno ?? "")))
+      throw new Error("indica --revision con el SHA completo y --entorno con un nombre corto");
+    (card.resultados[n] ??= []).push({ en: now, veredicto: VERDICTS[key], recibo: proof,
+      nota: one(values, "nota") ?? null, ...(revision && entorno ? { revision, entorno } : {}) });
     write(path, card);
     const failed = card.resultados[n].filter((item) => item.veredicto === "NO PASA").length;
     return done(card, VERDICTS[key] === "NO PASA" && failed >= 3 ? [`${n} lleva ${failed} NO PASA: deja de parchar, diagnostica la causa, déjalo NO PASA, avísale al dueño en el cierre y sigue con lo demás.`] : []);

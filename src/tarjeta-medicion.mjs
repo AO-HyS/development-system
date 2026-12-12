@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 /** @typedef {import("./tarjeta.mjs").Tarjeta} Tarjeta */
 /** @typedef {import("./tarjeta.mjs").Resultado} Resultado */
 /** @typedef {{dimension:string, dato:string, en:string, veredicto:Resultado['veredicto'], recibo:string}} Observacion */
-/** @typedef {{pedidoEn: string|null, metas:Record<string,string>, observaciones:Observacion[], revisiones:{en:string, accion:"quitar"|"cambiar", anterior:import("./tarjeta.mjs").Renglon, previo:Resultado|null}[], incompleto:boolean}} Medicion */
+/** @typedef {{pedidoEn: string|null, metas:Record<string,string>, observaciones:Observacion[], revisiones:({en:string, accion:"quitar"|"cambiar", anterior:import("./tarjeta.mjs").Renglon, previo:Resultado|null}|{en:string, accion:"agregar", alta:import("./tarjeta.mjs").Renglon})[], incompleto:boolean}} Medicion */
 export const dimensiones = [
   "velocidad",
   "fiabilidad",
@@ -120,14 +120,12 @@ export function marks(card) {
 /** @param {Tarjeta} card */
 export function removed(card) {
   return (card.medicion?.revisiones ?? [])
-    .filter(
-      (r) => r.accion === "quitar" && r.previo?.veredicto !== "PASA" && !card.terminado.renglones.some((l) => l.n === r.anterior.n),
-    )
-    .map((r) => r.anterior.n);
+    .flatMap(r => r.accion === "quitar" && r.previo?.veredicto !== "PASA" &&
+      !card.terminado.renglones.some(l => l.n === r.anterior.n) ? [r.anterior.n] : []);
 }
 
 /** @param {Tarjeta} card @param {boolean} [detail] */
-function summarize(card, detail = false) {
+export function summarize(card, detail = false) {
   const m = measurement(card);
   const lines = marks(card);
   const since = revision(card);

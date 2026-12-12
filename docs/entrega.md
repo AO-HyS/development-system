@@ -6,6 +6,46 @@ qué comportamiento sería suficiente para decidir si vale la pena continuar.
 Escribe los casos antes de tocar el código. Si el dueño ya los definió,
 consérvalos. La skill `in-your-own-words` determina cuándo esperar.
 
+## Retomar sin pedir otra explicación
+
+Al recibir un relevo, consulta `development-system retomar --id <tarjeta>`.
+Recupera la cola por superficie, la última indicación, las decisiones explícitas
+y los cambios al contrato. La persona que integra deja el dato una sola vez
+en la tarjeta abierta, no en un segundo informe. Ejemplo para una cita:
+
+```sh
+development-system tarjeta bitacora --id turno-libre --clase decision \
+  --fuente 'Dueño, propuesta aprobada' --texto 'Mantener la confirmación del cliente.'
+development-system tarjeta bitacora --id turno-libre --clase siguiente --n R2 \
+  --fuente 'Relevo de servidor' --texto 'Consultar la cita antes de reintentar.'
+development-system retomar --id turno-libre --repo . --json
+```
+
+Usa `avance` para el último efecto observado y `siguiente` para la siguiente
+acción. Las entradas se agregan, no reemplazan decisiones ni cambian la
+aceptación. Una corrección del contrato se registra con `tarjeta terminado`.
+Sin registro se muestra la ausencia, nunca se infiere del texto de T3. La
+última propuesta puede haber caducado: contrástala con la cola antes de actuar.
+
+En `tarjeta renglon`, `--revision <SHA completo> --entorno <etiqueta>` son
+opcionales y van juntos. Son declaraciones del verificador. Un recibo local
+que ya no se encuentra vuelve a la cola de seguimiento sin reescribir el
+resultado original. Un enlace no se descarga. Ninguna de las dos referencias
+acredita por sí sola la revisión actual. Para examinar el recibo original
+usa `tarjeta ver --id …` en privado. Para integrar sigue mandando `listo`.
+
+`retomar` admite los argumentos de contexto e inventarios descritos abajo.
+La carpeta consultada y la tarjeta se muestran por separado. El comando no
+ejecuta scripts del repo, no publica estados y no funciona como gate.
+`--html` escribe una instantánea sin JavaScript por salida estándar.
+El texto libre, identificadores de pantallas y fuentes pueden ser privados:
+no incluyas rutas, enlaces firmados ni datos de personas en ellos. Guarda la
+salida en un archivo nuevo, dentro de una carpeta privada fuera del repo:
+
+```sh
+(umask 077; set -C; development-system retomar --id turno-libre --html > "$DIRECTORIO_PRIVADO/turno-libre.html")
+```
+
 ## Qué hay que guardar
 
 Abre una sola tarjeta por pedido, incluso si termina mal o requiere varios PR.
