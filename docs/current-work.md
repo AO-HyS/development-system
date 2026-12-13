@@ -1,5 +1,28 @@
 # Current work
 
+## 4.12.0 · After GO (2026-12-12)
+- Same PR 266 and card ds-flujo-20261212. Owner confirmed the revised 13 outcomes at 01:02:37 UTC on Dec 13. No extra plan gate. Preserve the earlier delivery and its failures. No global setup or production authorization.
+- Candidate 4.12.0 / 0.99.0: proportional intake, private mobile draft and receipt recovery, direct vs independent work, temporary Devin, Pi source, per-line evidence. Private receipts under ~/.development-system/private/ds-pi-20261212. Keep 4.9 as rollback.
+- Six manual T3 mobile observations at the pre-fix NutriPlan revision found both known defects. Median Terra low 45.66s vs requested Go high 104.33s. Not a global quality or spend ranking. Recheck sticky target jumps with a visible-point click before changing the product.
+
+## Whole delivery · 2026-12-12
+- Canonical checkout /Users/corrortiz/Documents/AO/development-system, same feat/mission-delivery-410 and PR 266. Continue the existing 13-line card ds-flujo-20261212; a partial demo is not acceptance. Preserve pre-existing notes and untracked paths.
+- PR 266 at 2ad3b30e, remote review record accepted for N1–N5. Isolated package update 4.9 → 4.11 → 4.9 audited. Four clean-checkout receipts still blocked by unrelated local work; do not move it. Shared install remains 4.9. No merge, production or global installation.
+- NutriPlan branch chore/ds-shared-design-hook-20261212 at e881844b2 (local, push needs explicit approval). Barber hook and Planeta CI are isolated patches on occupied product branches. Synthetic Planeta backend stopped. Review local card results before continuing; use tarjeta ver rather than a model's count.
+- 28 chapters at ~/Movies/Development-System-Integral/Abrir.html; receipts ~/.development-system/private/ds-integral-20261212/. Follow AOHYS-101 and AOH-382. Next: obtain an explicitly requested clean verification worktree or wait for the canonical checkout to be free.
+
+## 4.11.0 · Runtime visibility and flow coverage (2026-12-12)
+
+- Continue on `feat/mission-delivery-410` for PR 266. Astra authors, Neon reads independently. Keep 4.9.0 as the published upgrade and rollback base. The unpublished 4.10.0 candidate stays intact.
+- The [delivery guide](entrega.md) covers `contexto` and `cobertura`. The catalog ties product intent, UI execution, independent review and walkthroughs to existing skills. No global activation, account change or production launch.
+- Private evidence lives under `~/.development-system/private/ds-flujo-20261212/`. Preserve other work here. Recheck the exact head, installation and open card before promotion.
+
+## 4.10.0 · From request to observed outcome (2026-12-12)
+
+- Owner approved implementation, Astra authors and integrates. Neon independently reviewed the design. Candidate branch `feat/mission-delivery-410`, base `1d1c3d79`. The installed 4.9.0 remains separate.
+- Adds request time, targets, dimension observations, preserved failures and cohort reporting to cards. Distinguishes reported from requested models. See [delivery guide](entrega.md).
+- Release remains subject to the existing protected workflow. Verify the exact head and independent verdict before any promotion. No production or global installation is implied.
+
 ## 4.7.1 — Guardrails PostHog `switch-project` allowlist & `parseGit` bounds fix (catalog 0.95.0; 2026-12-07)
 
 - Owner-authorized during weekly Steward retro (`2026-12-07`): allow read-only `posthog:exec call switch-project {"projectId": <positive integer>}` in `global-agent-guardrails` (MCP policy `2.1.0`) so Steward audits can inspect all allowlisted PostHog projects while mutating PostHog calls remain stopped as `mcp-unknown`, and clamp `subIndex` in `parseGit` (`command-guard.mjs`) to `rest.length` so trailing `-C`/option fragments in interpreter heredocs do not throw `Cannot read properties of undefined (reading 'value')`.

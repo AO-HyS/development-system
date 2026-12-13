@@ -1,5 +1,5 @@
 // @ts-check
-// Read-only compliance audit of real T3 Code runs against DS 4.5.0 multi-account roster rules.
+// Read-only compliance audit of real T3 Code runs against current DS multi-account roster rules.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -82,14 +82,14 @@ function inferRole({ relationshipToParent, title }) {
 }
 
 /**
- * Checks whether a model identifier is banned in DS 4.5.0.
+ * Checks whether a model identifier is banned in current DS.
  * @param {string} model
  * @returns {boolean}
  */
 function isBannedModel(model) {
   const lower = model.trim().toLowerCase();
   if (!lower || lower === "unknown") return false;
-  return BANNED_EXACT_MODELS.has(lower) || /^fusion(?:$|-)/u.test(lower);
+  return lower.startsWith("gpt-6.2-") || BANNED_EXACT_MODELS.has(lower) || /^fusion(?:$|-)/u.test(lower);
 }
 
 /**
@@ -125,7 +125,7 @@ function unavailableReport({ dbPath, days, reason }) {
 }
 
 /**
- * Audits T3 Code run history in read-only mode against DS 4.5.0 routing rules.
+ * Audits T3 Code run history in read-only mode against current DS routing rules.
  * @param {{ home?: string, days?: number }} [options]
  */
 export function auditRoster(options = {}) {
@@ -137,10 +137,30 @@ export function auditRoster(options = {}) {
     return unavailableReport({ dbPath, days, reason: `T3 state database not found at ${dbPath}` });
   }
 
+  // Each run has zero or more attempts. Joining turns directly would count retries twice.
+  // Older T3 installations only have the run projection.
+  const sqlite = ["-init", "/dev/null", "-readonly", "-json", "-cmd", ".timeout 3000", dbPath];
+  const after = "strftime('%Y-%m-%dT%H:%M:%fZ','now','-" + days + " days')";
+  const projections = ["orchestration_v2_projection_run_attempts", "orchestration_v2_projection_provider_turns"];
+  let withTurns = false;
+  try {
+    const tables = execFileSync("sqlite3", [...sqlite,"SELECT name FROM sqlite_master WHERE type='table'"], {encoding:"utf8",timeout:4000,stdio:["ignore","pipe","ignore"]});
+    const names = new Set(JSON.parse(tables || "[]").map((/** @type {{name:string}} */ t) => t.name));
+    withTurns = projections.every(name => names.has(name));
+  } catch { /* Run-only history can still report explicit executedModel values. */ }
   const sql = [
+    withTurns ? `WITH turns AS (
+      SELECT a.run_id, json_group_array(DISTINCT json_extract(pt.payload_json, '$.model')) AS models
+      FROM orchestration_v2_projection_provider_turns pt
+      JOIN orchestration_v2_projection_run_attempts a ON a.attempt_id=pt.run_attempt_id AND a.thread_id=pt.thread_id
+      JOIN orchestration_v2_projection_runs rr ON rr.run_id=a.run_id AND rr.thread_id=a.thread_id
+      WHERE rr.requested_at >= ${after}
+      GROUP BY a.run_id
+    )` : "",
     "SELECT",
     "  COALESCE(r.provider_instance_id, r.provider) AS provider_instance_id,",
     "  r.status AS status,",
+    withTurns ? "  turns.models AS turnModels," : "  NULL AS turnModels,",
     "  json_extract(r.payload_json, '$.modelSelection.model') AS model,",
     "  json_extract(r.payload_json, '$.executedModel') AS executedModel,",
     "  json_extract(r.payload_json, '$.modelSelection.options') AS options,",
@@ -148,14 +168,15 @@ export function auditRoster(options = {}) {
     "  json_extract(t.payload_json, '$.lineage.relationshipToParent') AS relationshipToParent",
     "FROM orchestration_v2_projection_runs r",
     "LEFT JOIN orchestration_v2_projection_threads t ON r.thread_id = t.thread_id",
-    `WHERE r.requested_at >= datetime('now', '-${Math.trunc(days)} days')`,
+    withTurns ? "LEFT JOIN turns ON turns.run_id = r.run_id" : "",
+    `WHERE r.requested_at >= ${after}`,
     "ORDER BY r.requested_at DESC;",
   ].join("\n");
 
   /** @type {Array<Record<string, unknown>>} */
   let rows;
   try {
-    const stdout = execFileSync("sqlite3", ["-init", "/dev/null", "-readonly", "-json", "-cmd", ".timeout 3000", dbPath, sql], {
+    const stdout = execFileSync("sqlite3", [...sqlite, sql], {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
       timeout: 10000,
@@ -185,6 +206,9 @@ export function auditRoster(options = {}) {
   /** @type {Map<string, number>} */
   const neonBadEffort = new Map();
 
+  const attribution = { withTurns, reported:0, multiple:0, missing:0, effortSource:"requested", roleSource:"inferred" };
+  /** @type {Map<string, number>} */
+  const requested = new Map();
   let completedRuns = 0;
   let failedRuns = 0;
   let codexTotal = 0;
@@ -198,7 +222,14 @@ export function auditRoster(options = {}) {
       : "unknown";
     const requestedModel = typeof row.model === "string" && row.model.trim() ? row.model.trim() : "";
     const executedModel = typeof row.executedModel === "string" && row.executedModel.trim() ? row.executedModel.trim() : "";
-    const model = executedModel || requestedModel || "unknown";
+    const names = typeof row.turnModels === "string" ? JSON.parse(row.turnModels) : [];
+    const observedModels = new Set([executedModel, ...names].filter(name => typeof name === "string" && name.trim() && name !== "unknown").map(name => String(name).trim()));
+    const model = observedModels.size > 1 ? "multiple" : [...observedModels][0] ?? "unknown";
+    if (observedModels.size > 1) attribution.multiple++;
+    else if (observedModels.size === 1) attribution.reported++;
+    else attribution.missing++;
+    const selection = requestedModel || "unknown";
+    requested.set(selection, (requested.get(selection) ?? 0) + 1);
     const effort = extractEffort(row.options);
     const status = typeof row.status === "string" ? row.status : "unknown";
     const isFailed = status === "failed";
@@ -218,15 +249,14 @@ export function auditRoster(options = {}) {
     if (isFailed) existing.failedRuns += 1;
     modelBuckets.set(key, existing);
 
-    const observedModels = new Set([model, ...(requestedModel ? [requestedModel] : [])]);
     for (const candidateModel of observedModels) {
       if (isBannedModel(candidateModel)) {
         bannedHits.set(candidateModel, (bannedHits.get(candidateModel) ?? 0) + 1);
       }
     }
 
-    if (model.toLowerCase().includes("gemini-4-neon") && (effort === "low" || effort === "xhigh")) {
-      const effortKey = `${model} (${effort})`;
+    if (requestedModel.toLowerCase().includes("gemini-4-neon") && (effort === "low" || effort === "xhigh")) {
+      const effortKey = `${requestedModel} (${effort})`;
       neonBadEffort.set(effortKey, (neonBadEffort.get(effortKey) ?? 0) + 1);
     }
 
@@ -256,12 +286,16 @@ export function auditRoster(options = {}) {
   /** @type {Array<{ code: string, message: string, details?: Record<string, unknown> }>} */
   const warnings = [];
 
+  if (attribution.multiple || attribution.missing) {
+    warnings.push({ code:"model-coverage", message:`Sin modelo reportado: ${attribution.missing}. Con varios: ${attribution.multiple}. No se imputa el solicitado.`, details:{...attribution} });
+  }
+
   if (bannedHits.size > 0) {
     const models = Object.fromEntries([...bannedHits.entries()].sort((a, b) => b[1] - a[1]));
     const summary = Object.entries(models).map(([name, count]) => `${name} (${count})`).join(", ");
     warnings.push({
       code: "banned-model-executed",
-      message: `Modelos vetados ejecutados en los últimos ${days}d: ${summary}.`,
+      message: `Modelos reportados que figuran en el veto actual, últimos ${days}d: ${summary}.`,
       details: { models },
     });
   }
@@ -271,7 +305,7 @@ export function auditRoster(options = {}) {
     const summary = Object.entries(efforts).map(([label, count]) => `${label}: ${count}`).join(", ");
     warnings.push({
       code: "neon-disallowed-effort",
-      message: `Esfuerzo no permitido en gemini-4-neon (low/xhigh): ${summary}.`,
+      message: `Esfuerzo solicitado fuera del perfil actual de gemini-4-neon (low/xhigh): ${summary}.`,
       details: { efforts },
     });
   }
@@ -282,7 +316,7 @@ export function auditRoster(options = {}) {
       const pct = Math.round(share * 100);
       warnings.push({
         code: "codex-outside-review",
-        message: `Uso excesivo de Codex fuera de review: ${codexNonReview}/${codexTotal} corridas (${pct}% > 35%).`,
+        message: `Uso estimado de Codex fuera de review por título y relación: ${codexNonReview}/${codexTotal} corridas (${pct}% > 35%).`,
         details: { codexTotal, codexNonReview, share: Number(share.toFixed(4)) },
       });
     }
@@ -316,6 +350,8 @@ export function auditRoster(options = {}) {
     completedRuns,
     failedRuns,
     failureRate,
+    attribution,
+    requestedModels: Object.fromEntries(requested),
     byModel,
     byRole: roleStats,
     warnings,
@@ -345,6 +381,7 @@ export function compactRosterAudit(report) {
     totalRuns: report.totalRuns,
     failedRuns: report.failedRuns,
     failureRate: report.failureRate,
+    attribution: "attribution" in report ? report.attribution : null,
     topModels: report.byModel.slice(0, 5),
     byRole: report.byRole,
     warnings: report.warnings,
@@ -376,7 +413,8 @@ export function formatRosterAudit(report, options = {}) {
     .join(", ");
   const lines = [
     header,
-    `Roles: ${roleLines}`,
+    `Roles inferidos: ${roleLines}`,
+    "Proveedor | modelo reportado | esfuerzo solicitado",
     ...byModel.slice(0, 15).map((entry) => `- ${entry.key}: ${entry.count} (${entry.failedRuns} failed)`),
     ...(byModel.length > 15 ? [`- ... +${byModel.length - 15} more`] : []),
     ...report.warnings.map((warning) => `WARNING [${warning.code}]: ${warning.message}`),

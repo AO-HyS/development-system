@@ -1,0 +1,151 @@
+// @ts-check
+import { createHash } from "node:crypto";
+import { lstatSync, readlinkSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { optionalText, packet } from "./lectura-local.mjs";
+import { instant } from "./tarjeta-medicion.mjs";
+import { observeT3 } from "./contexto-t3.mjs";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+/** @param {string} path */
+function fingerprint(path) {
+  const text = optionalText(path);
+  if (!text) return null;
+  const sha256 = createHash("sha256").update(text.replaceAll("\r\n", "\n").trim()).digest("hex");
+  const version = text.match(/^ +version: *(\d+\.\d+\.\d+) *$/m)?.[1] ?? null;
+  return { sha256, version };
+}
+
+/** @param {string} path */
+function config(path) {
+  const text = optionalText(path);
+  if (!text) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+/** @param {string} dir */
+function hookInfo(dir) {
+  const hooks = config(resolve(dir, ".codex/hooks.json"))?.hooks;
+  const conocidos = [];
+  for (const event of ["PreToolUse", "PostToolUse", "Stop"]) {
+    const groups = hooks?.[event];
+    if (!Array.isArray(groups)) continue;
+    for (const group of groups) {
+      if (!Array.isArray(group?.hooks)) continue;
+      for (const item of group.hooks) {
+        const command = item?.command;
+        if (typeof command !== "string") continue;
+        for (const file of [".agents/skills/global-agent-guardrails/scripts/command-guard.mjs", ".agents/skills/impeccable/scripts/hook.mjs", ".agents/skills/impeccable/scripts/impeccable", "scripts/agent/lint-feedback.mjs"]) {
+          if (!command.includes(file)) continue;
+          conocidos.push({ evento: event, archivo: file, legibleEnRaiz: !!optionalText(resolve(dir, file)) });
+        }
+      }
+    }
+  }
+  return { declaracionLegible: !!hooks, conocidos };
+}
+
+/** @param {string} dir */
+function controls(dir) {
+  const pkg = config(resolve(dir, "package.json"));
+  const archivos = [".husky/pre-commit", ".husky/pre-push", ".github/workflows/pr-check.yml", ".github/workflows/release-train.yml"];
+  return { paqueteLegible: !!pkg, declarados: Object.keys(pkg?.scripts ?? {}).filter(k =>
+    /^(lint(:architecture|:rules|:convex)?|typecheck|react:doctor:(changed|staged)|verify:(changed|ci|product:doctor)|formal:[\w-]+|check:formal-coverage)$/.test(k)),
+    cableado: archivos.map(archivo => {
+      const text = optionalText(resolve(dir, archivo));
+      return { archivo, legible: !!text, menciona: ["lint", "typecheck", "react:doctor", "formal", "verify:", "impeccable"].filter(s => text?.includes(s)) };
+    }) };
+}
+
+// Inspect only the known Pi entry. Never follow an arbitrary home symlink.
+/** @param {string} home */
+function piSource(home) {
+  const dir = resolve(home, ".pi/agent");
+  const file = resolve(dir, "AGENTS.md");
+  try {
+    for (const parent of [home, dirname(dir), dir]) if (!lstatSync(parent).isDirectory()) return "sin confirmar";
+    const info = lstatSync(file);
+    if (info.isFile()) return "archivo propio";
+    if (info.isSymbolicLink() && resolve(dir, readlinkSync(file)) === resolve(home, ".codex/AGENTS.md"))
+      return fingerprint(resolve(home, ".codex/AGENTS.md")) ? "enlace a Codex legible" : "enlace a Codex sin confirmar";
+  } catch { /* no usable declaration */ }
+  return "sin confirmar";
+}
+
+/** @param {string[]} args */
+export function runContextoCommand(args) {
+  const { values } = parseArgs({ args, options: { repo: { type: "string" }, home: { type: "string" },
+    executor: { type: "string" }, hilo: { type: "string" }, json: { type: "boolean" } } });
+  const home = resolve(values.home ?? homedir()), repo = resolve(values.repo ?? process.cwd());
+  const version = packet(resolve(root, "package.json")).contractVersion;
+  const manifest = packet(resolve(root, "manifests", version + ".json"));
+  const source = manifest.artifacts.find((/** @type {{logicalName:string}} */ item) => item.logicalName === "skill-catalog");
+  const catalog = packet(resolve(root, source.sourcePath));
+  const remote = new Map();
+  let consultadoEn = null;
+  if (values.executor !== undefined) {
+    const data = packet(values.executor);
+    consultadoEn = instant(data.consultadoEn);
+    if (!Array.isArray(data.skills)) throw new Error("faltan huellas");
+    for (const s of data.skills) {
+      if (typeof s.name !== "string" || remote.has(s.name) || typeof s.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(s.sha256))
+        throw new Error("huella inválida o repetida");
+      remote.set(s.name, { sha256: s.sha256, revision: typeof s.revision === "string" && /^[a-f0-9]{64}$/.test(s.revision) ? s.revision : null });
+    }
+  }
+  const skills = [];
+  for (const skill of catalog.skills) {
+    const name = String(skill.logicalName);
+    const path = ".agents/skills/" + name + "/SKILL.md";
+    const canon = fingerprint(resolve(root, skill.variants[0].sourceDirectory, "SKILL.md"));
+    const destino = skill.variants.some((/** @type {{destination:string}} */ v) => v.destination + "/SKILL.md" === path)
+      ? ".agents" : ".codex";
+    const shared = fingerprint(resolve(home, destino, "skills", name, "SKILL.md"));
+    const proyecto = fingerprint(resolve(repo, path));
+    const codex = fingerprint(resolve(home, ".codex/skills", name, "SKILL.md"));
+    const executor = remote.get(name) ?? null;
+    const alertas = [];
+    if (!canon || !shared) alertas.push("falta lectura local o de catálogo");
+    else if (shared.sha256 !== canon.sha256) alertas.push("global ≠ paquete");
+    const mirror = skill.variants.find((/** @type {{destination:string}} */ v) => v.destination === ".codex/skills/" + name);
+    if (mirror && mirror.install !== "symlink" && !codex) alertas.push("copia Codex sin lectura");
+    if (codex && codex.sha256 !== shared?.sha256) alertas.push("Codex ≠ global");
+    if (proyecto && proyecto.sha256 !== shared?.sha256) alertas.push("proyecto ≠ global");
+    if (executor && shared && executor.sha256 !== shared.sha256) alertas.push("Executor ≠ global");
+    skills.push({ name, destino, canon, shared, codex, espejoCodexPrevisto: mirror?.install === "symlink", proyecto, executor, alertas });
+  }
+  const hooks = { global: hookInfo(home), proyecto: hookInfo(repo) };
+  const diseno = ["PostToolUse", "Stop"].map(evento => {
+    const matches = [hooks.global, hooks.proyecto].flatMap(h => h.conocidos)
+      .filter(c => c.evento === evento && c.archivo.includes("/impeccable/") && c.legibleEnRaiz);
+    return { evento, rutasLegibles: matches.length, indicacion: !matches.length ? "sin hook confirmado, usar CLI" :
+      matches.length > 1 ? "posible duplicado" : "una referencia legible" };
+  });
+  const pi = config(resolve(home, ".pi/agent/settings.json"))?.defaultTools;
+  const piCodeMode = Array.isArray(pi) && pi.includes("+codemode") ? "anunciado" : "sin declaración legible";
+  const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, skills.map(s => s.name));
+  const piInstrucciones = piSource(home);
+  const lecturas = new Map();
+  for (const event of t3?.eventos ?? []) {
+    if (event.tipo !== "skill" || !event.recurso || event.nivel !== "llamada con respuesta") continue;
+    lecturas.set(event.recurso, (lecturas.get(event.recurso) ?? 0) + 1);
+  }
+  const instalada = config(resolve(home, ".development-system/installed-manifest.json"))?.contractVersion ?? null;
+  const result = { operation: "contexto", ok: true, version, instalada, catalogo: catalog.catalogVersion, consultadoEn,
+    skills: skills.map(s => ({ ...s, respuestasDirectas: t3 ? lecturas.get(s.name) ?? 0 : null })),
+    piInstrucciones, hooks, diseno, piCodeMode, controles: controls(repo), t3,
+    alcance: "Archivos legibles y declaraciones, sin ejecutar hooks. Huellas solo de SKILL.md. Un archivo ausente o no legible queda sin confirmar." };
+  const lines = ["DS " + version + " · instalada " + (instalada ?? "sin confirmar") + " · catálogo " + result.catalogo + " · " + skills.length + " skills · Pi Code Mode " + piCodeMode, result.alcance,
+    "Pi AGENTS.md · " + piInstrucciones + " (no demuestra carga)",
+    ...(t3 ? ["Skills con respuesta directa en esta ejecución: " + (Array.from(lecturas.keys()).join(", ") || "ninguna observada")] : []),
+    ...skills.filter(s => s.alertas.length).map(s => s.name + " · " + s.alertas.join(", ")),
+    ...Object.entries(hooks).flatMap(([where, h]) => h.conocidos.map(c => where + " " + c.evento + " · " + c.archivo + (c.legibleEnRaiz ? " legible" : " sin archivo legible"))),
+    ...diseno.map(d => "Impeccable " + d.evento + " · " + d.indicacion),
+    "Scripts declarados · " + result.controles.declarados.join(", "),
+    ...(t3 ? ["T3 " + t3.host + " · pedido " + t3.pedido + " · reportado " + (t3.reportado ?? "desconocido") + " · turnos " + (t3.modelosDeTurno.join(", ") || "sin identificar"), t3.alcance,
+      ...t3.registro.map(r => r.tipo + " · " + r.nivel)] : ["Sin observación T3. Usa --hilo para leer la última ejecución."])];
+  return { result, output: values.json ? JSON.stringify(result) : lines.join("\n"), json: !!values.json };
+}

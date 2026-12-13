@@ -53,6 +53,7 @@ const runtimeTopLevelPaths = [
   "scripts",
   "benchmarks/suite.json",
   "docs/architecture-reference-pack.md",
+  "docs/entrega.md",
   "docs/package-distribution.md",
   "docs/repository-preparation.md",
   "docs/workflow/branch-first.md",

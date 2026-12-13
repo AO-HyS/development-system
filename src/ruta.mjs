@@ -1,0 +1,56 @@
+// @ts-check
+import { parseArgs } from 'node:util';
+import { rosterChain } from './agent-roster.mjs';
+
+// A comparison for the selected parent, not an alternative provider dispatcher.
+const slots = new Map([
+  ['explorar', 'research'], ['mecanico', 'fast-execution'], ['logica', 'general-implementation'],
+  ['navegar', 'computer-use'], ['visual', 'visual-review'], ['revision', 'general-review'],
+]);
+
+/** @param {string | undefined} value */
+function seconds(value) {
+  if (!value || !/^\d{1,8}(?:\.\d{1,3})?$/.test(value) || Number(value) <= 0)
+    throw new Error('indica segundos positivos medidos en trabajos comparables');
+  return Number(value);
+}
+
+/** @param {string[]} args */
+export function runRutaCommand(args) {
+  const str = /** @type {const} */ ({ type: 'string' });
+  const flag = /** @type {const} */ ({ type: 'boolean' });
+  const { values: v } = parseArgs({ args, options: {
+    tarea: str, directo: str, delegado: str, fuente: str, separable: flag, paralelo: flag,
+    interrumpido: flag, json: flag,
+  } });
+  const tarea = v.tarea ?? '';
+  const slot = slots.get(tarea);
+  if (!slot) throw new Error('usa --tarea ' + [...slots.keys()].join('|'));
+  if (v.paralelo && !v.separable) throw new Error('varios frentes requieren --separable y responsables distintos');
+  const independiente = ['navegar', 'visual', 'revision'].includes(tarea);
+  const comparar = [v.directo, v.delegado, v.fuente].some(x => x !== undefined);
+  if (comparar && (!v.fuente?.trim() || v.fuente.length > 120 || /[\r\n]/.test(v.fuente)))
+    throw new Error('indica --fuente con una referencia corta a la comparación, sin secretos');
+  const tiempos = comparar ? { directo: seconds(v.directo), delegado: seconds(v.delegado), fuente: v.fuente } : null;
+  const [modo, motivo] = v.interrumpido ? ['reconciliar', 'Verificar el último efecto, el responsable y la cuota antes de reanudar. No reenviar.']
+    : independiente ? ['independiente', 'Separar la comprobación del autor, aunque cueste más tiempo.']
+    : !v.separable ? ['directo', 'El mismo responsable conserva el estado compartido.']
+    : !tiempos ? ['directo', 'Sin comparación equivalente que justifique delegar.']
+    : tiempos.delegado >= tiempos.directo ? ['directo', 'No hay ahorro de principio a fin.']
+    : [v.paralelo ? 'paralelo' : 'delegado', 'Menor tiempo total declarado para el mismo resultado.'];
+  const en = new Date().toISOString();
+  // Conservative UTC cutoff. The two dates do not identify either account.
+  const primera = '2026-12-18', ultima = '2026-12-30';
+  const temporal = { fuente: 'Dueño · 2026-12-12', fechas: [primera, ultima], cuentasAsignadas: false,
+    aviso: en >= ultima ? 'No contar con Devin sin renovación acreditada.' : en >= primera ?
+      'No inferir qué cuenta sigue activa. Exigir constancia específica.' :
+      'Solo considerar Devin estándar para trabajo nuevo con inclusión y disponibilidad comprobadas.' };
+  const opciones = ['directo', 'reconciliar'].includes(modo) ? [] : rosterChain(slot).map(c =>
+    ({ proveedor: c.harness, modelo: c.model, esfuerzo: c.reasoning, nivel: c.serviceTier?.tier ?? null }));
+  const result = { operation: 'ruta', ok: true, en, tarea, modo, motivo, tiempos, temporal, opciones,
+    disponible: null, cuota: null, coste: null, despacho: false,
+    limite: 'Conservar el agente elegido. Opciones de catálogo, no permisos ni sustituciones. Confirmar capacidad, gasto y reglas del repositorio. Mantener la revisión independiente.' };
+  const output = [modo + ' · ' + motivo, ...opciones.map(c => `${c.proveedor} · ${c.modelo} · ${c.esfuerzo}`),
+    temporal.aviso, result.limite].join('\n');
+  return { result, output: v.json ? JSON.stringify(result) : output, json: !!v.json };
+}

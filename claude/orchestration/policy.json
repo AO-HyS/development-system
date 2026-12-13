@@ -229,7 +229,7 @@
     "computerUse": {
       "model": "gpt-6.1-terra",
       "effort": "low",
-      "serviceTier": "priority",
+      "serviceTier": "default",
       "flows": {
         "browser-testing": {
           "effort": "high"
