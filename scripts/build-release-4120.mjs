@@ -5,7 +5,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateSkillCatalog } from '../src/skills.mjs';
-import { checkRolePolicyOutputs, renderAntigravityRule, renderClaudeRule, renderHostInstructions } from '../src/role-policy.mjs';
+import { checkRolePolicyOutputs, codexRoleProfile, renderAntigravityRule, renderClaudeRule, renderHostInstructions } from '../src/role-policy.mjs';
 import { checkActiveToolingDocs } from './check-active-tooling-docs.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -159,6 +159,17 @@ for (const artifact of manifest.artifacts) {
 
   if (name === 'antigravity-rule-orchestration-md') {
     await ship(artifact, `${prefix}/antigravity/rules/orchestration.md`, await bytes('antigravity/rules/orchestration.md'));
+  }
+
+  if (name.startsWith('codex-agent-')) {
+    const role = name.slice('codex-agent-'.length);
+    const tier = codexRoleProfile(role).serviceTier;
+    const current = (await bytes(artifact.sourcePath)).toString();
+    if (tier !== 'default' || current.match(/^service_tier = "(?:default|priority)"$/gm)?.length !== 1)
+      throw new Error(`Unexpected Codex tier declaration: ${name}`);
+    const profile = current.replace(/^service_tier = "priority"$/m, 'service_tier = "default"')
+      .replace('priority tier', 'default tier');
+    await ship(artifact, `${prefix}/agents/codex/${role}.toml`, profile);
   }
 
   if (name === 'agent-roster') {

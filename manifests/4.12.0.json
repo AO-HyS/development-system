@@ -144,10 +144,10 @@
     {
       "id": "codex-agent.fast-implementer",
       "logicalName": "codex-agent-fast-implementer",
-      "sourcePath": "artifacts/4.5.0/agents/codex/fast-implementer.toml",
+      "sourcePath": "artifacts/4.12.0/agents/codex/fast-implementer.toml",
       "destination": ".codex/agents/fast-implementer.toml",
       "harness": "codex",
-      "sha256": "e399ac14f7ca412c767d7bb8f9ea7468af86e73bdac7cd95d6856ec54c144120",
+      "sha256": "47dbc6bf74633878b0503103a80bdaee9847a4309224865fdad3fb0e3108211a",
       "expectedMirrorOf": null
     },
     {
@@ -162,10 +162,10 @@
     {
       "id": "codex-agent.mechanical-worker",
       "logicalName": "codex-agent-mechanical-worker",
-      "sourcePath": "artifacts/4.5.0/agents/codex/mechanical-worker.toml",
+      "sourcePath": "artifacts/4.12.0/agents/codex/mechanical-worker.toml",
       "destination": ".codex/agents/mechanical-worker.toml",
       "harness": "codex",
-      "sha256": "98214cc0ec13d638cc8ec6060841a705a78ad564c63c35254b98a4402a69930b",
+      "sha256": "f5fac5cf0fb65899c73e3477113900018bea496de742002c5efedca144f91344",
       "expectedMirrorOf": null
     },
     {
@@ -189,10 +189,10 @@
     {
       "id": "codex-agent.browser-qa",
       "logicalName": "codex-agent-browser-qa",
-      "sourcePath": "artifacts/2.8.0/agents/codex/browser-qa.toml",
+      "sourcePath": "artifacts/4.12.0/agents/codex/browser-qa.toml",
       "destination": ".codex/agents/browser-qa.toml",
       "harness": "codex",
-      "sha256": "8d146f1f7a962423c60d526dc5b4f5f9f36745829a6e086f04862449d15f054d",
+      "sha256": "15416bbd7012b38d77cfd8da5d9bf42625e8a7d9cbda467071563793d428b58d",
       "expectedMirrorOf": null
     },
     {
@@ -270,10 +270,10 @@
     {
       "id": "codex-agent.computer-use-runner",
       "logicalName": "codex-agent-computer-use-runner",
-      "sourcePath": "artifacts/2.8.0/agents/codex/computer-use-runner.toml",
+      "sourcePath": "artifacts/4.12.0/agents/codex/computer-use-runner.toml",
       "destination": ".codex/agents/computer-use-runner.toml",
       "harness": "codex",
-      "sha256": "a4091922eef5f956d730cdcaa2e56ab7151ea15754214aedc38ce89ad42c925d",
+      "sha256": "e5dbb5b6e1fe6bbfd04c20090da69cf3b19f5a0ae07daf403f021c0e5b3fa8c3",
       "expectedMirrorOf": null
     },
     {
