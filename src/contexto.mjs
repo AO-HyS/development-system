@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { optionalText, packet } from "./lectura-local.mjs";
+import { local, optionalText, packet } from "./lectura-local.mjs";
 import { instant } from "./tarjeta-medicion.mjs";
 import { observeT3 } from "./contexto-t3.mjs";
 import { detalleTramos, resumenUso } from "./consumo-turno.mjs";
@@ -76,6 +76,18 @@ function piSource(home) {
   return "sin confirmar";
 }
 
+/** @param {string} home */
+function piGuard(home) {
+  let sha256 = null;
+  try {
+    const bytes = local(resolve(home, ".pi/agent/extensions/ds-guardrails.ts"), 256 * 1024);
+    sha256 = createHash("sha256").update(bytes).digest("hex");
+  } catch { /* Absence and an unsafe or unreadable path both remain unconfirmed. */ }
+  const aviso = "Guarda de Pi · " + (sha256 ? "archivo local " + sha256.slice(0, 12) : "archivo sin confirmar") +
+    ". Carga y ejecución sin acreditar. Sin recibo posterior a la edición, ejecutar el lint aplicable.";
+  return { sha256, aviso };
+}
+
 /** @param {string[]} args */
 export function runContextoCommand(args) {
   const { values } = parseArgs({ args, options: { repo: { type: "string" }, home: { type: "string" },
@@ -130,6 +142,7 @@ export function runContextoCommand(args) {
   const piCodeMode = Array.isArray(pi) && pi.includes("+codemode") ? "anunciado" : "sin declaración legible";
   const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, skills.map(s => s.name), values.ejecucion, repo);
   const piInstrucciones = piSource(home);
+  const piGuarda = piGuard(home);
   const lecturas = new Map();
   for (const event of t3?.eventos ?? []) {
     if (event.tipo !== "skill" || !event.recurso || event.nivel !== "llamada con respuesta") continue;
@@ -138,10 +151,10 @@ export function runContextoCommand(args) {
   const instalada = config(resolve(home, ".development-system/installed-manifest.json"))?.contractVersion ?? null;
   const result = { operation: "contexto", ok: true, version, instalada, catalogo: catalog.catalogVersion, consultadoEn,
     skills: skills.map(s => ({ ...s, respuestasDirectas: t3 ? lecturas.get(s.name) ?? 0 : null })),
-    piInstrucciones, hooks, diseno, piCodeMode, controles: controls(repo), t3,
-    alcance: "Archivos legibles y declaraciones, sin ejecutar hooks. Huellas solo de SKILL.md. Un archivo ausente o no legible queda sin confirmar." };
+    piInstrucciones, piGuarda, hooks, diseno, piCodeMode, controles: controls(repo), t3,
+    alcance: "Archivos legibles y declaraciones, sin ejecutar hooks. Cada skill se compara por SKILL.md. Un archivo ausente o no legible queda sin confirmar." };
   const lines = ["DS " + version + " · instalada " + (instalada ?? "sin confirmar") + " · catálogo " + result.catalogo + " · " + skills.length + " skills · Pi Code Mode " + piCodeMode, result.alcance,
-    "Pi AGENTS.md · " + piInstrucciones + " (no demuestra carga)",
+    "Pi AGENTS.md · " + piInstrucciones + " (no demuestra carga)", piGuarda.aviso,
     ...(t3 ? ["Skills con respuesta directa en esta ejecución: " + (t3.fuentes.join(", ") || "ninguna observada")] : []),
     ...skills.filter(s => s.alertas.length).map(s => s.name + " · " + s.alertas.join(", ")),
     ...Object.entries(hooks).flatMap(([where, h]) => h.conocidos.map(c => where + " " + c.evento + " · " + c.archivo + (c.legibleEnRaiz ? " legible" : " sin archivo legible"))),

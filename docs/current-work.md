@@ -1,5 +1,10 @@
 # Current work
 
+## 4.14.0 · Retomar sin dar una pantalla por comprobada dos veces
+- 13 dic 2026, 08:12 UTC. Continúa el GO de ds-flujo-20261212. PR 267 integrada en develop como 328cc1e1, mismo árbol que 17786c3f. La versión compartida sigue en 4.9.0. Conservar las notas locales ajenas y los intentos fallidos.
+- La rama feat/ds-map-evidence-20261213 contrasta la revisión y el entorno de cada acción y pantalla con su evidencia. El visor privado separa recorridos del producto de rutas inventariadas. No renovar fechas ni repetir una reserva, un envío o un consumo para mejorar el video.
+- En NutriPlan hubo cuatro capturas sin contenido con foco correcto. Dos recorridos posteriores llegaron a Planes con píxeles y foco. En Barber el primer lint falló sin los tipos generados por Astro. Evidencia privada en ds-noche-20261213. Para retomar, confirmar la punta y el último efecto antes de escribir.
+
 ## From dictation to observed delivery · 13 Dec 2026 UTC
 - 06:55 UTC. PR 266 merged into develop at 94bf260e, reviewed head 2da2a19f, identical tree 4d9d51f4. Fresh listo in a clean detached checkout passed 4/4 and the six risk cases. No main, shared install, or product release. The read-only 4.9 and 4.12 comparison uses two private homes.
 - Continue the existing 15-line card ds-flujo-20261212. Owner wants a single GO, a short explanation and a comprehensive Gemini-narrated walkthrough. Never replay the synthetic booking or plan generation. Evidence: private ds-noche-20261213/meta.md. The verified booking and document receipts are in private ds-pi-20261212.
