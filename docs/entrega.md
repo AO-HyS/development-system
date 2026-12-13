@@ -211,22 +211,25 @@ opción, alterna el orden y compara la dispersión. Una prueba corta solo orient
 Si el resultado es incierto o algo crítico empeora, conserva la versión anterior.
 Guarda la evidencia mínima y retira solo los recursos creados para la tanda.
 
-## Dos desafíos para el responsable de producto
+## De idea a primer uso
 
-**Día 10.** Con una idea inédita y un operador, presentar un recorrido utilizable
-en móvil y escritorio, con datos sintéticos, desde una petición sin solución
-prediseñada. Definir beneficiario, alternativa actual, hipótesis, señal de valor,
-presupuesto de cuota incluida y límites antes de empezar. Un verificador ajeno
-al cambio intenta completar el recorrido sin instrucciones. Si no lo logra,
-registrar dónde se detuvo. Límite de diez días naturales desde ese pedido.
+No hay días de espera. Aprovecha el historial antes de encargar otra comparación.
+Para una idea nueva, fija a quién le sirve, qué problema concreto resuelve y
+qué acción demostraría valor. Registra el pedido y su hora original. La meta
+es completar el primer recorrido vendible en menos de siete días. Conserva
+por separado el tiempo hasta la primera versión utilizable y hasta el efecto
+real en producción, incluidas esperas y correcciones. Si falta el inicio o el
+resultado final, falta la medición.
 
-**Día 20.** Sobre el mismo producto, aceptar una regla imprevista, demostrar
-dos acciones concurrentes, una interrupción y recuperación, y volver atrás sin
-perder datos válidos. Repetir el recorrido original y el nuevo. Mostrar evidencia
-antes y después, tiempo, costes y decisiones de ingeniería. Si no se observó
-adopción real, dejarla pendiente. Tope acumulado de veinte días y cero gasto
-adicional sin autorización. Parar la operación afectada ante riesgo a datos o
-cuota agotada. No contactar usuarios ni publicar para completar la demostración.
+Prueba en un entorno aislado con datos sintéticos. Un verificador independiente
+intenta llegar al resultado en móvil y escritorio. Ante una escritura crítica,
+comprueba el efecto en el servidor, el segundo actor, la recuperación tras
+un corte y la vuelta atrás sin pérdida de datos. Una confirmación simulada
+acredita solo ese recorrido. La producción requiere la autorización específica
+y comprobar la misma versión en pantalla y servidor. Mantén separados primer
+uso, cobro y adopción. No publiques, contactes clientes ni hagas cargos para
+completar una demostración. Ante una cuota agotada o un riesgo para los datos,
+detén esa operación y continúa con lo independiente.
 
 
 ## Qué recibió el agente
@@ -239,8 +242,8 @@ su diseño y la CLI fijada por el repositorio conservan su ámbito.
 
 La fuente de AGENTS.md de Pi distingue archivo propio y enlace legible a
 Codex. No implica inclusión en el contexto. `respuestasDirectas` por skill
-cuenta lecturas con respuesta, no ejecución correcta, influencia ni utilidad;
-null significa que no se consultó el hilo. No retires una herramienta por
+cuenta lecturas con respuesta. No acredita ejecución correcta, influencia ni
+utilidad. El valor null significa que no se consultó el hilo. No retires una herramienta por
 ausencia de observaciones.
 
 Añade `--hilo <id> --json` para ver la última ejecución en la base local de T3.
@@ -249,6 +252,39 @@ en modo lectura. Distingue modelo pedido, modelo de ejecución y modelos por
 turno. La ausencia de una señal no equivale a un fallo. La salida expone
 ordinales de llamadas conocidas, sin mensajes, entradas ni resultados crudos.
 El límite es de 2.000 llamadas y el campo `truncado` indica si faltan más.
+Cuando T3 ofrece `T3CODE_THREAD_ID`, el agente lo puede usar con
+`--hilo "$T3CODE_THREAD_ID"` sin intervención del dueño. El origen que
+muestra `fuentes` es la ruta solicitada en esa llamada, comparada con el
+HOME y el repo indicados, o Executor. Una lectura por «otra ruta» queda
+sin atribuir. No se deduce qué versión devolvió a partir de la ruta.
+
+En `contexto` y `retomar`, añade `--ejecucion 1` junto con `--hilo` para
+fijar el primer turno de ese hilo cuando ya hubo otro. Sin número se toma el
+último. Esto selecciona la observación de T3, sin cambiar el historial ni el
+estado actual de la tarjeta. Sin `--hilo` no se abre ninguna sesión.
+
+La duración va de solicitud a cierre, incluida la cola. El consumo corresponde
+solo al agente principal. Se exige un intento y un turno terminados. En T3 se
+lee el recibo completo de un solo modelo. Su identificador de consumo se
+conserva separado del solicitado y del reportado por el motor. Si Pi carece de
+ese dato, se cotejan las referencias nativas fuertes de sesión y turno. La
+lectura del archivo local de Pi v3 (máximo 32 MiB, sin enlaces) solo proyecta
+cifras desde la entrada identificada hasta la respuesta final de la misma
+cadena. No se muestran ni guardan mensajes, rutas de sesiones o argumentos.
+Si los registros faltan, discrepan o son ambiguos, el consumo queda desconocido.
+
+Una ejecución larga de Pi puede incluir otros avisos como entradas de usuario
+o una compactación. Si la cadena completa está enlazada, `tramos` separa las
+llamadas observadas de cada parte, hasta 64. `consumo` queda en null. No se
+atribuye el coste de compactar ni se presupone una intervención del dueño.
+No sumes estos segmentos como el precio o consumo completo del encargo.
+
+La entrada incluye la caché. La salida ya incluye el razonamiento que el
+proveedor haya contado. Un precio de catálogo de Pi en USD es una estimación.
+Solo se muestra un importe comunicado por el proveedor si consta en todas las
+llamadas. Un cero sin precio atribuible se deja desconocido. Ninguna de estas
+cifras demuestra el cargo en la factura, la capacidad disponible o el coste
+de toda la entrega. No sumes duraciones de trabajos solapados.
 
 - **Anunciado** significa que se encontró una declaración.
 - **Llamada con respuesta** requiere un evento de herramienta completado

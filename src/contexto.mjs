@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 import { optionalText, packet } from "./lectura-local.mjs";
 import { instant } from "./tarjeta-medicion.mjs";
 import { observeT3 } from "./contexto-t3.mjs";
+import { detalleTramos, resumenUso } from "./consumo-turno.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 /** @param {string} path */
@@ -78,7 +79,8 @@ function piSource(home) {
 /** @param {string[]} args */
 export function runContextoCommand(args) {
   const { values } = parseArgs({ args, options: { repo: { type: "string" }, home: { type: "string" },
-    executor: { type: "string" }, hilo: { type: "string" }, json: { type: "boolean" } } });
+    executor: { type: "string" }, hilo: { type: "string" }, ejecucion: { type: "string" }, json: { type: "boolean" } } });
+  if (values.ejecucion !== undefined && !values.hilo) throw new Error("--ejecucion requiere --hilo");
   const home = resolve(values.home ?? homedir()), repo = resolve(values.repo ?? process.cwd());
   const version = packet(resolve(root, "package.json")).contractVersion;
   const manifest = packet(resolve(root, "manifests", version + ".json"));
@@ -126,7 +128,7 @@ export function runContextoCommand(args) {
   });
   const pi = config(resolve(home, ".pi/agent/settings.json"))?.defaultTools;
   const piCodeMode = Array.isArray(pi) && pi.includes("+codemode") ? "anunciado" : "sin declaración legible";
-  const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, skills.map(s => s.name));
+  const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, skills.map(s => s.name), values.ejecucion, repo);
   const piInstrucciones = piSource(home);
   const lecturas = new Map();
   for (const event of t3?.eventos ?? []) {
@@ -140,12 +142,13 @@ export function runContextoCommand(args) {
     alcance: "Archivos legibles y declaraciones, sin ejecutar hooks. Huellas solo de SKILL.md. Un archivo ausente o no legible queda sin confirmar." };
   const lines = ["DS " + version + " · instalada " + (instalada ?? "sin confirmar") + " · catálogo " + result.catalogo + " · " + skills.length + " skills · Pi Code Mode " + piCodeMode, result.alcance,
     "Pi AGENTS.md · " + piInstrucciones + " (no demuestra carga)",
-    ...(t3 ? ["Skills con respuesta directa en esta ejecución: " + (Array.from(lecturas.keys()).join(", ") || "ninguna observada")] : []),
+    ...(t3 ? ["Skills con respuesta directa en esta ejecución: " + (t3.fuentes.join(", ") || "ninguna observada")] : []),
     ...skills.filter(s => s.alertas.length).map(s => s.name + " · " + s.alertas.join(", ")),
     ...Object.entries(hooks).flatMap(([where, h]) => h.conocidos.map(c => where + " " + c.evento + " · " + c.archivo + (c.legibleEnRaiz ? " legible" : " sin archivo legible"))),
     ...diseno.map(d => "Impeccable " + d.evento + " · " + d.indicacion),
     "Scripts declarados · " + result.controles.declarados.join(", "),
     ...(t3 ? ["T3 " + t3.host + " · pedido " + t3.pedido + " · reportado " + (t3.reportado ?? "desconocido") + " · turnos " + (t3.modelosDeTurno.join(", ") || "sin identificar"), t3.alcance,
+      resumenUso(t3.uso), t3.uso.alcance, ...detalleTramos(t3.uso),
       ...t3.registro.map(r => r.tipo + " · " + r.nivel)] : ["Sin observación T3. Usa --hilo para leer la última ejecución."])];
   return { result, output: values.json ? JSON.stringify(result) : lines.join("\n"), json: !!values.json };
 }
