@@ -25,12 +25,16 @@ function sections({ entrega: e, contexto: c, cobertura: m }) {
     { title: 'Contrato y evidencia', rows: e.lineas.map(l =>
       `${l.id} · ${l.veredicto} · ${l.donde} · ${l.texto.replace('->', '→')}\n${l.referencia}${l.coincide === false ? ' · sin coincidencia' : ''} · ${l.intentos} registros${l.fecha ? ' · ' + l.fecha : ''} · ${l.revisionDeclarada ? 'declarado: ' + l.entornoDeclarado + ' / ' + l.revisionDeclarada : 'sin vínculo con versión y entorno'}${l.nota ? '\n' + l.nota : ''}`) },
     { title: 'Recorrido del producto', rows: !m ? ['Sin inventarios. No se conoce la cobertura.'] : [
+      (m.inventarioCompleto ? 'Inventario sin huecos. ' : 'Inventario incompleto. ') + m.alcance,
+      ...(m.contraste ? [m.contraste.entorno + ' / ' + m.contraste.revision] : []),
       `${m.capturas} de ${m.base} estados originales con archivo. Una captura no demuestra una transición.`,
-      `Estados afectados: ${m.foco.join(', ') || 'sin identificar'} · archivos sin referencia: ${m.sinReferencia}`,
-      ...m.transiciones.map(t => `${t.paso} · ${t.estado}`),
-      ...m.capitulos.map(k => `${k.flujo}${k.presente ? '' : ' (ausente)'} · ${k.capturasBase}/${k.base} originales · ${k.nuevos} nuevos · ${k.porRecorrer}/${k.transiciones} transiciones por recorrer${k.pendientes.length ? '\nFaltan: ' + k.pendientes.join(', ') : ''}`)] },
+      `Estados afectados · ${m.foco.join(', ') || 'sin identificar'} · archivos sin referencia · ${m.archivosSinReferencia.join(', ') || 'ninguno'}`,
+      ...m.capitulos.map(k => `${k.flujo}${k.presente ? '' : ' (ausente)'} · ${k.capturasBase}/${k.base} originales · ${k.nuevos} nuevos · ${k.porRecorrer}/${k.transiciones} transiciones por recorrer`),
+      ...m.faltantes.map(n => n.id + ' · ' + n.estado),
+      ...m.transiciones.map(t => `${t.paso} · ${t.accion} · ${t.estado}`)] },
     { title: 'Sesión y herramientas', rows: [
       `Carpeta: ${c.carpeta}. ${scope}`, `DS ${c.version} · instalada ${c.instalada ?? 'sin confirmar'} · catálogo ${c.catalogo} · Pi Code Mode ${c.pi} · AGENTS.md: ${c.piInstrucciones}`,
+      c.piGuarda.aviso,
       ...(t ? [`${t.host} #${t.ejecucion} · ${t.estado} · pedido ${t.pedido} · reportado ${t.reportado ?? 'desconocido'} · turnos ${t.turnos.join(', ') || 'sin identificar'}`,
         resumenUso(t.uso), t.uso.alcance,
         'Skills con respuesta directa y origen solicitado · ' + (t.fuentes.join(', ') || 'ninguna observada'),

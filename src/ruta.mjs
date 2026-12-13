@@ -47,10 +47,17 @@ export function runRutaCommand(args) {
       'Solo considerar Devin estándar para trabajo nuevo con inclusión y disponibilidad comprobadas.' };
   const opciones = ['directo', 'reconciliar'].includes(modo) ? [] : rosterChain(slot).map(c =>
     ({ proveedor: c.harness, modelo: c.model, esfuerzo: c.reasoning, nivel: c.serviceTier?.tier ?? null }));
-  const result = { operation: 'ruta', ok: true, en, tarea, modo, motivo, tiempos, temporal, opciones,
+  const revisarDesde = '2027-01-09';
+  const ultra = { fuente: 'https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/',
+    revisarDesde, aviso: en >= revisarDesde ?
+      'Google AI Ultra · Revalidar vigencia del piloto y capacidad de la cuenta antes de usar Pi u OpenCode.' :
+      'Google AI Ultra · Piloto de Gemini 4 en Pi y OpenCode con cuota mensual separada de Antigravity. Confirmar inclusión y saldo. Revalidar el 9 de enero de 2027 UTC.' };
+  const navegacion = tarea === 'navegar' && !v.interrumpido ?
+    'Menú móvil de NutriPlan en T3 Preview · Medianas de tres recorridos por ruta, Terra 45.66 s y Go GLM-5.3-Flash 104.33 s. Ambas detectaron los dos fallos. Solo navegación comparable, sin juicio visual.' : null;
+  const result = { operation: 'ruta', ok: true, en, tarea, modo, motivo, tiempos, temporal, ultra, navegacion, opciones,
     disponible: null, cuota: null, coste: null, despacho: false,
     limite: 'Conservar el agente elegido. Opciones de catálogo, no permisos ni sustituciones. Confirmar capacidad, gasto y reglas del repositorio. Mantener la revisión independiente.' };
   const output = [modo + ' · ' + motivo, ...opciones.map(c => `${c.proveedor} · ${c.modelo} · ${c.esfuerzo}`),
-    temporal.aviso, result.limite].join('\n');
+    ...(navegacion ? [navegacion] : []), temporal.aviso, ultra.aviso, result.limite].join('\n');
   return { result, output: v.json ? JSON.stringify(result) : output, json: !!v.json };
 }

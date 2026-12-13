@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { cardPath } from './tarjeta.mjs';
 import { marks, summarize } from './tarjeta-medicion.mjs';
 import { runContextoCommand } from './contexto.mjs';
-import { runCoberturaCommand } from './cobertura.mjs';
+import { mapContext, runCoberturaCommand } from './cobertura.mjs';
 import { packet } from './lectura-local.mjs';
 import { renderResume } from './retomar-vista.mjs';
 
@@ -68,9 +68,7 @@ export function resumeData(args) {
   /** @type {Card} */
   const card = packet(cardPath(home, v.id));
   if (card?.id !== v.id || card.schema !== 1) throw new Error('identidad o versión de tarjeta distinta');
-  if ((v.revision !== undefined || v.entorno !== undefined) &&
-      (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(v.revision ?? '') || !/^[\w.-]{1,60}$/.test(v.entorno ?? '')))
-    throw new Error('indica --revision con el SHA completo y --entorno con un nombre corto');
+  const scope = mapContext(v.revision, v.entorno);
   const entrega = work(card, v.revision, v.entorno);
   const c = runContextoCommand(['--home', home, '--repo', dir,
     ...(v.hilo !== undefined ? ['--hilo', v.hilo] : []), ...(v.ejecucion !== undefined ? ['--ejecucion', v.ejecucion] : []),
@@ -78,6 +76,7 @@ export function resumeData(args) {
   const contexto = {
     carpeta: basename(dir), coincideNombre: basename(dir).toLowerCase() === card.repo.split('/')[1]?.toLowerCase(),
     version: c.version, instalada: c.instalada, catalogo: c.catalogo, pi: c.piCodeMode, piInstrucciones: c.piInstrucciones,
+    piGuarda: c.piGuarda,
     total: c.skills.length, comparadas: c.skills.filter(s => s.executor).length, consulta: c.consultadoEn,
     diferencias: c.skills.filter(s => s.alertas.length).map(s => ({ nombre: s.name, alertas: s.alertas })),
     hooks: [...c.hooks.global.conocidos, ...c.hooks.proyecto.conocidos].map(h => ({
@@ -88,10 +87,16 @@ export function resumeData(args) {
       turnos: c.t3.modelosDeTurno, uso: c.t3.uso, fuentes: c.t3.fuentes, registro: c.t3.registro, truncado: c.t3.truncado, alcance: c.t3.alcance },
   };
   const mapa = v.base && v.actual ? runCoberturaCommand(['--base', v.base, '--actual', v.actual,
+    ...(scope ? ['--revision', scope.revision, '--entorno', scope.entorno] : []),
     ...(v.archivo ?? []).flatMap(a => ['--archivo', a])]).result : null;
   const cobertura = mapa && { base: mapa.base, capturas: mapa.capturasBase, sinReferencia: mapa.sinReferencia.length,
+    inventarioCompleto: mapa.ok, alcance: mapa.alcance, contraste: mapa.contraste, archivosSinReferencia: mapa.sinReferencia,
+    faltantes: mapa.estados.filter(n => n.estado !== 'captura').map(({id, estado}) => ({ id, estado })),
     capitulos: mapa.capitulos, foco: mapa.estados.filter(n => n.tocado).map(n => n.id),
-    transiciones: mapa.transiciones.filter(t => t.tocada).map(t => ({ paso: JSON.parse(t.id).slice(0, 2).join(' → '), estado: t.estado })) };
+    transiciones: mapa.transiciones.filter(t => t.tocada || t.estado !== 'declarada con capturas').map(t => {
+      const [from, to, kind, label] = JSON.parse(t.id);
+      return { paso: from + ' → ' + to, accion: label, tipo: kind, estado: t.estado, tocada: t.tocada };
+    }) };
   const result = { operation: 'retomar', ok: true, en: new Date().toISOString(), entrega, contexto, cobertura };
   return { result, html: !!v.html, json: !!v.json };
 }

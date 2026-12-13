@@ -37,6 +37,18 @@ Coteja inclusión, cuenta y capacidad al decidir. El primer día ya no presupong
 ninguna cuenta; después del segundo exige renovación. No deduzcas cuotas
 independientes de dos conectores ni coste cero de una mensualidad.
 
+El [piloto de Google AI Ultra](https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/)
+anuncia una cuota mensual de Gemini 4 para agentes compatibles como Pi y
+OpenCode, separada de Antigravity. Dos clientes no acreditan dos saldos.
+Comprueba la cuenta elegida. Desde el 9 de enero de 2027 UTC revalida también
+la vigencia del programa. No pases automáticamente al consumo por API.
+
+En el menú móvil de NutriPlan, tres recorridos por ruta en T3 Preview
+detectaron los mismos dos fallos. La mediana fue 45.66 s con Terra y
+104.33 s con Go GLM-5.3-Flash. Usa esa referencia solo para un alcance
+equivalente. Conserva los intentos interrumpidos y las diferencias de
+entorno. Una ruta rápida para navegar no acredita criterio visual.
+
 ## Retomar sin pedir otra explicación
 
 Al recibir un relevo, consulta `development-system retomar --id <tarjeta>`.
@@ -305,6 +317,12 @@ proyecto. Una entrada ausente queda sin comparar. Las huellas cubren
 `SKILL.md`. Los scripts y referencias se validan con el catálogo. Si falta
 Impeccable en los hooks, usa la CLI y registra su versión por separado.
 
+En Pi, `piGuarda.sha256` identifica los bytes del archivo local
+`.pi/agent/extensions/ds-guardrails.ts` bajo el HOME elegido, hasta 256 KiB.
+Una huella nula deja su presencia sin confirmar. Ni el archivo ni un evento
+previo a la herramienta prueban el lint posterior. A falta de ese recibo
+ejecuta el lint del proyecto sobre los archivos que cambiaste.
+
 ## Qué falta en el recorrido
 
 `development-system cobertura --base original.json --actual actual.json`
@@ -314,6 +332,31 @@ para obtener capítulos, estados y transiciones. Añade `--archivo ruta` por
 cada componente compartido. Marca referencias directas en cualquiera de los
 dos mapas y transiciones adyacentes. Revisa también los consumidores que
 no tengan referencia en el inventario.
+
+Para retomar una versión concreta añade los dos argumentos juntos.
+
+```sh
+development-system cobertura --base original.json --actual actual.json \
+  --revision "$SHA_PRODUCTO" --entorno local-t3 --archivo src/menu.tsx
+```
+
+Cada estado observado y cada transición observada lleva su propia
+`revision` (SHA completo de Git en minúsculas) y `entorno` (1–60 letras
+ASCII, dígitos, puntos, guiones o guiones bajos). Cada estado con captura
+lleva además `imageSha256` con los 64 dígitos hexadecimales en minúsculas del
+archivo final ya anonimizado. Anota la compilación que realmente sirvió
+la pantalla. Nunca actualices una captura anterior con los datos del nuevo
+despliegue. El mapa base preserva el inventario histórico. El mapa actual
+sin estos campos sigue visible y pendiente. Se leen hasta 10 MiB por
+captura, con un máximo de 256 MiB de lecturas completas por comparación.
+
+El mismo par en `retomar` se aplica al contrato y al mapa. Si corresponden a
+productos o revisiones distintos, consulta cada mapa con `cobertura` por
+separado. El campo `ok` de `retomar` indica que se pudo leer la información.
+Revisa `cobertura.inventarioCompleto`, `faltantes` y `transiciones`. Sin el
+par solo ves el inventario histórico. Incluso con huellas idénticas hay que
+mirar los píxeles y el foco cuando termina el movimiento. Conserva un
+intento en blanco y comprueba la causa sin repetir ninguna escritura.
 
 Conserva el primer mapa. Mantén IDs estables y distingue ruta, estado, rol,
 datos y tamaño de pantalla. Nuevos pasos nunca compensan pérdidas. Las

@@ -480,7 +480,7 @@ const COMMAND_TABLE = [
   ["registro", REGISTRO_USAGE],
   ["ruta", "--tarea explorar|mecanico|logica|navegar|visual|revision [--separable [--paralelo]] [--directo <s> --delegado <s> --fuente <ref>] [--interrumpido] [--json]"],
   ["contexto", "[--repo <dir>] [--home <dir>] [--executor <huellas.json>] [--hilo <id> [--ejecucion <n>]] [--json]"],
-  ["cobertura", "--base <mapa.json> --actual <mapa.json> [--archivo <ruta>]... [--json]"],
+  ["cobertura", "--base <mapa.json> --actual <mapa.json> [--revision <sha> --entorno <nombre>] [--archivo <ruta>]... [--json]"],
   ["retomar", "--id <slug> [--revision <sha> --entorno <nombre>] [--home <dir>] [--repo <dir>] [--hilo <id> [--ejecucion <n>]] [--executor <huellas.json>] [--base <mapa> --actual <mapa> [--archivo <ruta>]...] [--json | --html]"],
   ["tarjeta", "abrir|terminado|si|bitacora|renglon|observar|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
   ["smoke", SMOKE_USAGE],
