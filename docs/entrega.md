@@ -6,6 +6,37 @@ qué comportamiento sería suficiente para decidir si vale la pena continuar.
 Escribe los casos antes de tocar el código. Si el dueño ya los definió,
 consérvalos. La skill `in-your-own-words` determina cuándo esperar.
 
+## Después del GO
+
+Una petición inequívoca y pequeña se ejecuta directamente. Para una decisión
+de producto, conserva el dictado, las cuatro partes breves y el GO. Grill Me
+es opcional: no preguntes de nuevo lo resuelto. El cuestionario móvil conserva
+el borrador en ese navegador. Solo Enviar lo comparte; antes de cambiar de
+enlace hay que exportarlo. Tras un corte consulta el recibo, nunca repitas
+a ciegas. Una entrega de respuestas no constituye autorización.
+
+El agente elegido conserva la dirección. `development-system ruta --tarea
+logica` propone trabajo directo. Para aislar un bloque indica `--separable`;
+añade `--paralelo` solo con responsables, archivos y dependencias disjuntos.
+Compara `--directo <s> --delegado <s> --fuente <referencia>` para el mismo
+resultado comprobado. Son segundos de pared, no suma de tiempos simultáneos.
+Incluye preparación, espera, correcciones, integración y verificación; compara
+también omisiones e intervenciones. Sin una ventaja medida conserva el trabajo
+directo. La independencia necesaria no se compra con rapidez.
+
+`--tarea navegar` distingue al operador del navegador de `--tarea visual`.
+Comprueba foco y selección con el árbol, no con una captura; para recortes,
+jerarquía y movimiento usa píxeles. En elementos fijos contrasta el clic de
+referencia con uno en el punto visible antes de atribuir un salto al producto.
+`--interrumpido` detiene la propuesta hasta reconciliar último efecto y
+responsable. No cambia cuentas ni proveedores, no acredita saldo ni despacha.
+
+El dueño informó el 12 de diciembre de 2026 dos vencimientos de Devin: 18
+y 30 del mismo mes, sin vincularlos a cuentas. No hay rotación permanente.
+Coteja inclusión, cuenta y capacidad al decidir. El primer día ya no presupongas
+ninguna cuenta; después del segundo exige renovación. No deduzcas cuotas
+independientes de dos conectores ni coste cero de una mensualidad.
+
 ## Retomar sin pedir otra explicación
 
 Al recibir un relevo, consulta `development-system retomar --id <tarjeta>`.
@@ -33,6 +64,13 @@ que ya no se encuentra vuelve a la cola de seguimiento sin reescribir el
 resultado original. Un enlace no se descarga. Ninguna de las dos referencias
 acredita por sí sola la revisión actual. Para examinar el recibo original
 usa `tarjeta ver --id …` en privado. Para integrar sigue mandando `listo`.
+
+Los conteos de `retomar` son los veredictos del contrato actual; los intentos
+históricos no suman como pases. La cola incluye enlaces sin consultar y
+archivos desaparecidos. Con `--revision <SHA> --entorno <etiqueta>` también
+incluye evidencia sin datos o con declaraciones distintas. Una coincidencia
+no valida el contenido. `tarjeta balance` y el cierre no cuentan como pase
+comprobable un enlace sin consultar ni un archivo ausente.
 
 `retomar` admite los argumentos de contexto e inventarios descritos abajo.
 La carpeta consultada y la tarjeta se muestran por separado. El comando no
@@ -153,7 +191,12 @@ de la secuencia vigente. Se muestran con su cobertura. Una línea de servidor o
 pantalla es necesaria. Los fallos y retiros sin pase no aportan muestras exitosas.
 Registro, recepción de evidencia, fusión, despliegue y adopción son hitos distintos.
 
-Cambiar el contrato exige volver a comprobarlo. Retirar una obligación pendiente
+En 4.12 un cambio de texto o superficie del mismo identificador abre un
+nuevo tramo sin heredar el pase. Repetir la misma definición no lo altera.
+Actualiza también los criterios dependientes cuando cambie su alcance; no
+se infieren dependencias. La primera edición conserva el corte global de las
+tarjetas antiguas. Un nuevo sí conserva las respuestas previas. No registres
+el consentimiento anterior para el nuevo alcance. Retirar una obligación pendiente
 deja una marca hasta que se reincorpore y se compruebe. Las tarjetas anteriores
 con señales de edición sin historial se identifican como incompletas. No se puede
 reescribir un cierre. Se puede anexar una observación posterior, incluso una
@@ -193,6 +236,12 @@ copias. Compara el paquete que ejecutaste, la instalación, los archivos
 legibles y los scripts declarados. No ejecuta código del proyecto. El catálogo
 instalado define los procedimientos compartidos. Las reglas del producto,
 su diseño y la CLI fijada por el repositorio conservan su ámbito.
+
+La fuente de AGENTS.md de Pi distingue archivo propio y enlace legible a
+Codex. No implica inclusión en el contexto. `respuestasDirectas` por skill
+cuenta lecturas con respuesta, no ejecución correcta, influencia ni utilidad;
+null significa que no se consultó el hilo. No retires una herramienta por
+ausencia de observaciones.
 
 Añade `--hilo <id> --json` para ver la última ejecución en la base local de T3.
 Usa el identificador, sin el prefijo del enlace. Se consulta solo ese hilo

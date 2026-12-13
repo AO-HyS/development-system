@@ -3,19 +3,14 @@ import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { cardPath } from './tarjeta.mjs';
-import { marks, receipt, summarize } from './tarjeta-medicion.mjs';
+import { marks, summarize } from './tarjeta-medicion.mjs';
 import { runContextoCommand } from './contexto.mjs';
 import { runCoberturaCommand } from './cobertura.mjs';
 import { packet } from './lectura-local.mjs';
 import { renderResume } from './retomar-vista.mjs';
 
 /** @typedef {import('./tarjeta.mjs').Tarjeta} Card */
-/** @param {string} ref */
-function availability(ref) {
-  if (/^https?:/i.test(ref)) return 'enlace sin consultar';
-  try { receipt(ref); return 'archivo disponible'; }
-  catch { return 'archivo sin confirmar'; }
-}
+
 
 /** Omit notes containing links or file locations from the portable view.
  * @param {string|null|undefined} value */
@@ -23,18 +18,24 @@ const note = value => value && /https?:\/\/|(?:^|\s)(?:~?\/|[a-z]:\\)/i.test(val
 
 /** Only project fields intended for handoff. Never pass through a card, a URL or tool output.
  * @param {Card} card */
-function work(card) {
+function work(card, revision = '', entorno = '') {
   const summary = summarize(card, true);
   const registro = (card.bitacora ?? []).map(({ en, clase, texto, fuente, n }) => ({ en, clase, texto, fuente, n }));
-  const lineas = marks(card).map(({ line, last }) => ({
+  const lineas = marks(card).map(({ line, last, disponible }) => ({
     id: line.n, donde: line.donde, texto: line.texto, veredicto: last?.veredicto ?? 'SIN RECIBO',
-    nota: note(last?.nota), fecha: last?.en ?? null, referencia: last ? availability(last.recibo) : 'sin referencia',
+    nota: note(last?.nota), fecha: last?.en ?? null, referencia: !last ? 'sin referencia' : disponible ? 'archivo disponible' :
+      /^https?:/i.test(last.recibo) ? 'enlace sin consultar' : 'archivo sin confirmar',
+    coincide: !revision ? null : last?.revision === revision && last.entorno === entorno,
     revisionDeclarada: last?.revision ?? null, entornoDeclarado: last?.entorno ?? null,
     intentos: card.resultados[line.n]?.length ?? 0,
   }));
-  const pendientes = lineas.filter(l => l.veredicto !== 'PASA' || l.referencia === 'archivo sin confirmar');
+  const pendientes = lineas.filter(l => l.veredicto !== 'PASA' || l.referencia !== 'archivo disponible' || l.coincide === false);
+  const conteos = Object.fromEntries(['PASA', 'NO PASA', 'NO ALCANZADO', 'SIN RECIBO']
+    .map(k => [k, lineas.filter(l => l.veredicto === k).length]));
+  const contraste = revision ? { revision, entorno, pasesConArchivoCoincidente: lineas.length - pendientes.length } : null;
   const { si, sinEspera, cambiosTrasElSi } = card.terminado;
-  const respuesta = { aprobacionRegistrada: si?.en ?? null, sinEspera: note(sinEspera), cambiosTrasElSi };
+  const anteriores = (card.anteriores ?? []).map(a => ({ en: a.si?.en ?? null, cambios: a.cambiosTrasElSi }));
+  const respuesta = { anteriores, aprobacionRegistrada: si?.en ?? null, sinEspera: note(sinEspera), cambiosTrasElSi };
   const avisos = [
     ...(!si && !sinEspera ? ['Sin aprobación ni vía sin espera registrada.'] : []),
     ...(cambiosTrasElSi ? ['Hubo cambios tras la aprobación. Confirmar el alcance aplicable.'] : []),
@@ -51,7 +52,7 @@ function work(card) {
     ? { en: r.en, accion: r.accion, id: r.alta.n, texto: r.alta.texto, veredicto: null }
     : { en: r.en, accion: r.accion, id: r.anterior.n, texto: r.anterior.texto, veredicto: r.previo?.veredicto ?? 'SIN RECIBO' });
   return { id: card.id, repo: card.repo, estado: card.estado, registro, respuesta, historial, lineas, cola, avisos,
-    pendientes: pendientes.length, fallos: summary.fallos, dimensiones: summary.dimensiones,
+    conteos, contraste, pendientes: pendientes.length, fallos: summary.fallos, dimensiones: summary.dimensiones,
     alcance: 'Veredictos registrados para el contrato. Vigencia en el código y entorno actuales desconocida. No autoriza integrar ni publicar.' };
 }
 
@@ -59,7 +60,7 @@ function work(card) {
 export function resumeData(args) {
   const str = /** @type {const} */ ({ type: 'string' });
   const { values: v } = parseArgs({ args, options: { id: str, home: str, repo: str, hilo: str, executor: str,
-    base: str, actual: str, archivo: { ...str, multiple: true }, html: { type: 'boolean' }, json: { type: 'boolean' } } });
+    revision: str, entorno: str, base: str, actual: str, archivo: { ...str, multiple: true }, html: { type: 'boolean' }, json: { type: 'boolean' } } });
   if (!v.id || (v.html && v.json)) throw new Error('usa retomar --id <tarjeta> [--html | --json]');
   if ((v.base !== undefined || v.actual !== undefined || v.archivo) && (!v.base || !v.actual))
     throw new Error('indica --base y --actual juntos para revisar el mapa');
@@ -67,12 +68,15 @@ export function resumeData(args) {
   /** @type {Card} */
   const card = packet(cardPath(home, v.id));
   if (card?.id !== v.id || card.schema !== 1) throw new Error('identidad o versión de tarjeta distinta');
-  const entrega = work(card);
+  if ((v.revision !== undefined || v.entorno !== undefined) &&
+      (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(v.revision ?? '') || !/^[\w.-]{1,60}$/.test(v.entorno ?? '')))
+    throw new Error('indica --revision con el SHA completo y --entorno con un nombre corto');
+  const entrega = work(card, v.revision, v.entorno);
   const c = runContextoCommand(['--home', home, '--repo', dir,
     ...(v.hilo !== undefined ? ['--hilo', v.hilo] : []), ...(v.executor !== undefined ? ['--executor', v.executor] : [])]).result;
   const contexto = {
     carpeta: basename(dir), coincideNombre: basename(dir).toLowerCase() === card.repo.split('/')[1]?.toLowerCase(),
-    version: c.version, instalada: c.instalada, catalogo: c.catalogo, pi: c.piCodeMode,
+    version: c.version, instalada: c.instalada, catalogo: c.catalogo, pi: c.piCodeMode, piInstrucciones: c.piInstrucciones,
     total: c.skills.length, comparadas: c.skills.filter(s => s.executor).length, consulta: c.consultadoEn,
     diferencias: c.skills.filter(s => s.alertas.length).map(s => ({ nombre: s.name, alertas: s.alertas })),
     hooks: [...c.hooks.global.conocidos, ...c.hooks.proyecto.conocidos].map(h => ({

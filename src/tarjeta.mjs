@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
-import { balance, dimension, instant, marks, measurement, receipt, removed } from "./tarjeta-medicion.mjs";
+import { balance, dimension, instant, marks, measurement, receipt, removed, revision as contractRevision } from "./tarjeta-medicion.mjs";
 import { fileURLToPath } from "node:url";
 
 export const TARJETA_USAGE = [
@@ -32,7 +32,7 @@ const VERDICTS = /** @type {const} */ ({ "pasa": "PASA", "no-pasa": "NO PASA", "
  * @typedef {{ schema: 1, id: string, repo: string, tipo: string, pedido: string, ticket: string | null, dsVersion: string,
  *   abierta: string, cerrada: string | null, estado: "abierta"|"cerrada"|"cerrada-con-pendientes"|"fallida",
  *   terminado: { renglones: Renglon[], primerRenglon: string | null, antesDelPrimerCambio: boolean | null, si: { en: string, palabras: string } | null, sinEspera: string | null, cambiosTrasElSi: number },
- *   bitacora?: Entrada[],
+ *   bitacora?: Entrada[], anteriores?: { si: Tarjeta["terminado"]["si"], sinEspera:string|null, cambiosTrasElSi:number }[],
  *   medicion?: import("./tarjeta-medicion.mjs").Medicion,
  *   resultados: Record<string, Resultado[]>,
  *   cierre: { prs: string[], empujones: number | null, correcciones: number | null, lecturas: number | null, hallazgosDeRegla: number | null, objetivosFaltantes: string[], relojMinutos: number | null, minutosDeAgente: number | null, motivoFallido: string | null, cicloPrs?: CicloPr[] } }} Tarjeta
@@ -145,16 +145,24 @@ function setLines(card, lines, now, checkout, deletions = []) {
   // Snapshot the entire previous contract before the first edit advances its revision.
   // Key by line object so a replacement in this same command cannot inherit a pass.
   const previous = new Map(marks(card).map(({ line, last }) => [line, last]));
-  const { revisiones } = measurement(card);
+  const m = measurement(card);
+  m.corteAnterior ??= contractRevision(card);
+  const { revisiones } = m;
+  const touched = new Set(deletions);
+  if (touched.size !== deletions.length) throw new Error("renglón repetido");
   /** @param {Renglon} anterior @param {"quitar"|"cambiar"} accion */
   function archive(anterior, accion) {
     revisiones.push({ en: now, accion, anterior, previo: previous.get(anterior) ?? null });
   }
   for (const value of lines) {
     const line = lineOf(value, now);
+    if (touched.has(line.n)) throw new Error("renglón repetido: " + line.n);
+    touched.add(line.n);
     const index = card.terminado.renglones.findIndex((item) => item.n === line.n);
     if (index >= 0) {
-      archive(card.terminado.renglones[index], "cambiar");
+      const old = card.terminado.renglones[index];
+      if (old.texto === line.texto && old.donde === line.donde) continue;
+      archive(old, "cambiar");
       card.terminado.renglones[index] = line;
     }
     else {
@@ -252,7 +260,7 @@ export function runTarjetaCommand(argv) {
     const directory = resolve(home, ".development-system/private/tarjetas");
     const cards = existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".json")).map((name) => read(resolve(directory, name))) : [];
     cards.sort((a, b) => (a.abierta < b.abierta ? 1 : -1));
-    const lines = cards.map((card) => `${card.abierta.slice(0, 10)} ${card.id} · ${card.repo} · ${card.estado} · ${marks(card).filter((item) => item.last?.veredicto === "PASA").length}/${card.terminado.renglones.length} PASA`);
+    const lines = cards.map((card) => `${card.abierta.slice(0, 10)} ${card.id} · ${card.repo} · ${card.estado} · ${marks(card).filter((item) => item.last?.veredicto === "PASA").length}/${card.terminado.renglones.length} PASA registrados`);
     const result = { ok: true, operation: "tarjeta-ver", tarjetas: cards };
     return { result, output: json ? JSON.stringify(result) : lines.length ? lines.join("\n") : "no hay tarjetas", json };
   }
@@ -298,8 +306,11 @@ export function runTarjetaCommand(argv) {
     const words = one(values, "palabras"), noWait = one(values, "sin-espera");
     if (Boolean(words) === Boolean(noWait)) throw new Error("si necesita --palabras \"<lo que dijo el dueño>\" o --sin-espera \"<por qué>\", uno de los dos");
     if (card.terminado.renglones.length === 0) throw new Error("no hay renglones: el «sí» responde a un «Terminado» escrito");
-    if (words) card.terminado.si = { en: now, palabras: words };
-    else card.terminado.sinEspera = noWait ?? null;
+    const { si, sinEspera, cambiosTrasElSi } = card.terminado;
+    if (si || sinEspera) (card.anteriores ??= []).push({ si, sinEspera, cambiosTrasElSi });
+    card.terminado.si = words ? { en: now, palabras: words } : null;
+    card.terminado.sinEspera = noWait ?? null;
+    card.terminado.cambiosTrasElSi = 0;
     write(path, card);
     return done(card);
   }
@@ -348,7 +359,7 @@ export function runTarjetaCommand(argv) {
     const missing = marks(card).filter((item) => item.last === null).map((item) => item.line.n);
     if (!failed && card.terminado.renglones.length === 0) throw new Error("no se cierra: la tarjeta no tiene renglones de «Terminado» (o ciérrala con --fallido \"<motivo>\")");
     if (!failed && missing.length) throw new Error(`no se cierra: sin recibo ${missing.join(", ")} (cada renglón necesita PASA, NO PASA o NO ALCANZADO con su recibo; o ciérrala con --fallido "<motivo>")`);
-    const pending = marks(card).filter((item) => item.last?.veredicto !== "PASA").map((item) => item.line.n);
+    const pending = marks(card).filter(item => item.last?.veredicto !== "PASA" || !item.disponible).map((item) => item.line.n);
     pending.push(...removed(card).map(n => n + " retirada sin pase"));
     if (measurement(card).incompleto) pending.push("historial incompleto");
     if (values["objetivo-faltante"]?.length) pending.push("objetivo faltante");
@@ -363,7 +374,7 @@ export function runTarjetaCommand(argv) {
       ...(cicloPrs.length ? { cicloPrs } : {}),
     };
     write(path, card);
-    return done(card, pending.length && !failed ? [`quedan sin PASA: ${pending.join(", ")}. Dilo en el cierre; no cuentan como pase.`] : []);
+    return done(card, pending.length && !failed ? [`sin PASA con archivo local comprobable: ${pending.join(", ")}. Dilo en el cierre; no cuentan como pase.`] : []);
   }
 
   throw new Error(`Usage: development-system ${TARJETA_USAGE}`);

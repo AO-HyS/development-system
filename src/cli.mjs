@@ -478,9 +478,10 @@ const COMMAND_TABLE = [
   ["progress", PROGRESS_USAGE],
   ["listo", LISTO_USAGE],
   ["registro", REGISTRO_USAGE],
+  ["ruta", "--tarea explorar|mecanico|logica|navegar|visual|revision [--separable [--paralelo]] [--directo <s> --delegado <s> --fuente <ref>] [--interrumpido] [--json]"],
   ["contexto", "[--repo <dir>] [--home <dir>] [--executor <huellas.json>] [--hilo <id>] [--json]"],
   ["cobertura", "--base <mapa.json> --actual <mapa.json> [--archivo <ruta>]... [--json]"],
-  ["retomar", "--id <slug> [--home <dir>] [--repo <dir>] [--hilo <id>] [--executor <huellas.json>] [--base <mapa> --actual <mapa> [--archivo <ruta>]...] [--json | --html]"],
+  ["retomar", "--id <slug> [--revision <sha> --entorno <nombre>] [--home <dir>] [--repo <dir>] [--hilo <id>] [--executor <huellas.json>] [--base <mapa> --actual <mapa> [--archivo <ruta>]...] [--json | --html]"],
   ["tarjeta", "abrir|terminado|si|bitacora|renglon|observar|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
   ["smoke", SMOKE_USAGE],
   ["thread-health", "[--session <id>] [--thread <id>] [--since <time>] [--idle-minutes N] [--home <dir>] [--json]"],
@@ -693,6 +694,7 @@ async function runCommand(argv) {
   // 3.0.0: each module parses its own flags and returns { result, output, json, code } (exit 2 = espera / no flow).
   if (argv[0] === "listo") return (await import("./listo.mjs")).runListoCommand(argv.slice(1));
   if (argv[0] === "registro") return (await import("./registro.mjs")).runRegistroCommand(argv.slice(1));
+  if (argv[0] === "ruta") return (await import("./ruta.mjs")).runRutaCommand(argv.slice(1));
   if (argv[0] === "contexto") return (await import("./contexto.mjs")).runContextoCommand(argv.slice(1));
   if (argv[0] === "cobertura") return (await import("./cobertura.mjs")).runCoberturaCommand(argv.slice(1));
   if (argv[0] === "retomar") return (await import("./retomar.mjs")).runRetomarCommand(argv.slice(1));

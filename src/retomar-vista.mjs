@@ -9,23 +9,27 @@ function sections({ entrega: e, contexto: c, cobertura: m }) {
   const scope = c.coincideNombre ? 'Coincide el nombre, no se comprobó el origen.' : 'Carpeta distinta a la de la tarjeta. No atribuirle sus resultados.';
   return [
     { title: 'Por dónde seguir', rows: [last ? `Último paso propuesto${last.n ? ' · ' + last.n : ''}: ${last.texto}` : 'Sin próximo paso registrado.',
+      'Registrados · ' + Object.entries(e.conteos).map(([k,n]) => n + ' ' + k).join(' · '),
+      ...(e.contraste ? [e.contraste.pasesConArchivoCoincidente + ' pases con archivo y declaración coincidente · ' +
+        e.contraste.entorno + ' / ' + e.contraste.revision] : ['Sin contraste de revisión y entorno.']),
       ...e.avisos, ...e.cola.filter(q => q.ids.length).map(q => `${q.donde} · ${q.ids.join(', ')}`), e.alcance] },
     { title: 'Decisiones y avances', rows: [
       ...(e.respuesta.aprobacionRegistrada ? ['Aprobación registrada: ' + e.respuesta.aprobacionRegistrada +
         ' · cambios posteriores: ' + e.respuesta.cambiosTrasElSi] : []),
+      ...e.respuesta.anteriores.map(a => 'Respuesta anterior: ' + (a.en ?? 'sin espera') + ' · cambios posteriores: ' + a.cambios),
       ...(e.respuesta.sinEspera ? ['Sin espera: ' + e.respuesta.sinEspera] : []),
       ...(noDecision ? ['Sin decisiones registradas.'] : []),
       ...[...e.registro].reverse().map(a => `${a.clase}${a.n ? ' · ' + a.n : ''} · ${a.texto} — ${a.fuente} · ${a.en}`),
       ...e.historial.map(a => `${a.accion} ${a.id} · ${a.texto}${a.veredicto ? ' · antes: ' + a.veredicto : ''} · ${a.en}`)] },
     { title: 'Contrato y evidencia', rows: e.lineas.map(l =>
-      `${l.id} · ${l.veredicto} · ${l.donde} · ${l.texto.replace('->', '→')}\n${l.referencia} · ${l.intentos} registros${l.fecha ? ' · ' + l.fecha : ''} · ${l.revisionDeclarada ? 'declarado: ' + l.entornoDeclarado + ' / ' + l.revisionDeclarada : 'sin vínculo con versión y entorno'}${l.nota ? '\n' + l.nota : ''}`) },
+      `${l.id} · ${l.veredicto} · ${l.donde} · ${l.texto.replace('->', '→')}\n${l.referencia}${l.coincide === false ? ' · sin coincidencia' : ''} · ${l.intentos} registros${l.fecha ? ' · ' + l.fecha : ''} · ${l.revisionDeclarada ? 'declarado: ' + l.entornoDeclarado + ' / ' + l.revisionDeclarada : 'sin vínculo con versión y entorno'}${l.nota ? '\n' + l.nota : ''}`) },
     { title: 'Recorrido del producto', rows: !m ? ['Sin inventarios. No se conoce la cobertura.'] : [
       `${m.capturas} de ${m.base} estados originales con archivo. Una captura no demuestra una transición.`,
       `Estados afectados: ${m.foco.join(', ') || 'sin identificar'} · archivos sin referencia: ${m.sinReferencia}`,
       ...m.transiciones.map(t => `${t.paso} · ${t.estado}`),
       ...m.capitulos.map(k => `${k.flujo}${k.presente ? '' : ' (ausente)'} · ${k.capturasBase}/${k.base} originales · ${k.nuevos} nuevos · ${k.porRecorrer}/${k.transiciones} transiciones por recorrer${k.pendientes.length ? '\nFaltan: ' + k.pendientes.join(', ') : ''}`)] },
     { title: 'Sesión y herramientas', rows: [
-      `Carpeta: ${c.carpeta}. ${scope}`, `DS ${c.version} · instalada ${c.instalada ?? 'sin confirmar'} · catálogo ${c.catalogo} · Pi Code Mode ${c.pi}`,
+      `Carpeta: ${c.carpeta}. ${scope}`, `DS ${c.version} · instalada ${c.instalada ?? 'sin confirmar'} · catálogo ${c.catalogo} · Pi Code Mode ${c.pi} · AGENTS.md: ${c.piInstrucciones}`,
       ...(t ? [`${t.host} · pedido ${t.pedido} · reportado ${t.reportado ?? 'desconocido'} · turnos ${t.turnos.join(', ') || 'sin identificar'}`,
         ...t.registro.map(r => `${r.tipo} · ${r.nivel}`), t.alcance, ...(t.truncado ? ['Registro truncado.'] : [])] : ['Sin observación de T3.']),
       `${c.total} skills en catálogo · ${c.comparadas} comparadas con Executor${c.consulta ? ' · ' + c.consulta : ''}`,

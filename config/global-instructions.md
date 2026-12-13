@@ -15,7 +15,7 @@ Owner's standing decisions:
 - No automated tests or evals anywhere: never create or run them
   (`development-system allow-tests` is his). QuickE2E flows live in
   `~/.development-system/private/quicke2e-flows/`, never in a repo.
-- Delegate exploration/mechanical edits to fast models without saturating RAM/CPU.
+- Delegate only for net benefit or independence. Respect RAM/CPU.
   Before closing, clean everything you spawned: stop own servers/watchers/MCPs by
   PID (or `hygiene --prune-orphans --owned <file>`), remove temp files/worktrees,
   disable finished heartbeats, and run `development-system hygiene`.
@@ -34,10 +34,11 @@ Owner's standing decisions:
 
 ## How an ask runs
 
-1. **Start.** For product asks (dictation or Linear), use `in-your-own-words`
-   and its wait rule. Open `development-system tarjeta` with `--pedido-en`
-   when known, goals and «Terminado» lines (acción -> lo que se ve).
-2. **Build.** Route with `drive-development-flow`, then `coding-orchestration` for nontrivial work. Bound writers, no plans. Edit-time lint,
+1. **Start.** Simple edits: act. Product dictation: `in-your-own-words` and
+   its wait rule. Grill Me: `grill-with-docs` on request. Log criteria and
+   original time if known in `development-system tarjeta`.
+2. **GO.** Execute. Resume via `retomar`. For nontrivial work read
+   `coding-orchestration`; use `ruta` for tradeoffs. Edit-time lint,
    types, one P0/P1 read, verification. Use `correct` for repeat defects,
    prune enforced prose. Never block net file-size debt reductions. TLC only
    on .tla/.cfg or critical state/concurrency changes.

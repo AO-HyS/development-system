@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 /** @typedef {import("./tarjeta.mjs").Tarjeta} Tarjeta */
 /** @typedef {import("./tarjeta.mjs").Resultado} Resultado */
 /** @typedef {{dimension:string, dato:string, en:string, veredicto:Resultado['veredicto'], recibo:string}} Observacion */
-/** @typedef {{pedidoEn: string|null, metas:Record<string,string>, observaciones:Observacion[], revisiones:({en:string, accion:"quitar"|"cambiar", anterior:import("./tarjeta.mjs").Renglon, previo:Resultado|null}|{en:string, accion:"agregar", alta:import("./tarjeta.mjs").Renglon})[], incompleto:boolean}} Medicion */
+/** @typedef {{pedidoEn: string|null, metas:Record<string,string>, observaciones:Observacion[], revisiones:({en:string, accion:"quitar"|"cambiar", anterior:import("./tarjeta.mjs").Renglon, previo:Resultado|null}|{en:string, accion:"agregar", alta:import("./tarjeta.mjs").Renglon})[], incompleto:boolean, corteAnterior?:string}} Medicion */
 export const dimensiones = [
   "velocidad",
   "fiabilidad",
@@ -100,7 +100,7 @@ export function measurement(card, targets = [], start) {
 }
 
 /** @param {Tarjeta} card */
-function revision(card) {
+export function revision(card) {
   return (
     [card.abierta, ...card.terminado.renglones.map((l) => l.desde), ...(card.medicion?.revisiones.map((r) => r.en) ?? [])]
       .sort()
@@ -110,10 +110,16 @@ function revision(card) {
 
 /** @param {Tarjeta} card */
 export function marks(card) {
-  const since = revision(card);
+  // Never revive passes invalidated by the pre-4.12 whole-contract cutoff.
+  const floor = card.medicion?.corteAnterior ?? revision(card);
   return card.terminado.renglones.map((line) => {
-    const current = (card.resultados[line.n] ?? []).filter((item) => item.en > since);
-    return { line, last: current.at(-1) ?? null, current };
+    const current = (card.resultados[line.n] ?? []).filter(item => item.en > floor && item.en > line.desde);
+    const last = current.at(-1) ?? null;
+    let disponible = false;
+    if (last && !/^https?:/i.test(last.recibo)) {
+      try { receipt(last.recibo); disponible = true; } catch { /* keep the original verdict */ }
+    }
+    return { line, last, current, disponible };
   });
 }
 
@@ -130,7 +136,7 @@ export function summarize(card, detail = false) {
   const lines = marks(card);
   const since = revision(card);
   const events = Object.values(card.resultados).flat();
-  const pending = lines.filter((l) => l.last?.veredicto !== "PASA").map((l) => l.line.n);
+  const pending = lines.filter(l => l.last?.veredicto !== "PASA" || !l.disponible).map((l) => l.line.n);
   const retired = removed(card);
   const onlyRules = !lines.some((l) => l.line.donde !== "regla");
   const origin = m.pedidoEn ?? card.abierta;
@@ -147,7 +153,7 @@ export function summarize(card, detail = false) {
     !m.incompleto &&
     card.estado !== "fallida" &&
     !card.cierre.objetivosFaltantes.length;
-  const observed = complete ? (starts.sort().at(-1) ?? null) : null;
+  const observed = complete ? ([...starts, since].sort().at(-1) ?? null) : null;
   const observations = dimensiones.map((name) => {
     const history = m.observaciones.filter((o) => o.dimension === name);
     const latest = history.at(-1);

@@ -1,5 +1,6 @@
 // @ts-check
 import { createHash } from "node:crypto";
+import { lstatSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,6 +60,21 @@ function controls(dir) {
     }) };
 }
 
+// Inspect only the known Pi entry. Never follow an arbitrary home symlink.
+/** @param {string} home */
+function piSource(home) {
+  const dir = resolve(home, ".pi/agent");
+  const file = resolve(dir, "AGENTS.md");
+  try {
+    for (const parent of [home, dirname(dir), dir]) if (!lstatSync(parent).isDirectory()) return "sin confirmar";
+    const info = lstatSync(file);
+    if (info.isFile()) return "archivo propio";
+    if (info.isSymbolicLink() && resolve(dir, readlinkSync(file)) === resolve(home, ".codex/AGENTS.md"))
+      return fingerprint(resolve(home, ".codex/AGENTS.md")) ? "enlace a Codex legible" : "enlace a Codex sin confirmar";
+  } catch { /* no usable declaration */ }
+  return "sin confirmar";
+}
+
 /** @param {string[]} args */
 export function runContextoCommand(args) {
   const { values } = parseArgs({ args, options: { repo: { type: "string" }, home: { type: "string" },
@@ -111,11 +127,20 @@ export function runContextoCommand(args) {
   const pi = config(resolve(home, ".pi/agent/settings.json"))?.defaultTools;
   const piCodeMode = Array.isArray(pi) && pi.includes("+codemode") ? "anunciado" : "sin declaración legible";
   const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, skills.map(s => s.name));
+  const piInstrucciones = piSource(home);
+  const lecturas = new Map();
+  for (const event of t3?.eventos ?? []) {
+    if (event.tipo !== "skill" || !event.recurso || event.nivel !== "llamada con respuesta") continue;
+    lecturas.set(event.recurso, (lecturas.get(event.recurso) ?? 0) + 1);
+  }
   const instalada = config(resolve(home, ".development-system/installed-manifest.json"))?.contractVersion ?? null;
   const result = { operation: "contexto", ok: true, version, instalada, catalogo: catalog.catalogVersion, consultadoEn,
-    skills, hooks, diseno, piCodeMode, controles: controls(repo), t3,
+    skills: skills.map(s => ({ ...s, respuestasDirectas: t3 ? lecturas.get(s.name) ?? 0 : null })),
+    piInstrucciones, hooks, diseno, piCodeMode, controles: controls(repo), t3,
     alcance: "Archivos legibles y declaraciones, sin ejecutar hooks. Huellas solo de SKILL.md. Un archivo ausente o no legible queda sin confirmar." };
   const lines = ["DS " + version + " · instalada " + (instalada ?? "sin confirmar") + " · catálogo " + result.catalogo + " · " + skills.length + " skills · Pi Code Mode " + piCodeMode, result.alcance,
+    "Pi AGENTS.md · " + piInstrucciones + " (no demuestra carga)",
+    ...(t3 ? ["Skills con respuesta directa en esta ejecución: " + (Array.from(lecturas.keys()).join(", ") || "ninguna observada")] : []),
     ...skills.filter(s => s.alertas.length).map(s => s.name + " · " + s.alertas.join(", ")),
     ...Object.entries(hooks).flatMap(([where, h]) => h.conocidos.map(c => where + " " + c.evento + " · " + c.archivo + (c.legibleEnRaiz ? " legible" : " sin archivo legible"))),
     ...diseno.map(d => "Impeccable " + d.evento + " · " + d.indicacion),
