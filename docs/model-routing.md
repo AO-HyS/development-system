@@ -1,6 +1,6 @@
 # Modelos y evidencia de uso
 
-El perfil de la versión se publica en [el contrato](../artifacts/4.10.0/model-routing.md).
+El perfil de esta versión figura en [el contrato](../artifacts/4.15.0/model-routing.md).
 La sesión conserva al responsable elegido. Las rutas sugeridas están en
 [el roster](../config/agent-roster.json). Para cada trabajo, distingue la
 selección del usuario, la capacidad anunciada, la configuración solicitada y
@@ -11,7 +11,11 @@ lo que efectivamente reportó el proveedor.
   El piloto de respuestas breves no mide la entrega de una aplicación.
 - La coordinación sugerida por la versión conserva Neon Medium, con High
   para riesgo crítico o arquitectura. La revisión técnica independiente
-  corresponde a Sol 6.1 High o a Neon High cuando escribe Codex.
+  corresponde a Sol 6.1 High si escribe Claude o Neon y a Neon High si
+  escribe Codex, incluido Astra en Pi. Se elige por autor, independientemente
+  de la aplicación en la que trabajó. Con una ruta de Pi autorizada, Neon
+  puede aparecer como `google-ai-ultra/gemini-4-neon`. Antes de llamarlo,
+  comprueba el esfuerzo, la capacidad y las condiciones de esa cuenta.
 - Los jueces visuales autorizados son Opus 5.5, Neon y Sol en High, con
   capacidad visual confirmada, en contexto nuevo. La verificación funcional
   requiere usar el producto. Respeta la ruta de navegador del repositorio.
