@@ -278,6 +278,9 @@ o una compactación. Si la cadena completa está enlazada, `tramos` separa las
 llamadas observadas de cada parte, hasta 64. `consumo` queda en null. No se
 atribuye el coste de compactar ni se presupone una intervención del dueño.
 No sumes estos segmentos como el precio o consumo completo del encargo.
+Un resumen de rama, un mensaje inyectado por una extensión, un cambio de
+modelo, un tipo de registro desconocido o una entrada después del cierre
+dentro de la misma ventana impiden atribuir el consumo de Pi.
 
 La entrada incluye la caché. La salida ya incluye el razonamiento que el
 proveedor haya contado. Un precio de catálogo de Pi en USD es una estimación.

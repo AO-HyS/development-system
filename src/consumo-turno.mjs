@@ -68,12 +68,17 @@ function pi(home, t) {
       previous = item.id;
       continue;
     }
-    if (item.parentId !== previous) return null;
+    if (complete || item.parentId !== previous) return null;
     previous = item.id;
+    // Only these v3 metadata entries neither insert messages nor carry usage.
+    // In particular, custom_message, branch_summary, context_edit, usage,
+    // model changes and unknown entry types cannot yield a complete receipt.
+    if (["custom", "label", "session_info", "thinking_level_change"].includes(item.type)) continue;
+    if (item.type !== "compaction" && (!msg || typeof msg !== "object" || Array.isArray(msg))) return null;
     // Pi may inject notifications as user messages during a long T3 run.
     // Keep contiguous observations, never infer a human intervention or a total.
     if (msg?.role === "user" || item.type === "compaction") {
-      if (complete || (calls && !valid(tokens))) return null;
+      if (calls && !valid(tokens)) return null;
       if (calls) tramos.push({ desde, modeloConsumo: t.modelo, llamadas: calls, tokens });
       if (tramos.length >= 64) return null;
       split = true;
@@ -83,8 +88,8 @@ function pi(home, t) {
       estimate = declared = null;
       continue;
     }
-    if (!msg || msg.role === "toolResult" || msg.role === "system") continue;
-    if (complete || msg.role !== "assistant" || t.modelo !== msg.provider + "/" + msg.model
+    if (msg.role === "toolResult" || msg.role === "system") continue;
+    if (msg.role !== "assistant" || t.modelo !== msg.provider + "/" + msg.model
       || !["toolUse", "stop"].includes(msg.stopReason)) return null;
     const u = msg.usage;
     if (!u || ![u.input, u.cacheRead, u.cacheWrite, u.output, u.totalTokens].every(count)
