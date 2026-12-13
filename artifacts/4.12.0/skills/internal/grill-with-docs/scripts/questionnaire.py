@@ -236,6 +236,10 @@ def prepare(raw, home, source_directory=None):
             raise ValueError('This questionnaire ID already has different questions. Use a new id for a new round.')
     else:
         config = normalize_questions(raw, source_directory, embed_media=True)
+    # Stable across restarts, unlike the access URL. Two directories with the same
+    # questions must not restore each other's browser state when a port is reused.
+    if 'draftNamespace' not in config:
+        config['draftNamespace'] = secrets.token_hex(16)
         write_json(canonical, config)
     regular(directory / 'index.html').write_text(render(config))
     return directory, config

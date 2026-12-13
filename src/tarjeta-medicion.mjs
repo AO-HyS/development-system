@@ -95,6 +95,7 @@ export function measurement(card, targets = [], start) {
     revisiones: [],
     incompleto:
       card.terminado.cambiosTrasElSi > 0 ||
+      (card.anteriores ?? []).some(a => a.cambiosTrasElSi > 0) ||
       Object.keys(card.resultados).some((n) => !card.terminado.renglones.some((l) => l.n === n)),
   });
 }

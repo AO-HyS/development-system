@@ -306,6 +306,8 @@ export function runTarjetaCommand(argv) {
     const words = one(values, "palabras"), noWait = one(values, "sin-espera");
     if (Boolean(words) === Boolean(noWait)) throw new Error("si necesita --palabras \"<lo que dijo el dueño>\" o --sin-espera \"<por qué>\", uno de los dos");
     if (card.terminado.renglones.length === 0) throw new Error("no hay renglones: el «sí» responde a un «Terminado» escrito");
+    // Snapshot legacy gaps before resetting the counter for this consent.
+    measurement(card);
     const { si, sinEspera, cambiosTrasElSi } = card.terminado;
     if (si || sinEspera) (card.anteriores ??= []).push({ si, sinEspera, cambiosTrasElSi });
     card.terminado.si = words ? { en: now, palabras: words } : null;

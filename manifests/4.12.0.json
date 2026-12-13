@@ -57,7 +57,7 @@
       "sourcePath": "artifacts/4.12.0/agent-roster.json",
       "destination": ".codex/development-system/agent-roster.json",
       "harness": "codex",
-      "sha256": "7b0a69a3bc4ddcc204c6b96523071e19194b834e54f4399d938ece2c851c737e",
+      "sha256": "58e49f47706491ea62a1ab4c5398398f733c5c77ba1b9a5039e5b99c69c5996b",
       "expectedMirrorOf": null
     },
     {
@@ -75,7 +75,7 @@
       "sourcePath": "catalog/0.99.0.json",
       "destination": ".codex/development-system/skills.json",
       "harness": "codex",
-      "sha256": "269bfbaf2e1298e01e207e514dff564f9c29fe1fce9f29897bd6b56f38a69b20",
+      "sha256": "288f18536afb8652af840bf7ac6f109b8c7efa7d00f12dff30bb90483f669871",
       "expectedMirrorOf": null
     },
     {
@@ -630,10 +630,10 @@
     {
       "id": "claude-orchestration-policy-json.claude",
       "logicalName": "claude-orchestration-policy-json",
-      "sourcePath": "artifacts/4.5.0/runtime/claude-orchestration/policy.json",
+      "sourcePath": "artifacts/4.12.0/runtime/claude-orchestration/policy.json",
       "destination": ".codex/development-system/runtime/claude-orchestration/policy.json",
       "harness": "claude",
-      "sha256": "fa605da280c4fc3ccf30f1de30a10d1fc0bf869b2f391f66fde0942aa56d08e9",
+      "sha256": "fa597c30a29b209d97d85ddebed259641d7004279faa3104a5403688b16675df",
       "expectedMirrorOf": null
     },
     {

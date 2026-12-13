@@ -78,6 +78,10 @@ wording; do not turn an example or tentative comment into a settled decision.
 
 Drafts have three separate states: draft, submission and approval.
 
+- Before upgrading an open interview export the existing browser draft.
+  New sessions isolate storage by directory-specific random namespace as well
+  as questionnaire ID and hash. A restart keeps the namespace. No automatic
+  restore from an earlier unscoped browser store; use explicit import.
 - Browser draft: editing only saves to `localStorage`, which only works for the
   same origin (reloading the same URL). If storage is blocked, the page says so.
 - Origin change (new tunnel, server on another host, fresh render): `localStorage`

@@ -10,4 +10,4 @@
 .questionnaire-page :is(.question,.opt,.q-title,.footer,.reference-gallery){min-inline-size:0;overflow-wrap:anywhere}
 .questionnaire-page button:disabled{opacity:.6;cursor:default}
 .questionnaire-page .q:focus{outline:2px solid var(--focus);outline-offset:8px}
-@media(max-width:600px){.questionnaire-page .meta-text span:nth-of-type(2){padding-left:0}.questionnaire-page .meta-text span{white-space:normal;overflow-wrap:anywhere}.questionnaire-page button:not(.send):not(.icon-btn):not(.btn-sm):not(.section-ask){min-height:44px}.questionnaire-page .buttons{flex-direction:column}}
+@media(max-width:600px){.questionnaire-page .q-title .section-ask{min-inline-size:44px;min-block-size:44px}.questionnaire-page .meta-text span:nth-of-type(2){padding-left:0}.questionnaire-page .meta-text span{white-space:normal;overflow-wrap:anywhere}.questionnaire-page button:not(.send):not(.icon-btn):not(.btn-sm):not(.section-ask){min-height:44px}.questionnaire-page .buttons{flex-direction:column}}

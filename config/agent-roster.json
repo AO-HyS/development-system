@@ -109,10 +109,10 @@
           "reasoning": "max",
           "evidenceStatus": "provisional",
           "mappingStatus": "runtime-required",
-          "independenceBoundary": "cheap Codex fallback only when primary logic routes are unavailable (max, priority)",
+          "independenceBoundary": "explicit Codex option for bounded logic (max, normal); no automatic fallback",
           "serviceTier": {
-            "tier": "priority",
-            "label": "priority",
+            "tier": "default",
+            "label": "normal",
             "status": "runtime-required"
           },
           "fallbackOnly": true
@@ -688,12 +688,12 @@
         "browser-qa": {
           "model": "gpt-6.1-terra",
           "reasoningEffort": "high",
-          "serviceTier": "priority"
+          "serviceTier": "default"
         },
         "computer-use-runner": {
           "model": "gpt-6.1-terra",
           "reasoningEffort": "low",
-          "serviceTier": "priority"
+          "serviceTier": "default"
         },
         "performance-auditor": {
           "model": "gpt-6.1-sol",
@@ -733,12 +733,12 @@
         "fast-implementer": {
           "model": "gpt-6.1-terra",
           "reasoningEffort": "max",
-          "serviceTier": "priority"
+          "serviceTier": "default"
         },
         "mechanical-worker": {
           "model": "gpt-6.1-terra",
           "reasoningEffort": "max",
-          "serviceTier": "priority"
+          "serviceTier": "default"
         },
         "code-mapper": {
           "model": "gpt-6.1-sol",
@@ -989,7 +989,7 @@
           "computerUse": {
             "model": "gpt-6.1-terra",
             "effort": "low",
-            "serviceTier": "priority",
+            "serviceTier": "default",
             "flows": {
               "browser-testing": {
                 "effort": "high"

@@ -2,7 +2,7 @@
 const config=JSON.parse(document.querySelector('#question-data').textContent);
 const questions=config.questions;
 const form=document.querySelector('#questionnaire');
-const storageKey='grill:'+config.sessionId+':'+config.questionnaireHash;
+const storageKey='grill:'+config.sessionId+':'+config.questionnaireHash+':'+config.draftNamespace;
 const answersEndpoint=new URL('answers',location.href).href;
 const draftEndpoint=new URL('draft',location.href).href;
 const mobile=matchMedia('(max-width:600px)');
@@ -49,13 +49,13 @@ function sync(state,text){syncEl.textContent=text;syncEl.className='status '+(st
 let storageBlocked=false;
 function storeDraft(){try{localStorage.setItem(draftKey,JSON.stringify({...collect(),draftDirty:dirty,baseRevision:serverRevision,draftRevision,pendingId}));localStorage.setItem(storageKey+':latest',draftKey);draftStatus.textContent='Borrador guardado en este navegador. Pulsa «Enviar» para compartirlo aquí.';if(storageBlocked){storageBlocked=false;notice('');}}catch{storageBlocked=true;notice('Este navegador bloquea el almacenamiento local: recargar esta página no conservará el borrador. Usa «Exportar borrador» para no perder lo escrito.');draftStatus.textContent='Este navegador no permite guardar el borrador. Guarda en la sesión o descarga una copia.';}}
 function scheduleDraft(){sync('local',storageBlocked?'Exporta para conservar los cambios.':'Solo en este navegador hasta que pulses Enviar.');}
-function exportDraft(){const payload={kind:'grill-draft',sessionId:config.sessionId,questionnaireHash:config.questionnaireHash,baseRevision:draftRevision,baseSubmission:serverRevision,exportedAt:new Date().toISOString(),data:collect()};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=config.sessionId+'-borrador.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Borrador exportado. Impórtalo en la página nueva con «Importar borrador».','success');}
+function exportDraft(){const payload={kind:'grill-draft',draftNamespace:config.draftNamespace,sessionId:config.sessionId,questionnaireHash:config.questionnaireHash,baseRevision:draftRevision,baseSubmission:serverRevision,exportedAt:new Date().toISOString(),data:collect()};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=config.sessionId+'-borrador.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Borrador exportado. Impórtalo en la página nueva con «Importar borrador».','success');}
 document.querySelector('#export-draft').addEventListener('click',()=>{window.reportQuestions.flush();exportDraft();});
 document.querySelector('#import-draft').addEventListener('click',()=>document.querySelector('#import-draft-file').click());
 document.querySelector('#import-draft-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;try{
   if(file.size>2000000)throw new Error('El archivo es demasiado grande.');
   const payload=JSON.parse(await file.text());
-  if(!payload||payload.kind!=='grill-draft'||payload.sessionId!==config.sessionId||payload.questionnaireHash!==config.questionnaireHash||!Number.isInteger(payload.baseSubmission))throw new Error('El archivo no es un borrador de este cuestionario.');
+  if(!payload||payload.kind!=='grill-draft'||(payload.draftNamespace&&payload.draftNamespace!==config.draftNamespace)||payload.sessionId!==config.sessionId||payload.questionnaireHash!==config.questionnaireHash||!Number.isInteger(payload.baseSubmission))throw new Error('El archivo no es un borrador de este cuestionario.');
   if(payload.baseSubmission<serverRevision)throw new Error('Importación rechazada: ya existe un envío (revisión '+serverRevision+') posterior a este borrador. Los envíos no se sobrescriben.');
   const data=normalize(payload.data);
   if(meaningful(collect())&&!confirm('Importar reemplazará el borrador visible. Exporta antes una copia si quieres conservarlo. ¿Continuar?'))return;
@@ -157,7 +157,8 @@ document.querySelector('#use-saved').addEventListener('click',()=>{if(!recovery)
 document.querySelector('#download-recovery').addEventListener('click',()=>{try{const raw=localStorage.getItem(draftKey+':recovery');if(!raw)return;const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=config.sessionId+'-borrador-anterior.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{message('No se pudo recuperar la copia anterior.','error');}});
 function signature(d){return JSON.stringify([d.answers.map(a=>[a.id,a.choice,a.note,a.deferred]),d.generalNotes,d.questions||[]]);}
 try{
-  const raw=localStorage.getItem(draftKey)||localStorage.getItem(localStorage.getItem(storageKey+':latest')||storageKey);
+  const latest=localStorage.getItem(storageKey+':latest');
+  const raw=localStorage.getItem(draftKey)||(latest?.startsWith(storageKey+':draft:')&&localStorage.getItem(latest));
   if(raw){
     const data=JSON.parse(raw);hydrate(data);dirty=data.draftDirty!==false;
     serverRevision=Number.isSafeInteger(data.baseRevision)?data.baseRevision:0;

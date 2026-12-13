@@ -80,6 +80,9 @@ See docs/entrega.md. Roll back with the retained 4.9.0 package; keep newer
 cards and questionnaire submissions private and read-only on older versions.
 `;
 
+// A fast model name does not authorize priority billing on another host.
+const roster = (await bytes('config/agent-roster.json')).toString();
+if (/"(?:tier|serviceTier)"\s*:\s*"priority"/.test(roster)) throw new Error('4.12 has no implicit priority routes');
 const roleCheck = checkRolePolicyOutputs(root);
 if (!roleCheck.valid) throw new Error(roleCheck.errors.join('; '));
 const manifest = JSON.parse((await bytes(`manifests/${previous}.json`)).toString());

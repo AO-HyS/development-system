@@ -1580,7 +1580,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.12.0/skills/internal/grill-with-docs",
           "destination": ".agents/skills/grill-with-docs",
-          "folderSha256": "db14d4fec13130a317bf89d11970663eceaba953830d6aeb6cca6577e41f80bf",
+          "folderSha256": "46821922bd5413d05d5aa797acb7f25ab7f2ce4aa4a7938cd1445d5bbc689887",
           "expectedMirrorOf": null
         },
         {
@@ -1588,7 +1588,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.12.0/skills/internal/grill-with-docs",
           "destination": ".claude/skills/grill-with-docs",
-          "folderSha256": "db14d4fec13130a317bf89d11970663eceaba953830d6aeb6cca6577e41f80bf",
+          "folderSha256": "46821922bd5413d05d5aa797acb7f25ab7f2ce4aa4a7938cd1445d5bbc689887",
           "expectedMirrorOf": "grill-with-docs.codex",
           "install": "symlink"
         },
@@ -1597,7 +1597,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.12.0/skills/internal/grill-with-docs",
           "destination": ".gemini/config/skills/grill-with-docs",
-          "folderSha256": "db14d4fec13130a317bf89d11970663eceaba953830d6aeb6cca6577e41f80bf",
+          "folderSha256": "46821922bd5413d05d5aa797acb7f25ab7f2ce4aa4a7938cd1445d5bbc689887",
           "expectedMirrorOf": "grill-with-docs.codex",
           "install": "symlink"
         }
