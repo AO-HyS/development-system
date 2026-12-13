@@ -1,5 +1,11 @@
 # Current work
 
+## From dictation to observed delivery · 13 Dec 2026 UTC
+- 06:55 UTC. PR 266 merged into develop at 94bf260e, reviewed head 2da2a19f, identical tree 4d9d51f4. Fresh listo in a clean detached checkout passed 4/4 and the six risk cases. No main, shared install, or product release. The read-only 4.9 and 4.12 comparison uses two private homes.
+- Continue the existing 15-line card ds-flujo-20261212. Owner wants a single GO, a short explanation and a comprehensive Gemini-narrated walkthrough. Never replay the synthetic booking or plan generation. Evidence: private ds-noche-20261213/meta.md. The verified booking and document receipts are in private ds-pi-20261212.
+- Branch feat/ds-pi-receipts-20261213. Use the matching T3 run for timing and observed usage. Separate Pi context changes, included usage, estimates and actual billing. Nine short editorial deliveries compared with explicit skill reads in fresh sessions. See the private measurements in ds-noche-20261213/mediciones.
+- Planeta Aula #205 merged in develop at b78cfb98 (web failure propagation checked locally and on the locked CI job). The Barber hook cleanup is isolated at 2fed00b6. Preserve pending notes and other people's work. The candidate is for isolated installation until a specific production decision.
+
 ## 4.12.0 · After GO (2026-12-12)
 - Same PR 266 and card ds-flujo-20261212. Owner confirmed the revised 13 outcomes at 01:02:37 UTC on Dec 13. No extra plan gate. Preserve the earlier delivery and its failures. No global setup or production authorization.
 - Candidate 4.12.0 / 0.99.0: proportional intake, private mobile draft and receipt recovery, direct vs independent work, temporary Devin, Pi source, per-line evidence. Private receipts under ~/.development-system/private/ds-pi-20261212. Keep 4.9 as rollback.

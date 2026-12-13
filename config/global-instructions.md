@@ -34,12 +34,12 @@ Owner's standing decisions:
 
 ## How an ask runs
 
-1. **Start.** Simple edits: act. Product dictation: `in-your-own-words` and
-   its wait rule. Grill Me: `grill-with-docs` on request. Log criteria and
-   original time if known in `development-system tarjeta`.
-2. **GO.** Execute. Resume via `retomar`. For nontrivial work read
-   `coding-orchestration`; use `ruta` for tradeoffs. Edit-time lint,
-   types, one P0/P1 read, verification. Use `correct` for repeat defects,
+1. **Start.** Answer questions. Act on settled edits. For a product decision
+   use `in-your-own-words` and its wait rule. Grill Me: `grill-with-docs` on
+   request. Log criteria and original time if known in `development-system tarjeta`.
+2. **GO.** Resume with `retomar`. Reconcile uncertain writes before retrying.
+   For nontrivial work read `coding-orchestration`; use `ruta` for tradeoffs.
+   Edit-time lint, types, one P0/P1 read, verification. Use `correct` for repeat defects,
    prune enforced prose. Never block net file-size debt reductions. TLC only
    on .tla/.cfg or critical state/concurrency changes.
 3. **Verify.** `verificar` records PASA, NO PASA or NO ALCANZADO per line

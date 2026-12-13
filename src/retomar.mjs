@@ -59,7 +59,7 @@ function work(card, revision = '', entorno = '') {
 /** @param {string[]} args */
 export function resumeData(args) {
   const str = /** @type {const} */ ({ type: 'string' });
-  const { values: v } = parseArgs({ args, options: { id: str, home: str, repo: str, hilo: str, executor: str,
+  const { values: v } = parseArgs({ args, options: { id: str, home: str, repo: str, hilo: str, ejecucion: str, executor: str,
     revision: str, entorno: str, base: str, actual: str, archivo: { ...str, multiple: true }, html: { type: 'boolean' }, json: { type: 'boolean' } } });
   if (!v.id || (v.html && v.json)) throw new Error('usa retomar --id <tarjeta> [--html | --json]');
   if ((v.base !== undefined || v.actual !== undefined || v.archivo) && (!v.base || !v.actual))
@@ -73,7 +73,8 @@ export function resumeData(args) {
     throw new Error('indica --revision con el SHA completo y --entorno con un nombre corto');
   const entrega = work(card, v.revision, v.entorno);
   const c = runContextoCommand(['--home', home, '--repo', dir,
-    ...(v.hilo !== undefined ? ['--hilo', v.hilo] : []), ...(v.executor !== undefined ? ['--executor', v.executor] : [])]).result;
+    ...(v.hilo !== undefined ? ['--hilo', v.hilo] : []), ...(v.ejecucion !== undefined ? ['--ejecucion', v.ejecucion] : []),
+    ...(v.executor !== undefined ? ['--executor', v.executor] : [])]).result;
   const contexto = {
     carpeta: basename(dir), coincideNombre: basename(dir).toLowerCase() === card.repo.split('/')[1]?.toLowerCase(),
     version: c.version, instalada: c.instalada, catalogo: c.catalogo, pi: c.piCodeMode, piInstrucciones: c.piInstrucciones,
@@ -82,8 +83,9 @@ export function resumeData(args) {
     hooks: [...c.hooks.global.conocidos, ...c.hooks.proyecto.conocidos].map(h => ({
       evento: h.evento, archivo: h.archivo, legible: h.legibleEnRaiz })),
     controles: c.controles, diseno: c.diseno,
-    sesion: c.t3 && { host: c.t3.host, inicio: c.t3.inicio, pedido: c.t3.pedido, reportado: c.t3.reportado,
-      turnos: c.t3.modelosDeTurno, registro: c.t3.registro, truncado: c.t3.truncado, alcance: c.t3.alcance },
+    sesion: c.t3 && { host: c.t3.host, ejecucion: c.t3.ejecucion, inicio: c.t3.inicio, estado: c.t3.estado,
+      pedido: c.t3.pedido, reportado: c.t3.reportado,
+      turnos: c.t3.modelosDeTurno, uso: c.t3.uso, fuentes: c.t3.fuentes, registro: c.t3.registro, truncado: c.t3.truncado, alcance: c.t3.alcance },
   };
   const mapa = v.base && v.actual ? runCoberturaCommand(['--base', v.base, '--actual', v.actual,
     ...(v.archivo ?? []).flatMap(a => ['--archivo', a])]).result : null;

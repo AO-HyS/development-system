@@ -1,4 +1,5 @@
 // @ts-check
+import { detalleTramos, resumenUso } from './consumo-turno.mjs';
 /** @typedef {ReturnType<typeof import('./retomar.mjs').resumeData>['result']} Resume */
 
 /** @param {Resume} view @returns {{title:string, rows:string[]}[]} */
@@ -30,8 +31,11 @@ function sections({ entrega: e, contexto: c, cobertura: m }) {
       ...m.capitulos.map(k => `${k.flujo}${k.presente ? '' : ' (ausente)'} · ${k.capturasBase}/${k.base} originales · ${k.nuevos} nuevos · ${k.porRecorrer}/${k.transiciones} transiciones por recorrer${k.pendientes.length ? '\nFaltan: ' + k.pendientes.join(', ') : ''}`)] },
     { title: 'Sesión y herramientas', rows: [
       `Carpeta: ${c.carpeta}. ${scope}`, `DS ${c.version} · instalada ${c.instalada ?? 'sin confirmar'} · catálogo ${c.catalogo} · Pi Code Mode ${c.pi} · AGENTS.md: ${c.piInstrucciones}`,
-      ...(t ? [`${t.host} · pedido ${t.pedido} · reportado ${t.reportado ?? 'desconocido'} · turnos ${t.turnos.join(', ') || 'sin identificar'}`,
-        ...t.registro.map(r => `${r.tipo} · ${r.nivel}`), t.alcance, ...(t.truncado ? ['Registro truncado.'] : [])] : ['Sin observación de T3.']),
+      ...(t ? [`${t.host} #${t.ejecucion} · ${t.estado} · pedido ${t.pedido} · reportado ${t.reportado ?? 'desconocido'} · turnos ${t.turnos.join(', ') || 'sin identificar'}`,
+        resumenUso(t.uso), t.uso.alcance,
+        'Skills con respuesta directa y origen solicitado · ' + (t.fuentes.join(', ') || 'ninguna observada'),
+        ...t.registro.map(r => `${r.tipo} · ${r.nivel}`), t.alcance, ...(t.truncado ? ['Registro truncado.'] : []),
+        ...detalleTramos(t.uso)] : ['Sin observación de T3.']),
       `${c.total} skills en catálogo · ${c.comparadas} comparadas con Executor${c.consulta ? ' · ' + c.consulta : ''}`,
       ...c.diferencias.map(s => `${s.nombre} · ${s.alertas.join(', ')}`)] },
     { title: 'Defensas del repositorio', rows: [
