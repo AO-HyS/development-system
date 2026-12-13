@@ -123,6 +123,23 @@ salida en un archivo nuevo, dentro de una carpeta privada fuera del repo:
 (umask 077; set -C; development-system retomar --id turno-libre --html > "$DIRECTORIO_PRIVADO/turno-libre.html")
 ```
 
+### Consulta rápida en T3 para Mac
+
+Con la instalación compartida 4.15.0, ejecuta
+`node scripts/estado-t3.mjs --id turno-libre --hilo <id>`.
+Usa `--ejecucion 3` para elegir otro turno. Por defecto lee el último.
+La tarjeta y el hilo se eligen por separado. Los pendientes son de la tarjeta
+actual. La lista de agentes solo cubre las delegaciones directas de ese turno.
+Cada modelo indica si consta en el turno, el consumo, la ficha nativa o solo
+la solicitud. Un encargo terminado no acredita calidad ni costo.
+
+En NutriPlan, Barber y Planeta Aula distingue si Codex y Claude mencionan
+el control de edición y si el archivo local coincide con `origin/develop`.
+Usa `--productos <carpeta>` si están fuera de `~/Documents/AO`.
+No actualiza referencias ni ejecuta los controles. `--home <carpeta>`
+cambia el origen de los datos, nunca el ejecutable. Si falta la instalación
+prevista o no hay datos del turno, muestra lo disponible y sale con código 2.
+
 ## Qué hay que guardar
 
 Abre una sola tarjeta por pedido, incluso si termina mal o requiere varios PR.
