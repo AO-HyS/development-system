@@ -1,5 +1,11 @@
 # Current work
 
+## 4.15.0 · Una sola decisión de entrada para T3 y Pi
+- 13 dic 2026. Mismo GO de ds-flujo-20261212. PR 268 integrada en develop como 8602fb02, mismo árbol que 5004e4c3. La instalación compartida sigue en 4.9.0.
+- En el relevo de Pi, leer una copia elegida explícitamente funcionó. Faltaba la instrucción al arrancar. En feat/ds-entrada-20261213 el proyecto identifica su guía por nombre y huella y resuelve la revisión por la familia del autor. El agente designado conserva el plan y la implementación. El contraste se hace aparte.
+- El trabajo observado de NutriPlan y Barber está en ramas locales ab073a97d y af2ad3179. Planeta Aula continúa en su entorno de muestra. Diferenciar cierre técnico, desarrollo y publicación antes de informar un resultado.
+- Siguiente paso al retomar esta entrega. Consultar el acuerdo y el último efecto confirmado con la CLI del checkout. Contrastar los recibos de entrada, alcance de las guías y revisión contra la versión integrada. Conservar las autorizaciones pendientes de producción e instalación global.
+
 ## 4.14.0 · Retomar sin dar una pantalla por comprobada dos veces
 - 13 dic 2026, 08:12 UTC. Continúa el GO de ds-flujo-20261212. PR 267 integrada en develop como 328cc1e1, mismo árbol que 17786c3f. La versión compartida sigue en 4.9.0. Conservar las notas locales ajenas y los intentos fallidos.
 - La rama feat/ds-map-evidence-20261213 contrasta la revisión y el entorno de cada acción y pantalla con su evidencia. El visor privado separa recorridos del producto de rutas inventariadas. No renovar fechas ni repetir una reserva, un envío o un consumo para mejorar el video.

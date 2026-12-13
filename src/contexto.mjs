@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { local, optionalText, packet } from "./lectura-local.mjs";
+import { catalogoLocal, verificarGuia } from "./guia-paquete.mjs";
 import { instant } from "./tarjeta-medicion.mjs";
 import { observeT3 } from "./contexto-t3.mjs";
 import { detalleTramos, resumenUso } from "./consumo-turno.mjs";
@@ -89,15 +90,55 @@ function piGuard(home) {
 }
 
 /** @param {string[]} args */
+function options(args) {
+  return parseArgs({ args, options: { repo: { type: "string" }, home: { type: "string" },
+    guia: { type: "string", multiple: true }, executor: { type: "string" }, hilo: { type: "string" },
+    ejecucion: { type: "string" }, json: { type: "boolean" } } }).values;
+}
+
+/** @param {string[]} args */
 export function runContextoCommand(args) {
-  const { values } = parseArgs({ args, options: { repo: { type: "string" }, home: { type: "string" },
-    executor: { type: "string" }, hilo: { type: "string" }, ejecucion: { type: "string" }, json: { type: "boolean" } } });
+  const values = options(args);
+  if (!values.guia) return inventory(values);
+  if (values.guia.length !== 1 || values.executor !== undefined || values.hilo !== undefined || values.ejecucion !== undefined)
+    throw new Error("usa una sola --guia, por separado de los recibos");
+  const name = values.guia[0];
+  const { version, catalog, sources } = catalogoLocal(root);
+  const archivo = sources.get(name);
+  if (!archivo) throw new Error("la guía no está en el catálogo de este paquete");
+  const skill = catalog.skills.find((/** @type {{logicalName:string}} */ s) => s.logicalName === name);
+  const sha256 = verificarGuia(dirname(resolve(root, archivo)), skill.variants[0].folderSha256);
+  const home = resolve(values.home ?? homedir()), repo = resolve(values.repo ?? process.cwd());
+  const raw = config(resolve(home, ".development-system/installed-manifest.json"))?.contractVersion;
+  const instalada = typeof raw === "string" && /^\d+\.\d+\.\d+$/.test(raw) ? raw : null;
+  /** @param {string} base @param {string} area */
+  function copy(base, area) {
+    try {
+      const data = local(resolve(base, area, "skills", name, "SKILL.md"));
+      return createHash("sha256").update(data).digest("hex") === sha256 ? "igual" : "distinta";
+    } catch { return "sin confirmar"; }
+  }
+  const copias = { global: copy(home, ".agents"), codex: copy(home, ".codex"), proyecto: copy(repo, ".agents") };
+  const alcance = "Ruta desde la raíz del paquete. Carpeta contrastada con el catálogo. Copias solo por SKILL.md. Carga y ejecución sin acreditar.";
+  const result = { operation: "contexto", ok: true, version, instalada, catalogo: catalog.catalogVersion,
+    guia: name, archivo, sha256, copias, alcance };
+  const lines = [archivo, "DS " + version + " · instalada " + (instalada ?? "sin confirmar") + " · SHA-256 " + sha256,
+    Object.entries(copias).map(([key, value]) => key + " " + value).join(" · "), alcance];
+  return { result, output: values.json ? JSON.stringify(result) : lines.join("\n"), json: !!values.json };
+}
+
+/** @param {string[]} args */
+export function contextoCompleto(args) {
+  const v = options(args);
+  if (v.guia) throw new Error("el inventario completo no selecciona una guía");
+  return inventory(v);
+}
+
+/** @param {ReturnType<typeof options>} values */
+function inventory(values) {
   if (values.ejecucion !== undefined && !values.hilo) throw new Error("--ejecucion requiere --hilo");
   const home = resolve(values.home ?? homedir()), repo = resolve(values.repo ?? process.cwd());
-  const version = packet(resolve(root, "package.json")).contractVersion;
-  const manifest = packet(resolve(root, "manifests", version + ".json"));
-  const source = manifest.artifacts.find((/** @type {{logicalName:string}} */ item) => item.logicalName === "skill-catalog");
-  const catalog = packet(resolve(root, source.sourcePath));
+  const { version, catalog, sources } = catalogoLocal(root);
   const remote = new Map();
   let consultadoEn = null;
   if (values.executor !== undefined) {
@@ -140,7 +181,7 @@ export function runContextoCommand(args) {
   });
   const pi = config(resolve(home, ".pi/agent/settings.json"))?.defaultTools;
   const piCodeMode = Array.isArray(pi) && pi.includes("+codemode") ? "anunciado" : "sin declaración legible";
-  const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, skills.map(s => s.name), values.ejecucion, repo);
+  const t3 = values.hilo === undefined ? null : observeT3(home, values.hilo, root, sources, values.ejecucion, repo);
   const piInstrucciones = piSource(home);
   const piGuarda = piGuard(home);
   const lecturas = new Map();

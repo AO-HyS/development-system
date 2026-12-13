@@ -6,11 +6,16 @@ import { usoDelTurno } from "./consumo-turno.mjs";
 
 // Only explicit capabilities and usage metadata. Native references stay internal,
 // never query T3 messages or forward tool input/output to the report.
-/** @param {string} home @param {string} thread @param {string[]} names @param {string} [ordinal] @param {string} [repo] */
-export function observeT3(home, thread, names, ordinal, repo = process.cwd()) {
+/** @param {string} s */
+const literal = s => "CAST(X'" + Buffer.from(s).toString("hex") + "' AS TEXT)";
+
+/** @param {string} home @param {string} thread @param {string} root @param {Map<string,string>} sources
+ * @param {string} [ordinal] @param {string} [repo] */
+export function observeT3(home, thread, root, sources, ordinal, repo = process.cwd()) {
   if (!/^[a-zA-Z0-9_.:%-]{1,512}$/.test(thread)) throw new Error("identificador T3 inválido");
   if (ordinal !== undefined && !/^[1-9]\d{0,8}$/.test(ordinal)) throw new Error("usa --ejecucion con un entero positivo de hasta 9 cifras");
-  if (!names.every(n => /^[\w-]+$/.test(n))) throw new Error("catálogo inválido");
+  const names = [...sources].map(([name, path]) =>
+    "(" + [name, path, resolve(root, path)].map(literal).join(",") + ")");
   const db = receipt(resolve(home, ".t3/userdata/statev2.sqlite"));
   // Compare exact requested paths inside SQLite. Roots may include quotes or glob characters.
   const roots = [[home, ".agents", "global"], [home, ".codex", "Codex"],
@@ -51,13 +56,14 @@ export function observeT3(home, thread, names, ordinal, repo = process.cwd()) {
     " json_extract(t.payload_json,'$.input.app') app, length(json_extract(t.payload_json,'$.output')) bytes",
     " FROM orchestration_v2_projection_turn_items t JOIN last r USING (thread_id,run_id)",
     " WHERE t.thread_id = '" + thread + "' AND t.type='dynamic_tool'),",
-    "names(name) AS (VALUES " + names.map(n => "('" + n + "')").join(",") + "),",
+    "names(name,rel,abs) AS (VALUES " + names.join(",") + "),",
     "known AS (SELECT c.ordinal, c.status, c.bytes, c.path,",
     " CASE WHEN c.tool IN ('Read','read','read_file') THEN 'read'",
     " WHEN c.tool IN ('executor.skills','mcp__executor__skills') THEN 'executor.skills'",
     " WHEN c.tool IN ('codemode','execute','tool_search','t3-code.tool_search','hooks') THEN c.tool END tool,",
     " CASE WHEN c.tool IN ('Read','read','read_file') AND (c.path='AGENTS.md' OR c.path GLOB '*/AGENTS.md') THEN 'AGENTS.md'",
-    " WHEN c.tool IN ('Read','read','read_file') THEN (SELECT name FROM names WHERE c.path GLOB '*/skills/'||name||'/SKILL.md')",
+    " WHEN c.tool IN ('Read','read','read_file') THEN (SELECT name FROM names WHERE",
+    " c.path IN (abs,rel,'./'||rel) OR c.path GLOB '*/skills/'||name||'/SKILL.md')",
     " WHEN c.tool IN ('executor.skills','mcp__executor__skills') AND c.app='ao-skills' THEN (SELECT name FROM names WHERE name=c.skill) END resource",
     " FROM calls c)",
     "SELECT r.provider_instance_id host, r.ordinal ejecucion, r.requested_at inicio, r.completed_at fin, r.status estado,",
@@ -65,6 +71,8 @@ export function observeT3(home, thread, names, ordinal, repo = process.cwd()) {
     " json_extract(r.payload_json,'$.modelSelection.model') pedido, json_extract(r.payload_json,'$.executedModel') reportado,",
     " (SELECT json_group_array(DISTINCT model) FROM turns WHERE model IS NOT NULL) turnos,",
     " CASE WHEN k.resource IS NULL OR k.resource='AGENTS.md' THEN NULL WHEN k.tool='executor.skills' THEN 'Executor'",
+    " WHEN k.path=(SELECT abs FROM names WHERE name=k.resource) THEN 'paquete'",
+    " WHEN EXISTS(SELECT 1 FROM names WHERE name=k.resource AND k.path IN (rel,'./'||rel)) THEN 'relativa sin raíz confirmada'",
     ...origins,
     " ELSE 'otra ruta' END origen,",
     " k.ordinal,k.tool,k.resource,k.status,k.bytes>0 AS returned FROM last r LEFT JOIN known k ON k.tool IS NOT NULL ORDER BY k.ordinal LIMIT 2001"

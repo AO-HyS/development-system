@@ -6,6 +6,33 @@ qué comportamiento sería suficiente para decidir si vale la pena continuar.
 Escribe los casos antes de tocar el código. Si el dueño ya los definió,
 consérvalos. La skill `in-your-own-words` determina cuándo esperar.
 
+## Qué guía se está usando
+
+En el repositorio de Development System, el agente usa la versión de ese
+checkout para las guías del proyecto y los diagnósticos de lectura. Desde
+la raíz de confianza, `./bin/development-system contexto --guia coding-orchestration`
+localiza una sola guía por nombre de catálogo. Comprueba la huella del
+catálogo y la de toda la carpeta antes de dar la referencia relativa al
+paquete. Compara por separado el archivo SKILL.md de cada copia legible.
+Un enlace no leído sigue sin confirmar. Si hay dudas sobre la procedencia
+del checkout, no ejecutes su código. Usa la instalación de confianza.
+
+En Pi con T3 usa la herramienta de lectura con la ruta absoluta de la guía.
+Un `contexto --hilo` posterior distingue la petición al archivo del paquete
+que ejecuta el diagnóstico de una ruta relativa de raíz incierta. Un cambio
+de paquete o checkout puede impedir la atribución retrospectiva. El recibo
+no identifica el contenido devuelto, ni prueba que se aplicara. No se
+interpretan comandos de shell o llamadas internas de Code Mode. No se
+recogen conversaciones. En los demás proyectos rigen sus propias reglas
+y la instalación activa. Los permisos y las protecciones siguen intactos.
+
+Una lectura P0/P1 contrasta una versión fija con un lector independiente.
+`./bin/development-system ruta --tarea revision --autor astra` filtra el
+catálogo por familia y esfuerzo. Admite `codex`, `astra`, `neon` o `claude`.
+Sin autor muestra el inventario. Con `--interrumpido` primero se concilia el
+último efecto, sin elegir lector. El comando nunca inicia una sesión ni
+concede permiso para usar otro proveedor.
+
 ## Después del GO
 
 Una petición inequívoca y pequeña se ejecuta directamente. Para una decisión

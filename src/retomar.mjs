@@ -4,7 +4,7 @@ import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { cardPath } from './tarjeta.mjs';
 import { marks, summarize } from './tarjeta-medicion.mjs';
-import { runContextoCommand } from './contexto.mjs';
+import { contextoCompleto } from './contexto.mjs';
 import { mapContext, runCoberturaCommand } from './cobertura.mjs';
 import { packet } from './lectura-local.mjs';
 import { renderResume } from './retomar-vista.mjs';
@@ -70,7 +70,7 @@ export function resumeData(args) {
   if (card?.id !== v.id || card.schema !== 1) throw new Error('identidad o versión de tarjeta distinta');
   const scope = mapContext(v.revision, v.entorno);
   const entrega = work(card, v.revision, v.entorno);
-  const c = runContextoCommand(['--home', home, '--repo', dir,
+  const c = contextoCompleto(['--home', home, '--repo', dir,
     ...(v.hilo !== undefined ? ['--hilo', v.hilo] : []), ...(v.ejecucion !== undefined ? ['--ejecucion', v.ejecucion] : []),
     ...(v.executor !== undefined ? ['--executor', v.executor] : [])]).result;
   const contexto = {
