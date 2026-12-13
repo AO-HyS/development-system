@@ -130,8 +130,9 @@ Con la instalación compartida 4.15.0, ejecuta
 Usa `--ejecucion 3` para elegir otro turno. Por defecto lee el último.
 La tarjeta y el hilo se eligen por separado. Los pendientes son de la tarjeta
 actual. La lista de agentes solo cubre las delegaciones directas de ese turno.
-Cada modelo indica si consta en el turno, el consumo, la ficha nativa o solo
-la solicitud. Un encargo terminado no acredita calidad ni costo.
+Cada modelo indica si consta en el turno, el consumo, el reporte, la ficha
+nativa o solo la solicitud. Si un agente recibió más de un turno, se omite
+la atribución. Un encargo terminado no acredita calidad ni costo.
 
 En NutriPlan, Barber y Planeta Aula distingue si Codex y Claude mencionan
 el control de edición y si el archivo local coincide con `origin/develop`.

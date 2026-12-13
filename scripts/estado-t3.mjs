@@ -98,16 +98,18 @@ function model(name) {
 const providers = new Map([["codex","Codex"], ["antigravity","Antigravity"], ["pi","Pi"], ["opencode","OpenCode"],
   ["acpRegistry_devin","Devin"], ["claudeAgent","Claude"], ["factory","Factory"]]);
 
-/** @typedef {{ordinal:number, status:string, provider:string, requested:string|null, turn:string|null, usage:string|null,
+/** @typedef {{ordinal:number, status:string, provider:string, requested:string|null, reported:string|null, turn:string|null, usage:string|null,
  * count:number, attempts:number, usages:number, native:number, linked:number}} Agent */
 /** @param {Agent} row */
 function evidence(row) {
   if (row.native) return "nativo · " + (model(row.requested) ?? "modelo desconocido") + " (ficha)";
   if (!row.linked) return "sin enlace inequívoco";
   if (row.attempts > 1 || row.count > 1 || row.usages > 1 ||
-      (row.turn && row.usage && row.turn !== row.usage)) return "varios intentos o modelos · sin atribución";
-  if (model(row.turn)) return row.turn + " (turno)";
-  if (model(row.usage)) return row.usage + " (consumo)";
+      (row.turn != null && row.usage != null && row.turn !== row.usage)) return "varios intentos o modelos · sin atribución";
+  // Redact an unfamiliar model without losing the distinction from an unconfirmed request.
+  if (row.turn != null) return (model(row.turn) ?? "modelo desconocido") + " (turno)";
+  if (row.usage != null || row.usages === 1) return (model(row.usage) ?? "modelo desconocido") + " (consumo)";
+  if (row.reported != null) return (model(row.reported) ?? "modelo desconocido") + " (reportado)";
   return model(row.requested) ? row.requested + " (solo solicitado)" : "modelo desconocido";
 }
 
@@ -127,11 +129,14 @@ function team(home, thread, ordinal) {
       ${ordinal ? "AND ordinal=" + ordinal : ""} ORDER BY ordinal DESC LIMIT 1
     ), actors AS (
       SELECT 1 principal, '' key, ordinal, status, provider, thread_id, run_id, 0 native,
-             json_extract(payload_json,'$.modelSelection.model') requested FROM parent
+             json_extract(payload_json,'$.modelSelection.model') requested,
+             json_extract(payload_json,'$.executedModel') reported FROM parent
       UNION ALL
-      SELECT 0, s.subagent_id, p.ordinal, s.status, s.provider, c.thread_id, c.run_id,
+      SELECT 0, s.subagent_id, p.ordinal, CASE WHEN s.origin='provider_native' THEN s.status ELSE c.status END,
+             s.provider, c.thread_id, c.run_id,
              s.origin='provider_native', json_extract(CASE WHEN s.origin='provider_native'
-               THEN s.payload_json ELSE c.payload_json END,'$.modelSelection.model')
+               THEN s.payload_json ELSE c.payload_json END,'$.modelSelection.model'),
+             json_extract(c.payload_json,'$.executedModel')
       FROM parent p JOIN orchestration_v2_projection_subagents s USING(thread_id,run_id)
       LEFT JOIN orchestration_v2_projection_runs c ON s.origin='app_owned'
         AND c.thread_id=s.child_thread_id AND c.ordinal=1 AND c.provider_instance_id=s.provider_instance_id
@@ -140,10 +145,12 @@ function team(home, thread, ordinal) {
         AND (s.completed_at IS NULL OR c.completed_at<=s.completed_at)
         AND (SELECT count(*) FROM orchestration_v2_projection_subagents other
              WHERE other.child_thread_id=s.child_thread_id)=1
+        AND (SELECT count(*) FROM orchestration_v2_projection_runs child
+             WHERE child.thread_id=s.child_thread_id)=1
       WHERE s.parent_node_id IN (SELECT root_node_id FROM orchestration_v2_projection_run_attempts
                                  WHERE thread_id=p.thread_id AND run_id=p.run_id)
     )
-    SELECT b.principal,b.ordinal,b.status,b.provider,b.requested,b.native,b.run_id IS NOT NULL linked,
+    SELECT b.principal,b.ordinal,b.status,b.provider,b.requested,b.reported,b.native,b.run_id IS NOT NULL linked,
       count(DISTINCT a.attempt_id) attempts,count(t.provider_turn_id) count,
       max(json_extract(t.payload_json,'$.model')) turn,
       max(json_array_length(t.payload_json,'$.turnTokenUsage.models')) usages,
@@ -164,7 +171,7 @@ function team(home, thread, ordinal) {
   console.log("\nT3 · ejecución " + parent.ordinal + " · " + status(parent.status) + " · principal " + attribution(parent));
   console.log("Delegaciones directas registradas: " + children.length);
   for (const [label, n] of [...groups].sort()) console.log("  " + n + " × " + label);
-  console.log("Solo la primera ejecución de cada encargo. Sin inferir gasto ni aprobación.");
+  console.log("Sin atribuir encargos con varias ejecuciones. Sin inferir gasto ni aprobación.");
 }
 
 /** @param {string} value */
