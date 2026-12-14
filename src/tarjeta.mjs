@@ -7,7 +7,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { balance, dimension, instant, marks, measurement, receipt, removed, revision as contractRevision } from "./tarjeta-medicion.mjs";
-import { contrast, learning } from "./aprender.mjs";
+import { bindControl, contrast, learningNotice } from "./aprender.mjs";
 import { fileURLToPath } from "node:url";
 
 export const TARJETA_USAGE = [
@@ -16,7 +16,8 @@ export const TARJETA_USAGE = [
   "si --id <slug> (--palabras \"<lo que dijo el dueño>\" | --sin-espera \"<por qué no se esperó>\")",
   "bitacora --id <slug> --clase decision|avance|siguiente --texto <resumen> --fuente <referencia> [--n R1]",
   "renglon --id <slug> --n R1 --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|url> [--nota <texto>] [--revision <sha> --entorno <nombre>]",
-  "contraste --id <slug> --causa <slug> --control <slug> --revision <sha-del-ajuste> --caso <slug> --resultado ajuste|bloqueado|valido|recaida|falsa-alarma|sin-verificar --recibo <archivo privado>",
+  "contraste --id <slug> [--repo <owner/repo>] --causa <slug> --control <slug> --revision <sha-del-ajuste> --caso <slug> --resultado ajuste|bloqueado|valido|recaida|falsa-alarma|sin-verificar --recibo <archivo privado>",
+  "vincular-control --id <slug> --repo <owner/repo> --causa <slug> --control <slug> --revision <sha-del-ajuste>",
   "cerrar --id <slug> [--pr <owner/repo#n>]... [--empujones N] [--correcciones N] [--lecturas N] [--hallazgos-de-regla N] [--objetivo-faltante \"<texto>\"]... [--fallido \"<motivo>\"]",
   "observar --id <slug> --dimension <nombre> --dato <observación> --veredicto pasa|no-pasa|no-alcanzado --recibo <archivo|URL>",
   "balance [--id <slug>] [--repo <owner/repo>] [--desde <UTC>] [--hasta <UTC>]",
@@ -295,13 +296,16 @@ export function runTarjetaCommand(argv) {
   }
 
   const card = read(path);
-  if (command === "contraste") {
-    for (const key of Object.keys(values)) if (!["home","id","causa","control","revision","caso","resultado","recibo"].includes(key))
+  if (command === "contraste" || command === "vincular-control") {
+    const fields = command === "contraste" ? ["caso","resultado","recibo"] : [];
+    for (const key of Object.keys(values)) if (!["home","id","causa","control","revision","repo",...fields].includes(key))
       throw new Error("campo de contraste desconocido");
     const arg = (/** @type {string} */ k) => one(values, k, true) ?? "";
-    const status = contrast(home, card, {en:now, causa:arg("causa"), control:arg("control"),
-      revision:arg("revision"), caso:arg("caso"), resultado:arg("resultado"), recibo:receipt(arg("recibo"))});
-    if (status === "registrado") write(path, card);
+    const group = {causa:arg("causa"), control:arg("control"), revision:arg("revision")};
+    const status = command === "vincular-control" ? bindControl(home, card, group, arg("repo"), now) :
+      contrast(home, card, {...group, en:now, ...(values.repo ? {repo:arg("repo")} : {}),
+        caso:arg("caso"), resultado:arg("resultado"), recibo:receipt(arg("recibo"))});
+    if (status === "registrado" || status === "vinculado") write(path, card);
     return done(card, ["Contraste " + status + ". El cierre original se conserva."]);
   }
   if (card.cerrada && command !== "observar") throw new Error(`la tarjeta ${id} ya está cerrada (${card.estado})`);
@@ -389,13 +393,7 @@ export function runTarjetaCommand(argv) {
     };
     write(path, card);
     const warnings = pending.length && !failed ? [`sin PASA con archivo local comprobable: ${pending.join(", ")}. Dilo en el cierre; no cuentan como pase.`] : [];
-    // Best effort. Failure to read a different card must never turn a completed write into a retry.
-    try {
-      const { controles, incompletos, historialGlobal } = learning(home, card.repo);
-      const open = controles.filter(c => c.estado !== "observado en otro encargo").length;
-      warnings.push(`Aprendizaje · ${controles.length} controles del proyecto · ${open} pendientes · ${incompletos} lecturas incompletas. ` +
-        (historialGlobal ? historialGlobal.coincidencias.length + " coincidencias globales por revisar." : "Historial global sin confirmar."));
-    } catch { warnings.push("Aprendizaje sin confirmar. La tarjeta ya se cerró."); }
+    warnings.push(learningNotice(home, card));
     return done(card, warnings);
   }
 

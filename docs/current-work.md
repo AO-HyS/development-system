@@ -1,5 +1,18 @@
 # Current work
 
+## 14 dic 2026 · Controles por producto en la revisión semanal
+
+Tarjeta `ds-cierre-20261214`, rama `fix/controles-del-informe-semanal-1214`.
+En los dos lotes reales sin `repositories`, 4.16.0 dejó vacía la sección
+de controles. La revisión 4.16.1 toma la actividad aceptada del lote y
+vincula cada corrección al producto que la necesita. Las cuatro de Barber
+conservan sus 13 observaciones. Aún requieren un nuevo encargo comparable.
+
+El cotejo de las guías personales se guarda separado del registro de
+instalación. Mantener el contrato 4.16.0 y el catálogo 0.103.0 al preparar
+el paquete. Usar una copia aislada para repetir los lotes y la reversión.
+Los datos del proceso semanal y su horario permanecen intactos.
+
 ## 14 dic 2026 · Desarrollo, voz y reservas
 
 Tarjeta `ds-cierre-20261214` en `feat/ds-atajos-t3-20261213`. La instalación

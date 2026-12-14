@@ -275,8 +275,13 @@ function formatHuman(result) {
   if (result.operation === "development-steward") {
     const report = result.report && typeof result.report === "object" ? result.report : {};
     const upstream = /** @type {any} */ (report).skillsUpstream;
-    const skills = upstream?.failed ? ` Skills de otro autor: sin leer (${upstream.failed}).` : upstream ? ` Skills de otro autor: ${upstream.behind.length} atrasadas${upstream.behind.length ? ` (${upstream.behind.map((/** @type {{name: string}} */ row) => row.name).join(", ")})` : ""}, ${upstream.gone.length} ya no existen arriba${upstream.unread.length ? `, ${upstream.unread.length} sin leer` : ""}.` : "";
-    return `Development Steward: ${"summary" in report ? report.summary : "report unproven"}${skills}`;
+    const controls = /** @type {any} */ (report).controls;
+    const learning = controls ? ` ${controls.checkedGroups} controles, ${controls.needsReview} con fallos, ${controls.incomplete} lecturas incompletas, ${controls.waitingForNewWork} pendientes de otro encargo.` : "";
+    const skills = upstream?.failed ? ` Guías externas sin leer (${upstream.failed}).` : upstream ?
+      ` Guías externas · ${upstream.reviewed.length} revisadas por separado, ${upstream.behind.length} atrasadas` +
+      (upstream.behind.length ? ` (${upstream.behind.map((/** @type {{name: string}} */ row) => row.name).join(", ")})` : "") +
+      `, ${upstream.gone.length} retiradas en origen, ${upstream.unread.length} sin leer.` : "";
+    return `Development Steward · ${"summary" in report ? report.summary : "report unproven"}${learning}${skills}`;
   }
   if (result.operation === "development-steward-scheduler") {
     return `Development Steward scheduler: ${String(result.status ?? "unproven")}.`;
@@ -483,7 +488,7 @@ const COMMAND_TABLE = [
   ["cobertura", "--base <mapa.json> --actual <mapa.json> [--revision <sha> --entorno <nombre>] [--archivo <ruta>]... [--json]"],
   ["aprender", "[--repo <owner/repo>] [--home <dir>] [--json]"],
   ["retomar", "--id <slug> [--revision <sha> --entorno <nombre>] [--home <dir>] [--repo <dir>] [--hilo <id> [--ejecucion <n>]] [--executor <huellas.json>] [--base <mapa> --actual <mapa> [--archivo <ruta>]...] [--json | --html]"],
-  ["tarjeta", "abrir|terminado|si|bitacora|renglon|observar|contraste|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
+  ["tarjeta", "abrir|terminado|si|bitacora|renglon|observar|contraste|vincular-control|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
   ["smoke", SMOKE_USAGE],
   ["thread-health", "[--session <id>] [--thread <id>] [--since <time>] [--idle-minutes N] [--home <dir>] [--json]"],
   ...BROWSER_POOL_TABLE,

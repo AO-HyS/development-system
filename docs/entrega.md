@@ -308,6 +308,47 @@ son candidatos para investigar. La revisión semanal existente conserva
 los antecedentes, descarta las coincidencias de nombre sin causa común
 y busca un caso real antes de acreditar una mejora.
 
+### Cuando el arreglo pertenece a otro producto
+
+En una tarjeta de varios proyectos, indica `--repo owner/repo` en cada
+`tarjeta contraste` del otro producto. Usa el mismo destino para toda la
+historia de la causa, el control y la revisión. Solo se permiten cruces
+entre los proyectos de la lista de Development Steward. Si ya registraste
+el grupo sin destino, todavía puedes vincularlo con la tarjeta abierta.
+
+```sh
+development-system tarjeta vincular-control --id turno-libre --repo AO-HyS/the-barber-central --causa hora-ocupada --control pedir-otra-hora --revision "$REV"
+```
+
+El comando comprueba todos los recibos del grupo antes de guardar el vínculo.
+Repetirlo con el mismo destino conserva las fechas y los recuentos. Los tiempos
+y las intervenciones del encargo general se quedan en la tarjeta de origen.
+`aprender --repo` y el cierre de una tarjeta del producto encuentran el ajuste,
+incluso si se registró desde otro proyecto.
+
+El informe semanal solo incluye evidencia cruzada si ambos proyectos están en
+su alcance. Si el lote omite `repositories`, se toman los proyectos de las
+sesiones admitidas, recomendaciones válidas y recibos aceptados en esa
+llamada. Una lista explícita vacía deja fuera los controles. El historial
+previo nunca añade proyectos, permisos ni propuestas de cambio.
+
+### Cómo conservar una revisión personal de guías
+
+Tras cotejar una guía ajena al catálogo, conserva el registro de instalación
+intacto. El comprobante opcional `~/.development-system/private/revisiones-de-guias.json`
+es un archivo propio de modo 600, de hasta 64 KiB. Tiene `schema` igual a 1 y
+`revisiones` con hasta 64 entradas únicas. Cada entrada lleva los campos
+`name`, `repository`, `path` y `latest` de la comparación de `skills-upstream --json`,
+`folderHash` con el árbol Git original del registro, `adaptada` como booleano
+y `sha256` de la carpeta personal revisada. Para la huella usa las rutas
+relativas ordenadas, cada una seguida de un byte cero, el contenido y otro
+byte cero. Incluye todos los archivos de texto, también `SKILL.md`.
+
+El diagnóstico distingue `revisada` de `al-dia`. Si cambia la fuente, el árbol
+registrado o el contenido local, el comprobante deja de justificar la revisión.
+Con `--lock` explícito se usa únicamente ese registro. El cotejo no instala
+archivos ni acredita que un agente haya usado la guía.
+
 ## De idea a primer uso
 
 No hay días de espera. Aprovecha el historial antes de encargar otra comparación.
