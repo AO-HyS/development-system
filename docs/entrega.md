@@ -138,8 +138,10 @@ salida en un archivo nuevo, dentro de una carpeta privada fuera del repo:
 
 ### Consulta rápida en T3 para Mac
 
-Con la instalación compartida 4.15.0 o 4.16.0, ejecuta
+Con la instalación compartida 4.15.0 o 4.16.x, ejecuta
 `node scripts/estado-t3.mjs --id turno-libre --hilo <id>`.
+Los parches 4.16.x mantienen el contrato 4.16.0. El acceso comprueba la
+ruta y el lanzador de la versión exacta del paquete instalado.
 Usa `--ejecucion 3` para elegir otro turno. Por defecto lee el último.
 La tarjeta y el hilo se eligen por separado. Los pendientes son de la tarjeta
 actual. La lista de agentes solo cubre las delegaciones directas de ese turno.
@@ -307,6 +309,47 @@ de ayuda una vez por tarjeta si están medidos. Los parecidos del historial
 son candidatos para investigar. La revisión semanal existente conserva
 los antecedentes, descarta las coincidencias de nombre sin causa común
 y busca un caso real antes de acreditar una mejora.
+
+### Cuando el arreglo pertenece a otro producto
+
+En una tarjeta de varios proyectos, indica `--repo owner/repo` en cada
+`tarjeta contraste` del otro producto. Usa el mismo destino para toda la
+historia de la causa, el control y la revisión. Solo se permiten cruces
+entre los proyectos de la lista de Development Steward. Si ya registraste
+el grupo sin destino, todavía puedes vincularlo con la tarjeta abierta.
+
+```sh
+development-system tarjeta vincular-control --id turno-libre --repo AO-HyS/the-barber-central --causa hora-ocupada --control pedir-otra-hora --revision "$REV"
+```
+
+El comando comprueba todos los recibos del grupo antes de guardar el vínculo.
+Repetirlo con el mismo destino conserva las fechas y los recuentos. Los tiempos
+y las intervenciones del encargo general se quedan en la tarjeta de origen.
+`aprender --repo` y el cierre de una tarjeta del producto encuentran el ajuste,
+incluso si se registró desde otro proyecto.
+
+El informe semanal solo incluye evidencia cruzada si ambos proyectos están en
+su alcance. Si el lote omite `repositories`, se toman los proyectos de las
+sesiones admitidas, recomendaciones válidas y recibos aceptados en esa
+llamada. Una lista explícita vacía deja fuera los controles. El historial
+previo nunca añade proyectos, permisos ni propuestas de cambio.
+
+### Cómo conservar una revisión personal de guías
+
+Tras cotejar una guía ajena al catálogo, conserva el registro de instalación
+intacto. El comprobante opcional `~/.development-system/private/revisiones-de-guias.json`
+es un archivo propio de modo 600, de hasta 64 KiB. Tiene `schema` igual a 1 y
+`revisiones` con hasta 64 entradas únicas. Cada entrada lleva los campos
+`name`, `repository`, `path` y `latest` de la comparación de `skills-upstream --json`,
+`folderHash` con el árbol Git original del registro, `adaptada` como booleano
+y `sha256` de la carpeta personal revisada. Para la huella usa las rutas
+relativas ordenadas, cada una seguida de un byte cero, el contenido y otro
+byte cero. Incluye todos los archivos de texto, también `SKILL.md`.
+
+El diagnóstico distingue `revisada` de `al-dia`. Si cambia la fuente, el árbol
+registrado o el contenido local, el comprobante deja de justificar la revisión.
+Con `--lock` explícito se usa únicamente ese registro. El cotejo no instala
+archivos ni acredita que un agente haya usado la guía.
 
 ## De idea a primer uso
 

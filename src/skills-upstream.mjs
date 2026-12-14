@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { personalReviews } from "./skill-reviews.mjs";
 
 const OWN_REPOSITORY = "https://github.com/AO-HyS/development-system";
 const FULL_COMMIT = /^[a-f0-9]{40}$/u;
@@ -188,6 +189,7 @@ export async function installedUpstreamSkills({ home, lockPath, catalog }) {
  * `al-dia`: nothing touched the path after the pinned commit, or the recorded folder hash is the current one.
  * `atrasada`: a later commit changed the path (pinned → latest, date). `ya-no-existe`: the path is gone upstream.
  * `desconocido`: the repository, the pinned commit or the record could not be read.
+ * `revisada`: a personal comparison covers this exact upstream revision and installed folder.
  * Group `catalogo`: the catalog shipped with this CLI. Group `instaladas`: the `skills` lock of `home`.
  * Past `deadlineMs` the skills not yet compared are `desconocido` ("time limit reached"): the caller always gets a report.
  * @param {{catalog?: any, home?: string, lockPath?: string, concurrency?: number, deadlineMs?: number, callTimeoutMs?: number}} [options]
@@ -195,6 +197,7 @@ export async function installedUpstreamSkills({ home, lockPath, catalog }) {
 export async function checkSkillsUpstream({ catalog, home = homedir(), lockPath, concurrency = 4, deadlineMs = DEFAULT_DEADLINE_MS, callTimeoutMs } = {}) {
   const resolved = catalog ?? await currentCatalog();
   const installed = await installedUpstreamSkills({ home, lockPath, catalog: resolved });
+  const personal = lockPath === undefined ? personalReviews(home) : null;
   /** @type {Array<{group: "catalogo"|"instaladas", name: string, repository: string, path: string, commit: string, folderHash?: string, updatedAt?: string|null}>} */
   const entries = [
     ...upstreamSkills(resolved).map((entry) => ({ group: /** @type {const} */ ("catalogo"), ...entry })),
@@ -203,7 +206,7 @@ export async function checkSkillsUpstream({ catalog, home = homedir(), lockPath,
   const deadline = Date.now() + deadlineMs;
   const clones = await openUpstreamClones({ callTimeoutMs, deadline });
   try {
-    /** @typedef {{group: "catalogo"|"instaladas", name: string, repository: string, path: string, pinned: string|null, state: "al-dia"|"atrasada"|"ya-no-existe"|"desconocido", latest: string|null, latestDate: string|null, pinnedDate: string|null, error: string|null}} UpstreamRow */
+    /** @typedef {{group: "catalogo"|"instaladas", name: string, repository: string, path: string, pinned: string|null, state: "al-dia"|"atrasada"|"revisada"|"ya-no-existe"|"desconocido", adaptada?: boolean, latest: string|null, latestDate: string|null, pinnedDate: string|null, error: string|null}} UpstreamRow */
     /** @type {UpstreamRow[]} */
     const skills = [];
     const queue = [...entries];
@@ -253,6 +256,11 @@ export async function checkSkillsUpstream({ catalog, home = homedir(), lockPath,
           }
           // A comparison the time limit cut half-way is unread, whatever it had concluded so far.
           if (Date.now() > deadline) throw new Error(TIME_LIMIT);
+          if (row.group === "instaladas" && row.state === "atrasada" && personal) {
+            const proof = personal(entry, row.latest);
+            if (Date.now() > deadline) throw new Error(TIME_LIMIT);
+            if (proof) { row.state = "revisada"; row.adaptada = proof.adaptada; }
+          }
         } catch (error) {
           row.state = "desconocido";
           row.error = Date.now() > deadline ? TIME_LIMIT : error instanceof Error ? error.message.split("\n")[0] : String(error);
@@ -267,7 +275,7 @@ export async function checkSkillsUpstream({ catalog, home = homedir(), lockPath,
       const rows = skills.filter((row) => row.group === group);
       /** @param {string} state */
       const named = (state) => rows.filter((row) => row.state === state).map((row) => row.name);
-      return { checked: rows.length, alDia: named("al-dia").length, atrasadas: named("atrasada"), yaNoExiste: named("ya-no-existe"), desconocido: named("desconocido") };
+      return { checked: rows.length, alDia: named("al-dia").length, revisadas: named("revisada"), atrasadas: named("atrasada"), yaNoExiste: named("ya-no-existe"), desconocido: named("desconocido") };
     };
     const groups = { catalogo: summary("catalogo"), instaladas: summary("instaladas") };
     return {
@@ -293,9 +301,10 @@ export function formatSkillsUpstream(result) {
   /** @param {"catalogo"|"instaladas"} group @param {string} title */
   const section = (group, title) => {
     const counts = result.groups[group];
-    const lines = [`${title}: ${counts.checked} de otro autor · ${counts.alDia} al día · ${counts.atrasadas.length} atrasadas · ${counts.yaNoExiste.length} ya no existen arriba${counts.desconocido.length ? ` · ${counts.desconocido.length} sin leer` : ""}`];
+    const lines = [`${title}: ${counts.checked} de otro autor · ${counts.alDia} al día · ${counts.revisadas.length} revisadas · ${counts.atrasadas.length} atrasadas · ${counts.yaNoExiste.length} ya no existen arriba${counts.desconocido.length ? ` · ${counts.desconocido.length} sin leer` : ""}`];
     for (const row of result.skills.filter((candidate) => candidate.group === group)) {
       if (row.state === "atrasada") lines.push(`  atrasada      ${row.name}: ${short(row.pinned)} (${row.pinnedDate ?? "?"}) → ${short(row.latest)} (${row.latestDate}) ${where(row)}`);
+      else if (row.state === "revisada") lines.push(`  revisada      ${row.name} · ${short(row.latest)}${row.adaptada ? " · con ajustes propios" : ""}`);
       else if (row.state === "ya-no-existe") lines.push(`  ya no existe  ${row.name}: ${where(row)} (fijada ${short(row.pinned)})`);
       else if (row.state === "desconocido") lines.push(`  sin leer      ${row.name}: ${row.error}`);
     }

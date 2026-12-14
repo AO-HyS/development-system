@@ -3,18 +3,20 @@
 import { reconcileStewardRetro } from "./steward-retro.mjs";
 import { listMistakes } from "./mistakes.mjs";
 import { weeklyControls } from "./aprender.mjs";
+import { primaryRepositoryAllowlist } from "./steward-projects.mjs";
 
-export const primaryRepositoryAllowlist = Object.freeze([
-  { id: "aohys", repository: "AO-HyS/aohys.com", name: "AO HyS" },
-  { id: "casa-roca", repository: "AO-HyS/casa-roca", name: "Casa Roca" },
-  { id: "the-barber-central", repository: "AO-HyS/the-barber-central", name: "The Barber Central" },
-  { id: "nutri-plan", repository: "AO-HyS/nutri-plan", name: "NutriPlan" },
-  { id: "planeta-aula", repository: "AO-HyS/planeta-aula", name: "Planeta Aula" },
-  { id: "development-system", repository: "AO-HyS/development-system", name: "Development System" },
-  { id: "eteria", repository: "AO-HyS/eteria", name: "ETERIA" },
-]);
+export { primaryRepositoryAllowlist };
 
 const allowedIds = new Set(primaryRepositoryAllowlist.map((repository) => repository.id));
+
+/** @param {number} items @param {ReturnType<typeof weeklyControls>} controls */
+function reportSummary(items, controls) {
+  const action = items ? `${items} bounded items need attention.` : "No primary repository needs proven human action.";
+  if (!controls?.needsReview && !controls?.incomplete) return action;
+  return `Controls needing review: ${controls.needsReview}. Incomplete readings: ${controls.incomplete}.` +
+    (items ? " " + action : "");
+}
+
 const reviewedAreas = Object.freeze([
   "skills", "impeccable", "codex-security", "react", "tanstack", "shadcn", "convex",
   "cloudflare", "expo-mobile", "posthog", "emil", "review-gate-machine", "release-train",
@@ -203,6 +205,7 @@ export function buildDevelopmentStewardReview(input, { home, skillsUpstream } = 
     ? {
       catalogVersion: skillsUpstream.catalogVersion ?? null,
       checked: skillsUpstream.checked ?? skillsUpstream.skills.length,
+      reviewed: skillsUpstream.skills.filter((/** @type {any} */ row) => row.state === "revisada").map((/** @type {any} */ row) => row.name),
       behind: skillsUpstream.skills.filter((/** @type {any} */ row) => row.state === "atrasada")
         .map((/** @type {any} */ row) => ({ group: row.group, name: row.name, repository: row.repository, path: row.path, pinned: row.pinned, latest: row.latest, latestDate: row.latestDate })),
       gone: skillsUpstream.skills.filter((/** @type {any} */ row) => row.state === "ya-no-existe").map((/** @type {any} */ row) => row.name),
@@ -211,9 +214,11 @@ export function buildDevelopmentStewardReview(input, { home, skillsUpstream } = 
     }
     // The comparison did not finish (network, time limit): the report says so instead of leaving the section out.
     : skillsUpstream && typeof skillsUpstream.failed === "string"
-      ? { catalogVersion: null, checked: 0, behind: [], gone: [], unread: [], unknownProvenance: [], failed: skillsUpstream.failed }
+      ? { catalogVersion: null, checked: 0, behind: [], reviewed: [], gone: [], unread: [], unknownProvenance: [], failed: skillsUpstream.failed }
       : null;
 
+  const controls = home ? weeklyControls(home, primaryRepositoryAllowlist
+    .filter(repo => byId.has(repo.id)).map(repo => repo.repository)) : null;
   return {
     schemaVersion: 1,
     contractVersion: "1.41.0",
@@ -226,11 +231,10 @@ export function buildDevelopmentStewardReview(input, { home, skillsUpstream } = 
     report: {
       visibility: "private-home",
       title: "Development Steward weekly review",
-      summary: reportItems.length === 0 ? "No primary repository needs proven human action." : `${reportItems.length} bounded items need attention.`,
+      summary: reportSummary(reportItems.length, controls),
       items: reportItems,
       repeatedMistakes,
-      controls: home ? weeklyControls(home, primaryRepositoryAllowlist
-        .filter(repo => byId.has(repo.id)).map(repo => repo.repository)) : null,
+      controls,
       skillsUpstream: skillsBehind,
     },
     checkInEvidence,
@@ -248,6 +252,13 @@ export function buildDevelopmentStewardReview(input, { home, skillsUpstream } = 
 export async function processDevelopmentStewardReview(input, { home, skillsUpstream }) {
   const review = buildDevelopmentStewardReview(input, { home, skillsUpstream });
   if (!review.valid) return { ...review, retro: null };
-  const retro = await reconcileStewardRetro(input, review, { home, allowedIds });
+  const { observedIds, ...retro } = await reconcileStewardRetro(input, review, { home, allowedIds });
+  // Older T3 batches supply only activity. A declared scope (even empty)
+  // always wins. Never infer permissions, draft targets or scope from history.
+  if (isRecord(input) && !Object.hasOwn(input, "repositories")) {
+    review.report.controls = weeklyControls(home, primaryRepositoryAllowlist
+      .filter(repo => observedIds.has(repo.id)).map(repo => repo.repository));
+    review.report.summary = reportSummary(review.report.items.length, review.report.controls);
+  }
   return { ...review, draftChanges: retro.draftChanges, retro };
 }

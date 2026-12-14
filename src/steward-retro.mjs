@@ -74,6 +74,7 @@ export async function reconcileStewardRetro(input, review, { home, allowedIds })
   const owner = randomUUID();
   await lock.writeFile(owner);
   /** @type {string[]} */ const processed = [];
+  /** @type {Set<string>} */ const observedIds = new Set();
   /** @type {{sourceId:string,reason:string}[]} */ const skipped = [];
   /** @type {Ledger} */ let state = { schemaVersion: 1, sessions: {}, recommendations: {} };
   let temporary = "";
@@ -83,13 +84,14 @@ export async function reconcileStewardRetro(input, review, { home, allowedIds })
     /** @type {Map<string,number>} */ const counts = new Map();
     for (const item of Array.isArray(input.sessions) ? input.sessions.slice(0, 100) : []) {
       const sourceId = record(item) && identifier(item.sessionId) ? item.sessionId : "unknown-session";
-      if (!record(item) || !allowedIds.has(String(item.repositoryId)) || !identifier(item.sessionId) || item.complete !== true || (item.revision != null && !revision(item.revision)) || (item.updatedAt != null && !timestamp(item.updatedAt)) || !(revision(item.revision) || timestamp(item.updatedAt)) || !evidence(item.evidence)) {
+      if (!record(item) || typeof item.repositoryId !== "string" || !allowedIds.has(item.repositoryId) || !identifier(item.sessionId) || item.complete !== true || (item.revision != null && !revision(item.revision)) || (item.updatedAt != null && !timestamp(item.updatedAt)) || !(revision(item.revision) || timestamp(item.updatedAt)) || !evidence(item.evidence)) {
         skipped.push({ sourceId, reason: "invalid-or-incomplete-session" }); continue;
       }
-      const repositoryId = String(item.repositoryId);
+      const repositoryId = item.repositoryId;
       const count = counts.get(repositoryId) ?? 0;
       if (count >= 10) { skipped.push({ sourceId, reason: "repository-session-bound" }); continue; }
       counts.set(repositoryId, count + 1);
+      observedIds.add(repositoryId);
       const session = { repositoryId, sessionId: item.sessionId, revision: revision(item.revision) ? item.revision : null, updatedAt: timestamp(item.updatedAt) ? item.updatedAt : null, evidence: item.evidence };
       const key = fingerprint(`${repositoryId}:${session.sessionId}:${session.revision ?? ""}:${session.updatedAt ?? ""}`);
       if (state.sessions[key]) { skipped.push({ sourceId, reason: "already-processed" }); continue; }
@@ -99,21 +101,23 @@ export async function reconcileStewardRetro(input, review, { home, allowedIds })
     // Blocked recommendations (dirty checkout, active owner) persist as pending so
     // a later run can draft them; a recorded open-pr/resolved/no-change status wins.
     for (const item of Array.isArray(input.recommendations) ? input.recommendations.slice(0, 50) : []) {
-      if (!record(item) || !allowedIds.has(String(item.repositoryId)) || !identifier(item.changeId) || !revision(item.revision) || !evidence(item.evidence) || !note(item.summary) || !note(item.blocker)) { skipped.push({ sourceId: record(item) && identifier(item.changeId) ? item.changeId : "recommendation", reason: "invalid-recommendation" }); continue; }
-      const repositoryId = String(item.repositoryId);
+      if (!record(item) || typeof item.repositoryId !== "string" || !allowedIds.has(item.repositoryId) || !identifier(item.changeId) || !revision(item.revision) || !evidence(item.evidence) || !note(item.summary) || !note(item.blocker)) { skipped.push({ sourceId: record(item) && identifier(item.changeId) ? item.changeId : "recommendation", reason: "invalid-recommendation" }); continue; }
+      const repositoryId = item.repositoryId;
       const key = fingerprint(`${repositoryId}:${item.changeId}`);
+      observedIds.add(repositoryId);
       const existing = state.recommendations[key];
       if (existing && existing.status !== "pending") continue;
       state.recommendations[key] = { repositoryId, changeId: item.changeId, revision: item.revision, status: "pending", evidence: item.evidence, summary: item.summary, blocker: item.blocker, ...(note(item.doneWhen) ? { doneWhen: item.doneWhen } : {}) };
     }
     for (const item of Array.isArray(input.recommendationReceipts) ? input.recommendationReceipts : []) {
-      if (!record(item) || !allowedIds.has(String(item.repositoryId)) || !identifier(item.changeId) || !revision(item.revision) || item.verified !== true || !["open-pr", "resolved", "no-change"].includes(String(item.status)) || !evidence(item.evidence)) { skipped.push({ sourceId: "recommendation-receipt", reason: "unproven-receipt" }); continue; }
-      const repositoryId = String(item.repositoryId);
+      if (!record(item) || typeof item.repositoryId !== "string" || !allowedIds.has(item.repositoryId) || !identifier(item.changeId) || !revision(item.revision) || item.verified !== true || typeof item.status !== "string" || !["open-pr", "resolved", "no-change"].includes(item.status) || !evidence(item.evidence)) { skipped.push({ sourceId: "recommendation-receipt", reason: "unproven-receipt" }); continue; }
+      const repositoryId = item.repositoryId;
       const repository = review.repositories.find((entry) => entry.id === repositoryId);
       if (item.status === "open-pr" && (typeof item.prUrl !== "string" || !new RegExp(`^https://github\\.com/${repository?.repository.replaceAll(".", "\\.")}/pull/\\d+$`).test(item.prUrl))) { skipped.push({ sourceId: item.changeId, reason: "invalid-pr-receipt" }); continue; }
       const key = fingerprint(`${repositoryId}:${item.changeId}`);
       if (!state.recommendations[key]) { skipped.push({ sourceId: item.changeId, reason: "unknown-recommendation-receipt" }); continue; }
-      state.recommendations[key] = { repositoryId, changeId: item.changeId, revision: item.revision, status: String(item.status), evidence: item.evidence, ...(typeof item.prUrl === "string" ? { prUrl: item.prUrl } : {}) };
+      observedIds.add(repositoryId);
+      state.recommendations[key] = { repositoryId, changeId: item.changeId, revision: item.revision, status: item.status, evidence: item.evidence, ...(typeof item.prUrl === "string" ? { prUrl: item.prUrl } : {}) };
     }
     // Reconcile every eligible recommendation before limiting actual draft work.
     const selectedRepositories = new Set();
@@ -136,7 +140,7 @@ export async function reconcileStewardRetro(input, review, { home, allowedIds })
     temporary = "";
     const directoryHandle = await open(directory, "r");
     try { await directoryHandle.sync(); } finally { await directoryHandle.close(); }
-    return { ledgerPath, processed, skipped, pending: Object.values(state.recommendations).filter((item) => item.status === "pending"), openPullRequests: Object.values(state.recommendations).filter((item) => item.status === "open-pr"), draftChanges, externalSideEffects: [] };
+    return { observedIds, ledgerPath, processed, skipped, pending: Object.values(state.recommendations).filter((item) => item.status === "pending"), openPullRequests: Object.values(state.recommendations).filter((item) => item.status === "open-pr"), draftChanges, externalSideEffects: [] };
   } finally {
     if (temporary) await unlink(temporary).catch(() => {});
     await lock.close();
