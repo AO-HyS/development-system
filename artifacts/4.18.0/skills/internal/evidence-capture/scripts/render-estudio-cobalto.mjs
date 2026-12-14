@@ -17,8 +17,10 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
+  constants,
   copyFileSync,
   existsSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -26,11 +28,10 @@ import {
   readFileSync,
   renameSync,
   rmSync,
-  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 
 const WIDTH = 1920;
 const HEIGHT = 1080;
@@ -153,7 +154,7 @@ function probeDuration(mediaPath) {
 function probeStreams(mediaPath) {
   const out = execFileSync(
     'ffprobe',
-    ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,r_frame_rate', '-show_entries', 'format=duration', '-of', 'json', mediaPath],
+    ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,r_frame_rate,duration', '-show_entries', 'format=duration', '-of', 'json', mediaPath],
     { encoding: 'utf8' },
   );
   return JSON.parse(out);
@@ -593,17 +594,17 @@ function computeSceneDurations(scenes, audioDuration, receipt) {
       if (audioDuration) {
         const sum = durations.reduce((a, b) => a + b, 0);
         const diff = audioDuration - sum;
-        if (Math.abs(diff) <= 1.5 && durations[durations.length - 1] + diff >= 1.5) {
+        if (Math.abs(diff) <= 1.5 && durations[durations.length - 1] + diff >= 0.5) {
           durations[durations.length - 1] += diff;
         }
       }
-      return durations.map((d) => Math.max(2.0, Number(d.toFixed(3))));
+      return durations.map((d) => Math.max(0.5, Number(d.toFixed(3))));
     }
   }
 
   const allExplicit = scenes.every((s) => Number.isFinite(Number(s.duration)) && Number(s.duration) > 0);
   if (allExplicit) {
-    return scenes.map((s) => Math.max(1.5, Number(Number(s.duration).toFixed(3))));
+    return scenes.map((s) => Math.max(0.5, Number(Number(s.duration).toFixed(3))));
   }
 
   if (audioDuration) {
@@ -613,7 +614,7 @@ function computeSceneDurations(scenes, audioDuration, receipt) {
       return Math.max(28, text.length);
     });
     const totalWeight = weights.reduce((a, b) => a + b, 0);
-    return weights.map((w) => Math.max(2.0, Number(((audioDuration * w) / totalWeight).toFixed(3))));
+    return weights.map((w) => Math.max(0.8, Number(((audioDuration * w) / totalWeight).toFixed(3))));
   }
 
   return scenes.map((s) => {
@@ -801,9 +802,13 @@ function main() {
       }
     }
 
+    const expectedVideoDur = Number(
+      segments.reduce((acc, s) => acc + s.targetDur, 0).toFixed(3),
+    );
     const audioInputIdx = segments.length;
     if (audioPath) {
       ffmpegArgs.push('-i', audioPath);
+      filterParts.push(`[${audioInputIdx}:a:0]apad=whole_dur=${expectedVideoDur}[aout]`);
     }
 
     let finalVideoLabel = '[v0]';
@@ -831,10 +836,12 @@ function main() {
     );
 
     if (audioPath) {
-      ffmpegArgs.push('-map', `${audioInputIdx}:a:0`, '-c:a', 'aac', '-b:a', '192k', '-shortest');
+      ffmpegArgs.push('-map', '[aout]', '-c:a', 'aac', '-b:a', '192k');
     }
 
     ffmpegArgs.push(
+      '-t',
+      String(expectedVideoDur),
       '-c:v',
       'libx264',
       '-preset',
@@ -854,22 +861,42 @@ function main() {
     const vStream = (info.streams || []).find((/** @type {{codec_type:string}} */ s) => s.codec_type === 'video');
     const aStream = (info.streams || []).find((/** @type {{codec_type:string}} */ s) => s.codec_type === 'audio');
     const finalDur = Number.parseFloat(info.format?.duration || '0');
-    if (!vStream || !Number.isFinite(finalDur) || finalDur <= 0) {
+    const videoDur = Number.parseFloat(vStream?.duration || String(finalDur));
+    if (!vStream || !Number.isFinite(finalDur) || finalDur <= 0 || !Number.isFinite(videoDur)) {
       throw new Error('El MP4 generado no contiene pista de video válida.');
     }
     if (audioPath && !aStream) {
       throw new Error('Se solicitó audio pero el MP4 generado no tiene pista de audio.');
     }
+    if (videoDur < expectedVideoDur - 0.35) {
+      throw new Error(`La pista de video quedó truncada (${videoDur.toFixed(2)}s < ${expectedVideoDur.toFixed(2)}s esperados).`);
+    }
+    if (audioDuration && finalDur < audioDuration - 0.35) {
+      throw new Error(`El audio quedó truncado (${finalDur.toFixed(2)}s < ${audioDuration.toFixed(2)}s de audio).`);
+    }
 
     mkdirSync(dirname(outputPath), { recursive: true });
-    const stagedPath = join(dirname(outputPath), `.${basename(outputPath)}.tmp-${process.pid}`);
-    copyFileSync(tempMp4, stagedPath);
-    chmodSync(stagedPath, 0o600);
+    const stageDir = mkdtempSync(join(dirname(outputPath), '.estudio-cobalto-stage-'));
+    chmodSync(stageDir, 0o700);
     try {
-      renameSync(stagedPath, outputPath);
-    } catch (err) {
-      try { unlinkSync(stagedPath); } catch { /* ignore */ }
-      throw err;
+      const stagedPath = join(stageDir, 'output.mp4');
+      copyFileSync(tempMp4, stagedPath, constants.COPYFILE_EXCL);
+      chmodSync(stagedPath, 0o600);
+      if (args.force) {
+        try {
+          const cur = lstatSync(outputPath);
+          if (cur.isSymbolicLink() || !cur.isFile()) {
+            throw new Error(`La ruta de salida no puede ser enlace ni directorio: ${outputPath}`);
+          }
+        } catch (err) {
+          if (/** @type {NodeJS.ErrnoException} */ (err)?.code !== 'ENOENT') throw err;
+        }
+        renameSync(stagedPath, outputPath);
+      } else {
+        linkSync(stagedPath, outputPath);
+      }
+    } finally {
+      rmSync(stageDir, { recursive: true, force: true });
     }
 
     const sha256 = createHash('sha256').update(readFileSync(outputPath)).digest('hex');

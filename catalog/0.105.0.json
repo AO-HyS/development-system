@@ -2855,14 +2855,14 @@
           "sourceDirectory": "artifacts/4.18.0/skills/internal/evidence-capture",
           "destination": ".agents/skills/evidence-capture",
           "expectedMirrorOf": null,
-          "folderSha256": "d489f7c8060821da2afdae1ca75c4f3d6e1bd8d8a61b80f0fbcc0c5bdd565982"
+          "folderSha256": "6945b6418c9f6d70039112d659a58b3eb8d682d434366aa23d6ecaf35513fa22"
         },
         {
           "id": "evidence-capture.claude",
           "harness": "claude",
           "sourceDirectory": "artifacts/4.18.0/skills/internal/evidence-capture",
           "destination": ".claude/skills/evidence-capture",
-          "folderSha256": "d489f7c8060821da2afdae1ca75c4f3d6e1bd8d8a61b80f0fbcc0c5bdd565982",
+          "folderSha256": "6945b6418c9f6d70039112d659a58b3eb8d682d434366aa23d6ecaf35513fa22",
           "expectedMirrorOf": "evidence-capture.codex",
           "install": "symlink"
         },
@@ -2871,7 +2871,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.18.0/skills/internal/evidence-capture",
           "destination": ".gemini/config/skills/evidence-capture",
-          "folderSha256": "d489f7c8060821da2afdae1ca75c4f3d6e1bd8d8a61b80f0fbcc0c5bdd565982",
+          "folderSha256": "6945b6418c9f6d70039112d659a58b3eb8d682d434366aa23d6ecaf35513fa22",
           "expectedMirrorOf": "evidence-capture.codex",
           "install": "symlink"
         }
