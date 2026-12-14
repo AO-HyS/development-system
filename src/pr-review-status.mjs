@@ -6,8 +6,9 @@
 // lock and re-reads GitHub inside it before posting, and never deletes a published request. `mergeReady` combines
 // every gate and `--gate` records the merge pass the command guard requires for `gh pr merge --match-head-commit
 // <head>`. Output always carries estado, Codex n/2, revisión n/max (JSON key `sol`), evidencia and exactly one
-// siguiente. Since 2.14.0 the review rounds run on Sol 6.1 High and the hard ones (`hardReason`) on Fable 5.2, back
-// on Sol while the lineage records Fable as unavailable (`reviewer` and `reviewerReason` in the JSON).
+// siguiente. P0/P1 risk review rounds run on Codex gpt-6.3-astra xhigh when not written by Codex/Astra and on
+// independent Gemini 4 Neon high when Codex/Astra writes (`reviewer` and `reviewerReason` in the JSON; historical Sol
+// and Fable records remain readable).
 //
 // Contract (plan 1.3), first match wins:
 //   valid review of a SHA   a Codex app review with that commit_id and a real body (`Codex Review|Reviewed commit`), or a
@@ -396,9 +397,10 @@ export function codexHeadState({ headReviewed, headRequest, headRunning, publish
 }
 
 /**
- * @param {{pr: string, request?: boolean, gate?: boolean, home?: string}} options
+ * @param {{pr: string, request?: boolean, gate?: boolean, home?: string, author?: string}} options
  */
-export function prReviewStatus({ pr, request = false, gate = false, home = homedir() }) {
+export function prReviewStatus({ pr, request = false, gate = false, home = homedir(), author }) {
+  if (author !== undefined && !["codex","astra","neon","claude"].includes(author)) throw new Error("usa --autor codex|astra|neon|claude");
   const { owner, repo, number } = parsePr(pr);
   const prKey = `${owner}/${repo}#${number}`;
   const base = `repos/${owner}/${repo}`;
@@ -429,9 +431,9 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
   let lineageError = "";
   /** @type {number[]} */
   let solRoundsAt = [];
-  // Who runs the next round (2.14.0; review-policy.mjs reviewerFor); an unreadable lineage keeps Sol.
-  /** @type {(rejected: boolean) => ReturnType<typeof import("./review-policy.mjs").reviewerFor>} */
-  let reviewerWith = () => ({ reviewer: "sol", reason: "", degraded: false });
+  // Who runs the next round (review-policy.mjs reviewerFor); an unreadable lineage defaults to Astra xhigh.
+  /** @type {(rejected: boolean, author?: string) => ReturnType<typeof import("./review-policy.mjs").reviewerFor>} */
+  let reviewerWith = () => ({ reviewer: author === "codex" || author === "astra" ? "neon" : "astra", reason: "", degraded: false });
   try {
     const state = lineageState(home, resolveLineage({ pr: prKey, home, pull }));
     lineage = lineageSummary(state);
@@ -608,7 +610,8 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
   /** @type {"invalid" | "exempt" | "exemption-stale" | "missing" | "blocking" | "approved" | "covered" | "not-covered" | "waived" | "advanced"} */
   let solState;
   const gap = chainGap(rounds);
-  if (recordsError || (exemption && rounds.length)) solState = "invalid";
+  const authorMismatch = lastRound?.author && author && reviewerWith(false, author).reviewer !== lastRound.reviewer;
+  if (recordsError || authorMismatch || (exemption && rounds.length)) solState = "invalid";
   else if (exemption) solState = exemption.head === head ? "exempt" : "exemption-stale";
   else if (!lastRound) solState = "missing";
   // Rounds chain by complete intervals: a fix-diff that did not start at the previous round's head left commits unread.
@@ -662,7 +665,7 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
   const solOk = solState === "exempt" || solState === "approved" || solState === "covered" || solState === "waived" || solState === "advanced";
   // A rejected critical Codex thread waits for Sol's read; only the owner's waiver stands in for it.
   const pendingCritical = rejectedNeedSol.length > 0 && !waiver;
-  const reviewer = reviewerWith(pendingCritical);
+  const reviewer = reviewerWith(pendingCritical, author);
   const mergeReady = ok && blockingIds.length === 0 && solOk && evidenceOk && !pendingCritical;
   // Contradictory or partial data (records that cannot be read or conflict, a GitHub read that failed) is `unknown`.
   const contradictory = solState === "invalid" || (!waiver && (codexCoverage?.error === true || solCoverage?.error === true));
@@ -689,7 +692,7 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
   const receipt = ["ok", "nonvisual"].includes(behavioralEvidence.state) ? evidenceReceipts.at(-1)?.path : undefined;
   const siguiente = gateNextAction(step, { toDevelop, production, stackBase: toDevelop && baseRef !== "develop" ? baseRef : "", prKey, owner, repo, number, head, blockingIds, exemptionHead: exemption?.head, recordsError, uncovered, advanceNote,
     open: [...stillOpen.blockers, ...rejectedNeedSol.map((thread) => ({ id: thread.id, paths: [thread.path] }))], alsoOut: undoneClosures,
-    solNext: () => solNextStep({ lineage, lineageError, prKey, head, exempt: exemptNeedsRound, moved, rejected: pendingCritical ? rejectedNeedSol.map((thread) => thread.id) : [], receipt, reviewer }) });
+    solNext: () => solNextStep({ lineage, lineageError, prKey, head, exempt: exemptNeedsRound, moved, rejected: pendingCritical ? rejectedNeedSol.map((thread) => thread.id) : [], receipt, reviewer, author }) });
   return {
     ok,
     operation: "pr-review-status",
@@ -700,7 +703,7 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
     codex: `${published.length}/${BUDGET}`,
     sol: `${rounds.length}/${solMax}${exemption ? ` (exempt ${exemption.exempt})` : ""}`,
     solNext,
-    reviewer: reviewer.reviewer,
+    reviewer: author ? reviewer.reviewer : "pending",
     reviewerReason: reviewer.reason,
     evidencia: `${behavioralEvidence.state}${evidenceRequired ? "" : " (not required)"}`,
     siguiente,
@@ -727,7 +730,11 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
 
 /** @param {ReturnType<typeof prReviewStatus>} result */
 export function formatPrReviewStatus(result) {
-  const lines = [`estado ${result.estado} | Codex ${result.codex} | revisión ${result.sol} (${result.reviewer === "fable" ? "Fable" : "Sol"}) | evidencia ${result.evidencia} | siguiente: ${result.siguiente}`];
+  /** @param {string} name */
+  const reviewerShort = (name) => name === "pending" ? "falta autor" : name === "astra" ? "Astra" : name === "neon" ? "Neon" : name === "fable" ? "Fable" : "Sol";
+  /** @param {string} name */
+  const reviewerFull = (name) => name === "pending" ? "falta autor" : name === "astra" ? "Codex gpt-6.3-astra xhigh" : name === "neon" ? "Gemini 4 Neon High" : name === "fable" ? "Fable 5.2" : "Sol 6.1 High";
+  const lines = [`estado ${result.estado} | Codex ${result.codex} | revisión ${result.sol} (${reviewerShort(result.reviewer)}) | evidencia ${result.evidencia} | siguiente: ${result.siguiente}`];
   lines.push(`${result.pr} head ${result.head.slice(0, 12)}: Codex ${result.state}${result.headReviewed ? "" : " (head not reviewed by Codex)"}.`);
   if (result.reviewedCommits.length) lines.push(`Reviewed commits: ${result.reviewedCommits.join(", ")}`);
   for (const finding of result.openFindings) lines.push(`- ${finding.state}${finding.outdated ? " (outdated)" : ""} ${finding.id}: ${finding.path}: ${finding.finding} (${finding.detail})`);
@@ -744,7 +751,7 @@ export function formatPrReviewStatus(result) {
   };
   coverageLines("Codex", result.codexCoverage);
   const sol = result.solReview;
-  lines.push(`Review (${result.reviewer === "fable" ? "Fable 5.2" : "Sol 6.1 High"}${result.reviewerReason && sol.state !== "approved" ? `; ${result.reviewerReason}` : ""}): ${sol.state}${sol.lastRound ? ` (round ${sol.lastRound.round} ${sol.lastRound.scope} ${sol.lastRound.result} at ${sol.lastRound.head.slice(0, 12)})` : ""}${sol.exemption ? ` (${sol.exemption.exempt}: ${sol.exemption.reason})` : ""}${sol.error ? ` (${sol.error})` : ""}.`);
+  lines.push(`Review (${reviewerFull(result.reviewer)}${result.reviewerReason && sol.state !== "approved" ? `; ${result.reviewerReason}` : ""}): ${sol.state}${sol.lastRound ? ` (round ${sol.lastRound.round} ${sol.lastRound.scope} ${sol.lastRound.result} at ${sol.lastRound.head.slice(0, 12)})` : ""}${sol.exemption ? ` (${sol.exemption.exempt}: ${sol.exemption.reason})` : ""}${sol.error ? ` (${sol.error})` : ""}.`);
   coverageLines("Review", sol.coverage);
   const lineage = result.lineage;
   if ("error" in lineage) lines.push(`Lineage: unreadable (${lineage.error}).`);

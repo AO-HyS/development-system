@@ -1,7 +1,8 @@
 // @ts-check
-// The words the gate prints when the next step is a review round (2.13.0, plan A7; Sol 6.1 High, Fable 5.2 for hard rounds since 2.14.0),
-// and the brief every PR reviewer receives (plan A8 and A9). The gate says what to do; the written rule only says
-// "run the gate and do what it says".
+// The words the gate prints when the next step is a review round (Codex gpt-6.3-astra xhigh when not written by
+// Codex/Astra; independent Gemini 4 Neon high when Codex/Astra writes; 1 fresh P0/P1 pass with concrete harm + max 1
+// fix re-check), and the brief every PR reviewer receives (plan A8 and A9). The gate says what to do; the written rule
+// only says "run the gate and do what it says".
 import { BUDGET, CRITICAL_LIMIT, nextReview } from "./review-policy.mjs";
 
 /**
@@ -21,47 +22,39 @@ export function lineageNext({ lineage, moved, pendingCritical }) {
 }
 
 /**
- * The next review action in words, for a PR whose next step is a round. Sol 6.1 High runs the round through codex-review
- * (owner decision of 2026-11-12) and the text says how to run it with Fable when the coordinator judges it security
- * work or hard; a round the gate finds hard (`hardReason` in review-policy.mjs) goes to Fable 5.2, and back to Sol while
- * the lineage records Fable as unavailable. Either way it is one action of the agent, never a question.
- * @param {{lineage: LineageView | null, lineageError: string, prKey: string, head: string, exempt?: boolean, moved: boolean, rejected?: string[], receipt?: string, reviewer?: {reviewer: "fable" | "sol", reason: string, degraded?: boolean}}} input
+ * The next review action in words, for a PR whose next step is a round. P0/P1 risk reviews run on Codex
+ * `gpt-6.3-astra` `xhigh` when not written by Codex/Astra (including Neon and Claude), and on independent
+ * `gemini-4-neon` `high` when Codex/Astra authored the change — never degrading to the author's family and never
+ * using banned Fable 5.2. One fresh read-only pass for concrete-harm P0/P1 findings plus at most one confirmation.
+ * @param {{lineage: LineageView | null, lineageError: string, prKey: string, head: string, exempt?: boolean, moved: boolean, rejected?: string[], receipt?: string, author?: string, reviewer?: {reviewer: "astra" | "neon" | "fable" | "sol", reason: string, degraded?: boolean}}} input
  */
-export function solNextStep({ lineage, lineageError, prKey, head, exempt = false, moved, rejected = [], receipt, reviewer = { reviewer: "sol", reason: "", degraded: false } }) {
-  const fable = reviewer.reviewer === "fable";
-  const degradedSol = !fable && Boolean(reviewer.degraded ?? reviewer.reason);
+export function solNextStep({ lineage, lineageError, prKey, head, exempt = false, moved, rejected = [], receipt, author, reviewer = { reviewer: "astra", reason: "", degraded: false } }) {
+  if (!author) return `Identifica quién escribió el cambio con development-system review brief --pr ${prKey} --autor <codex|astra|neon|claude> antes de elegir lector.`;
+  const neon = reviewer.reviewer === "neon";
+  const reviewerFlag = neon ? "neon" : "astra";
+  const reviewerLabel = neon ? "Gemini 4 Neon High" : "Codex gpt-6.3-astra xhigh";
   // 2.15.0: every finding says live or latent; a confirmation round closes or repeats each live critical finding.
   const owed = lineage?.lastRound?.liveCritical ?? [];
   /** @param {string} scope */
-  const record = (scope) => `development-system review record --pr ${prKey} --reviewer ${fable ? "fable --observed-model <id|unknown>" : "sol"} --head ${head} --scope ${scope} --result <blocking|non-blocking|none> --thread <hilo> --finding <id>:<ruta>@<prior|fix-induced|new>/<dominio crítico|none>/<live|latent>${scope === "fix-diff" && owed.length ? ` y, por cada hallazgo crítico vivo (${owed.join(", ")}), --closes <id> si quedó cerrado o el mismo id repetido como --finding ...@prior/<dominio>/live si sigue abierto` : ""}`;
+  const record = (scope) => `development-system review record --pr ${prKey} --reviewer ${reviewerFlag} --autor ${author} --observed-model <id> --observed-effort ${neon ? "high" : "xhigh"} --head ${head} --scope ${scope} --result <blocking|non-blocking|none> --thread <hilo> --finding <id>:<ruta>@<prior|fix-induced|new>/<dominio crítico|none>/<live|latent>${scope === "fix-diff" && owed.length ? ` y, por cada hallazgo crítico vivo (${owed.join(", ")}), --closes <id> si quedó cerrado o el mismo id repetido como --finding ...@prior/<dominio>/live si sigue abierto` : ""}`;
   /** @param {string} scope @param {string} [extra] */
   const reserve = (scope, extra = "") => `development-system review reserve --pr ${prKey} --scope ${scope} --request-key <clave>${extra} (un delegate_task con "Review kind: pr" la reserva solo)`;
-  const brief = `; el paquete del revisor sale de development-system review brief --pr ${prKey}`;
-  /** @param {string} id */
-  const release = (id) => `si Fable falla por cuota o no está disponible, libera la reserva con development-system review release --pr ${prKey} --reservation-id ${id} --reason "fable-unavailable: <mensaje observado>" y vuelve a correr la puerta`;
-  // Fable from either host: one fresh read-only reviewer with the brief as its packet; the slot is reserved as for Sol.
-  /** @param {string} scope @param {string} [extra] */
-  const fableRound = (scope, extra = "") => `desde Claude Code, Agent con subagent_type: reviewer y el paquete de development-system review brief --pr ${prKey} con las líneas "Review kind: pr", "PR: ${prKey}", "Review scope: ${scope}" y "Review difficulty: hard: ${reviewer.reason}" (el guard reserva la ronda); desde Codex, development-system review reserve --pr ${prKey} --scope ${scope} --request-key <clave>${extra} y luego un delegate_task de solo lectura a claude-fable-5-2 con el mismo paquete. Regístrala con ${record(scope)}; ${release("<id de la reserva que muestra pr-review-status>")}`;
-  const lead = fable ? `Esta ronda va con Fable 5.2 (${reviewer.reason}): ` : degradedSol ? `Fable no está disponible («${reviewer.reason}»), así que esta ronda va con Sol 6.1 High por codex-review: ` : "";
-  // A normal Sol round says how the coordinator runs it with Fable instead when it judges the PR security work or hard.
-  /** @param {string} scope */
-  // 2.15.0: only code that decides one of the protected domains sends the first round to Fable; "hard" by judgment no longer does.
-  const hint = (scope) => fable || degradedSol ? "" : `; si el PR cambia código que decide autorización, roles, límites de datos, dinero, privacidad de menores o consentimiento, córrela con Fable 5.2: desde Claude Code, Agent con subagent_type: reviewer y las líneas "Review kind: pr", "PR: ${prKey}", "Review scope: ${scope}" y "Review difficulty: hard: <qué decide ese código>" (el guard reserva la ronda); desde Codex, la misma reserva y un delegate_task de solo lectura a claude-fable-5-2`;
-  // Fable is the native `reviewer` role, so a codex-review fallback while Fable is unavailable goes to Opus instead.
-  const fallback = "; si codex-review devuelve un recibo fallback_required, el rol nativo de respaldo es reviewer-medium (Opus), nunca reviewer (que es Fable)";
+  const brief = `; el paquete del revisor sale de development-system review brief --pr ${prKey} --autor ${author}`;
+  const lead = reviewer.reason ? `Ronda crítica (${reviewer.reason}) con ${reviewerLabel}: ` : "";
+  const crossFamily = " (lector independiente, confirma modelo y esfuerzo ejecutados)";
+  const fallback = " Si se interrumpe, conserva el intento y evita atribuirle un dictamen.";
   if (!lineage) return `no pude leer el linaje de la rama (${lineageError}): espera unos minutos y vuelve a correr pr-review-status; si persiste, reporta el bloqueo en tu avance y sigue con otro trabajo`;
   const mine = lineage.pending.find((reservation) => reservation.pr === prKey.toLowerCase());
-  if (mine) return `${fable ? lead : ""}la ronda ${mine.slot} (${mine.scope}) ya está reservada para este PR: cuando ${fable ? "Fable" : "el revisor"} termine, regístrala con ${record(mine.scope)}${fable ? `; ${release(mine.id)}` : `${fallback}; si la declaraste difícil o de seguridad y la corrió Fable, regístrala con --reviewer fable --observed-model <id|unknown>`}`;
+  if (mine) return `${lead}la ronda ${mine.slot} (${mine.scope}) ya está reservada para este PR: cuando el revisor independiente (${reviewerLabel}) termine, regístrala con ${record(mine.scope)}${fallback}${crossFamily}`;
   const other = lineage.pending[0];
   if (other) return `la ronda ${other.slot} del linaje está reservada para ${other.pr} sin ronda registrada: regístrala allí o, si nunca corrió, libérala con development-system review release --pr ${other.pr} --reservation-id ${other.id} --reason <motivo>`;
-  if (exempt) return `Codex gastó sus pedidos sin cubrir este head y el PR está exento de revisión: anula la exención (development-system review lines --pr ${prKey}; development-system review void --pr ${prKey} --line-hash <sha256> --reason "Codex sin cobertura") y corre la ronda full con ${fable ? `Fable 5.2 (${reviewer.reason}): ${fableRound("full")}` : `Sol 6.1 High${brief}${fallback}${hint("full")}`}`;
+  if (exempt) return `Codex gastó sus pedidos sin cubrir este head y el PR está exento de revisión: anula la exención (development-system review lines --pr ${prKey}; development-system review void --pr ${prKey} --line-hash <sha256> --reason "Codex sin cobertura") y corre la ronda full con ${reviewerLabel}${brief}${fallback}${crossFamily}`;
   const slot = lineage.nextSlot;
   const last = lineage.lastRound;
   const next = lineageNext({ lineage, moved, pendingCritical: rejected.length > 0 });
   const evidence = receipt ? `incluye en el paquete el recibo de evidencia ${receipt}` : "";
   if (next.scope === "full" || !last) {
-    if (fable) return `${lead}corre la ronda ${slot} (full) con Fable 5.2 sobre el head ${head.slice(0, 12)}${evidence ? ` (${evidence})` : ""}: ${fableRound("full")}`;
-    return `${lead}corre la ronda ${slot} (full) de Sol 6.1 High sobre el head ${head.slice(0, 12)}: ${reserve("full")}; regístrala con ${record("full")}${evidence ? `; ${evidence}` : ""}${brief}${fallback}${hint("full")}`;
+    return `${lead}corre la ronda ${slot} (full) de ${reviewerLabel} (solo P0/P1 con daño concreto) sobre el head ${head.slice(0, 12)}: ${reserve("full")}; regístrala con ${record("full")}${evidence ? `; ${evidence}` : ""}${brief}${fallback}${crossFamily}`;
   }
   const thread = rejected.length ? ` --critical-thread ${rejected[0]}` : "";
   const why = rejected.length ? `el revisor relee el rechazo de ${rejected.join(", ")} (hilo de Codex P0/P1, sin prioridad legible o de dominio crítico)`
@@ -69,8 +62,7 @@ export function solNextStep({ lineage, lineageError, prKey, head, exempt = false
       : "llegaron commits que la cobertura no explica";
   const critical = next.critical ? ` Es la ronda ${slot} de ${CRITICAL_LIMIT}, la última: solo relee el arreglo del hallazgo crítico y lo que ese arreglo rompa; si el hallazgo sigue abierto después, el cambio disputado sale del PR.` : "";
   const redesign = last.fixInduced ? ` El bloqueo lo causó el arreglo anterior: rediseña la corrección y resérvala con --redesign <ruta>#<sha256 de sus bytes> (línea "Redesign:" del paquete).` : "";
-  if (fable) return `${lead}corre la ronda ${slot} en fix-diff desde ${last.head.slice(0, 12)} con Fable 5.2 sobre el head ${head.slice(0, 12)}: ${why}.${critical}${redesign} D${fableRound("fix-diff", thread).slice(1)}`;
-  return `${lead}corre la ronda ${slot} en fix-diff desde ${last.head.slice(0, 12)}: ${why}.${critical}${redesign} ${reserve("fix-diff", thread)}; regístrala con ${record("fix-diff")}${brief}${fallback}${hint("fix-diff")}`;
+  return `${lead}corre la ronda ${slot} en fix-diff desde ${last.head.slice(0, 12)} con ${reviewerLabel}: ${why}.${critical}${redesign} ${reserve("fix-diff", thread)}; regístrala con ${record("fix-diff")}${brief}${fallback}${crossFamily}`;
 }
 
 /**
@@ -81,11 +73,13 @@ export function solNextStep({ lineage, lineageError, prKey, head, exempt = false
  * missing; every finding says live or latent and only a live one blocks. `listed` are the live critical findings a
  * confirmation round closes or repeats, each with how the coordinator says it ended.
  * `budget` is the lineage's round budget (two for a PR into a production base).
- * @param {{prKey: string, head: string, scope: "full" | "fix-diff", from?: string, slot: number, budget?: number, receipt?: string, cases?: {result: string, text: string}[], listed?: {id: string, paths: string[], round: number, pr: string, disposition?: {outcome: string, commit?: string, note?: string}}[], rejected?: {id: string, path: string, finding: string}[], hard?: string}} input
+ * @param {{prKey: string, head: string, scope: "full" | "fix-diff", from?: string, slot: number, budget?: number, receipt?: string, cases?: {result: string, text: string}[], listed?: {id: string, paths: string[], round: number, pr: string, disposition?: {outcome: string, commit?: string, note?: string}}[], rejected?: {id: string, path: string, finding: string}[], hard?: string, author?: string}} input
  */
-export function reviewerBrief({ prKey, head, scope, from, slot, budget = BUDGET, receipt, cases = [], listed = [], rejected = [], hard = "" }) {
+export function reviewerBrief({ prKey, head, scope, from, slot, budget = BUDGET, receipt, cases = [], listed = [], rejected = [], hard = "", author }) {
+  if (!author || !["astra", "codex", "claude", "neon"].includes(author)) throw new Error("Identifica al autor antes de elegir lector");
   const lines = [
     "Review kind: pr",
+    `Author: ${author}`,
     `PR: ${prKey}`,
     `Review scope: ${scope}`,
     ...(hard ? [`Review difficulty: hard: ${hard}`] : []),
@@ -97,7 +91,7 @@ export function reviewerBrief({ prKey, head, scope, from, slot, budget = BUDGET,
     ...(listed.length ? ["", "Live critical findings of the round before, to confirm (for each answer `closed`, or repeat it with the same id):", ...listed.map((entry) => `- ${entry.id} (${entry.paths.join(", ")}; round ${entry.round} of ${entry.pr}): ${entry.disposition?.outcome === "fixed" ? `fixed in ${entry.disposition.commit}` : entry.disposition?.outcome === "rejected" ? `rejected: ${entry.disposition.note}` : "no disposition recorded"}`)] : []),
     "",
     `Round ${slot} of ${slot > budget ? CRITICAL_LIMIT : budget}. Rules for this review:`,
-    "1. One question: which case is missing that can harm a user, their data, their money or a secret today, at this head? The author already ran the cases listed above; look for the one that is not there, the ugly paths first (wrong role, interrupted flow, repeated request, empty or hostile input).",
+    "1. One question: which P0/P1 case with concrete harm is missing that can harm a user, their data, their money or a secret today, at this head? Report ONLY P0/P1 findings with concrete harm. The author already ran the cases listed above; look for the one that is not there, the ugly paths first (wrong role, interrupted flow, repeated request, empty or hostile input).",
     "2. Mark every finding live or latent. live: at this head something reachable (the product, or a script, CI job or CLI that runs today) can harm a user, their data, their money or a secret; name the path that reaches it. latent: nothing reaches it today (a hole in a checker, lint or formal model with no violation in the code, unreachable code, or something that needs a deliberate change by someone with write access). Only a live finding blocks.",
     "3. At most one latent note per checker, lint or formal model in this PR; do not list its variants.",
     "4. For each finding say whether you reproduced it or only reasoned it. \"Not reproduced\" describes the evidence, not the severity.",

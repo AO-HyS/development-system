@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+  "path": "skills/animate",
+  "localName": "emil-animate",
+  "license": "MIT",
+  "syncedAt": "2026-12-13",
+  "files": {
+    "RECIPES.md": "129cddcba35dedacd307ef2de7f2c71e6d23efd9c1756dde44168241207581f9",
+    "SKILL.md": "b1219c39c5423da634c7444a017df8272fa8980e111fa5bfa089803c37608605"
+  }
+}

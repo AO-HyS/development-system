@@ -255,7 +255,8 @@ export function auditRoster(options = {}) {
       }
     }
 
-    if (requestedModel.toLowerCase().includes("gemini-4-neon") && (effort === "low" || effort === "xhigh")) {
+    if (requestedModel.toLowerCase().includes("gemini-4-neon") &&
+        (effort === "xhigh" || (effort === "low" && (role !== "explore" || provider !== "antigravity")))) {
       const effortKey = `${requestedModel} (${effort})`;
       neonBadEffort.set(effortKey, (neonBadEffort.get(effortKey) ?? 0) + 1);
     }
@@ -305,7 +306,7 @@ export function auditRoster(options = {}) {
     const summary = Object.entries(efforts).map(([label, count]) => `${label}: ${count}`).join(", ");
     warnings.push({
       code: "neon-disallowed-effort",
-      message: `Esfuerzo solicitado fuera del perfil actual de gemini-4-neon (low/xhigh): ${summary}.`,
+      message: `Revisar esfuerzo de Neon. Xhigh fuera de perfil y Low solo para explorar en Antigravity. Rol inferido, sin acreditar uso: ${summary}.`,
       details: { efforts },
     });
   }

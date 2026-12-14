@@ -36,20 +36,22 @@ overrides the corresponding default below. If the owner asks the parent
 to plan and implement, keep both here. For a material plan in that case,
 use a fresh independent read before writing. For the integrated risk read
 use a separate fresh reader. Select by author family, even inside Pi.
-Codex (including Astra) gets Neon High. Neon or Claude gets Sol 6.1 High.
+Codex (including Astra) gets Neon High. Neon or Claude gets Codex Astra 6.3 xhigh.
+Limit review to concrete P0/P1 harm and one focused fix re-check.
+Opus 5.5 High judges visual work. Neon High judges Claude-authored UI.
 Use `./bin/development-system ruta --tarea revision --autor <family>` for
 catalog options. Respect explicit provider choices and report any gap.
 
 Without an explicit choice, new Codex sessions request
 `gpt-6.1-sol` High at normal speed. For nontrivial work, Haiku 5.5 Medium through an available Claude route
-collects bounded source facts; Opus 5.5 plans; a distinct fresh Sol 6.1 High
+collects bounded source facts; Opus 5.5 plans; a distinct fresh Codex Astra 6.3 xhigh
 reviews that plan before writing. For explicitly selected Codex-only work, general writers
 request Sol 6.1 Medium; exact and mechanical
 packets request Haiku 5.5 Medium through protected native Claude roles.
 Codex-only native profiles remain explicit choices, never automatic fallback;
 without an observed protected Haiku writer route the parent edits directly. Planning and review remain independent.
-With an Anthropic parent, Sol 6.1 High plans and a fresh independent Opus 5.5
-reviews the plan. Use existing read-only native/T3 routes and preserve explicit
+With an Anthropic parent, Sol 6.1 High plans and a fresh independent Neon High
+reviews that Codex plan. Use existing read-only native/T3 routes and preserve explicit
 provider restrictions. Resolve material objections; an unresolved blocker or
 missing cross-family contrast prevents plan acceptance without an explicit user
 decision. Reread updated installed instructions at the next safe turn before

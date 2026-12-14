@@ -1,5 +1,18 @@
 # Current work
 
+## 14 dic 2026 · Desarrollo, voz y reservas
+
+Tarjeta `ds-cierre-20261214` en `feat/ds-atajos-t3-20261213`. La instalación
+compartida observada de partida es 4.15.0. La candidata 4.16.0 reúne 105 guías
+y agrega interrupt-ui. El cotejo de origen halló 65 guías del catálogo al día
+y conservó resolving-merge-conflicts tras desaparecer su fuente. Las guías de
+otras instalaciones se informan aparte. Executor conserva sus guías propias.
+
+La lectura de la revisión semanal encontró un bloqueo correcto y una reserva
+válida para el mismo ajuste. Aún falta otro encargo independiente. La ruta de
+voz requiere una petición expresa. Conservar por separado las pruebas del
+navegador, la factura real, la lectura visual y el despliegue de Barber.
+
 ## 4.15.0 · Una sola decisión de entrada para T3 y Pi
 - 13 dic 2026. Mismo GO de ds-flujo-20261212. PR 268 integrada en develop como 8602fb02, mismo árbol que 5004e4c3. La instalación compartida sigue en 4.9.0.
 - En el relevo de Pi, leer una copia elegida explícitamente funcionó. Faltaba la instrucción al arrancar. En feat/ds-entrada-20261213 el proyecto identifica su guía por nombre y huella y resuelve la revisión por la familia del autor. El agente designado conserva el plan y la implementación. El contraste se hace aparte.

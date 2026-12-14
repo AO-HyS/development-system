@@ -7,8 +7,8 @@ from ask to behavior seen working, not merge count.
 
 ## You choose how to work
 
-Beyond this page you decide how to plan, delegate, order work, and choose
-agent/model. Follow each repo's `AGENTS.md`, lints, and verification guide.
+Choose the plan, order, agents and models. Follow the repo's `AGENTS.md`,
+lints and verification guide.
 
 Owner's standing decisions:
 
@@ -42,9 +42,10 @@ Owner's standing decisions:
    Edit-time lint, types, one P0/P1 read, verification. Use `correct` for repeat defects,
    prune enforced prose. Never block net file-size debt reductions. TLC only
    on .tla/.cfg or critical state/concurrency changes.
-3. **Verify.** `verificar` records PASA, NO PASA or NO ALCANZADO per line
+3. **Verify.** For UI use `design-quality` and Emil’s sequence. `verificar` records PASA, NO PASA or NO ALCANZADO per line
    with a receipt. No loops. Diagnose, report and keep a third NO PASA.
-4. **Close.** Record outcomes (`tarjeta observar`), review `tarjeta balance`.
+4. **Close.** Check `aprender`. Record outcomes (`tarjeta observar`), controls
+   (`tarjeta contraste`) and `tarjeta balance`.
    Update his Linear ticket. Reuse or file «Listo cuando» for leftovers.
    No new ticket for asks closed in-thread.
 
