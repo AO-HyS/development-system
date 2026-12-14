@@ -55,9 +55,12 @@ function mission(home, id) {
   directory(home);
   const base = resolve(user, ".development-system");
   const state = JSON.parse(bytes(resolve(base, "shared-installation.json"), 32 * 1024 * 1024).toString());
-  if (!["4.15.0","4.16.0"].includes(state.contractVersion) || state.packageVersion !== state.contractVersion || state.dirty !== false ||
+  // A patch can keep its contract. The installer names the directory after the package.
+  const compatible = (state.contractVersion === "4.15.0" && state.packageVersion === "4.15.0") ||
+    (state.contractVersion === "4.16.0" && typeof state.packageVersion === "string" && /^4\.16\.(?:0|[1-9]\d*)$/.test(state.packageVersion));
+  if (!compatible || state.dirty !== false ||
       state.sourceMode !== "verified-package" || !/^[a-f0-9]{40}$/.test(state.sourceCommit)) throw Error();
-  const root = resolve(base, "packages/" + state.contractVersion + "-" + state.sourceCommit.slice(0, 12), "package");
+  const root = resolve(base, "packages/" + state.packageVersion + "-" + state.sourceCommit.slice(0, 12), "package");
   const entry = resolve(root, "bin/development-system.mjs");
   const bin = resolve(user, ".local/bin");
   directory(bin);
@@ -228,7 +231,7 @@ function main() {
       || (v.ejecucion !== undefined && !/^[1-9]\d{0,8}$/.test(v.ejecucion))) throw Error();
   const home = resolve(v.home ?? user), products = resolve(v.productos ?? resolve(home, "Documents/AO"));
   try { mission(home, v.id); }
-  catch { console.log("Misión sin lectura. Comprueba la tarjeta y la instalación 4.15.0 o 4.16.0."); process.exitCode = 2; }
+  catch { console.log("Misión sin lectura. Comprueba la tarjeta y la instalación 4.15.0 o 4.16.x."); process.exitCode = 2; }
   try { team(home, v.hilo, v.ejecucion); }
   catch { console.log("T3 sin datos confirmados para esa ejecución."); process.exitCode = 2; }
   console.log("\nControl de edición · archivo frente a origin/develop local · referencia en PostToolUse");
