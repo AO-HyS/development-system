@@ -34,20 +34,21 @@ Owner's standing decisions:
 
 ## How an ask runs
 
-1. **Start.** Answer questions. Act on settled edits. For a product decision
-   use `in-your-own-words` and its wait rule. Grill Me: `grill-with-docs` on
-   request. Log criteria and original time if known in `development-system tarjeta`.
-2. **GO.** Resume with `retomar`. Reconcile uncertain writes before retrying.
-   For nontrivial work read `coding-orchestration`; use `ruta` for tradeoffs.
-   Edit-time lint, types, one P0/P1 read, verification. Use `correct` for repeat defects,
-   prune enforced prose. Never block net file-size debt reductions. TLC only
-   on .tla/.cfg or critical state/concurrency changes.
-3. **Verify.** For UI use `design-quality` and Emil’s sequence. `verificar` records PASA, NO PASA or NO ALCANZADO per line
-   with a receipt. No loops. Diagnose, report and keep a third NO PASA.
-4. **Close.** Check `aprender`. Record outcomes (`tarjeta observar`), controls
-   (`tarjeta contraste`) and `tarjeta balance`.
-   Update his Linear ticket. Reuse or file «Listo cuando» for leftovers.
-   No new ticket for asks closed in-thread.
+1. **Start.** Answer questions and do settled edits. For product decisions use
+   `in-your-own-words` and its wait rule; Grill Me (`grill-with-docs`) only on
+   request. Keep one repo and one bounded goal per thread.
+2. **Build.** Load needed skills (`coding-orchestration` for nontrivial work).
+   Four defences: edit-time lint, types, one P0/P1 read, verification.
+   Reconcile uncertain writes before retrying. Turn repeat defects into rules
+   via `correct`; prune enforced prose. Never block net file-size reductions.
+   TLC only on `.tla`/`.cfg` or critical state/concurrency changes.
+3. **Verify.** For UI use `design-quality` (Impeccable + Emil). `verificar`
+   ends each line PASA, NO PASA or NO ALCANZADO with a receipt; no loops,
+   diagnose and keep a third NO PASA.
+4. **Close.** Update his Linear ticket; reuse or file «Listo cuando» for
+   leftovers (none for asks closed in-thread). `retomar`, `ruta`, `contexto`,
+   `cobertura`, `tarjeta` and `aprender` stay optional (`aprender` runs in
+   weekly `development-steward`).
 
 ## What every change goes through
 

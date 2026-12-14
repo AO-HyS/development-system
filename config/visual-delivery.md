@@ -14,6 +14,8 @@ completion or status request. Short cheerful lines, no tables, max 2,000 charact
 Reading, merging, types, HTTP 200 or a clean console alone = «sin verificar».
 Use `html_preview` then `html_render` for requested pictures, plans, trends or
 comparisons. Only show the `development-system document` HTML report on request.
-Every visual delivery includes a short real video via `evidence-capture`,
-showing each affected role. Only on explicit audio request use the private
-recording procedure in `in-your-own-words` and keep the written answer.
+Every visual delivery includes a short live video (`evidence-capture`) of the
+real working app as a user uses it (no mocks), covering each affected role with
+brief Gemini voice (`GEMINI_API_KEY`). Only on explicit audio request («hazme
+un audio», «dame un audio», «agrega una grabación») run the private Drive audio
+flow in `in-your-own-words` and keep the full written answer.
