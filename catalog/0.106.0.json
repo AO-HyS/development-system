@@ -1859,7 +1859,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.20.0/skills/internal/development-steward",
           "destination": ".agents/skills/development-steward",
-          "folderSha256": "b1598c520df5eef41bda78d101f1b94cf875e2d20e2d875f78fed0838de813ef",
+          "folderSha256": "3164bcd9151674e77b11abdadcfeda85dafd1c1f3e2a1bb1bd3076310e3657c3",
           "expectedMirrorOf": null
         },
         {
@@ -1867,7 +1867,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.20.0/skills/internal/development-steward",
           "destination": ".claude/skills/development-steward",
-          "folderSha256": "b1598c520df5eef41bda78d101f1b94cf875e2d20e2d875f78fed0838de813ef",
+          "folderSha256": "3164bcd9151674e77b11abdadcfeda85dafd1c1f3e2a1bb1bd3076310e3657c3",
           "expectedMirrorOf": "development-steward.codex",
           "install": "symlink"
         },
@@ -1876,7 +1876,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.20.0/skills/internal/development-steward",
           "destination": ".gemini/config/skills/development-steward",
-          "folderSha256": "b1598c520df5eef41bda78d101f1b94cf875e2d20e2d875f78fed0838de813ef",
+          "folderSha256": "3164bcd9151674e77b11abdadcfeda85dafd1c1f3e2a1bb1bd3076310e3657c3",
           "expectedMirrorOf": "development-steward.codex",
           "install": "symlink"
         }

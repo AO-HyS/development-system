@@ -22,14 +22,15 @@ const MAX_CONFIG_BYTES = 2 * 1024 * 1024;
 const CANONICAL_ALIASES = new Map([
   ['mercadopago-mcp-server', 'mercadopago'],
 ]);
-const PKG_SPEC_RE = /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+(?:@[0-9a-z.-]+)?$/i;
+const PKG_SPEC_RE = /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+(?:@(?:latest|[~^]?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?))?$/i;
+const SEMVER_DEP_RE = /^[~^]?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/i;
 
 /** @param {string} raw */
 function sanitizeUrl(raw) {
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    return `${parsed.origin}${parsed.pathname}`;
+    return parsed.origin;
   } catch {
     return null;
   }
@@ -61,31 +62,55 @@ function extractSafePackageAndUrl(cmd, args) {
   let packageSpec = null;
   let urlBase = null;
 
-  for (let i = 0; i < args.length; i += 1) {
-    const token = String(args[i] ?? '');
-    if (!token) continue;
-    if (token.startsWith('http://') || token.startsWith('https://')) {
-      const clean = sanitizeUrl(token);
-      if (clean && !urlBase) urlBase = clean;
-      continue;
-    }
-    // Skip flags and flag arguments (e.g. --header, -H, --token) to never echo values.
-    if (token.startsWith('-')) {
-      if (
-        !token.includes('=') &&
-        /^--(header|auth|token|key|secret|password|cookie)$/i.test(token)
-      ) {
-        i += 1;
+  if (baseCmd === 'mcp-remote') {
+    for (const raw of args) {
+      const token = String(raw ?? '');
+      if (token.startsWith('http://') || token.startsWith('https://')) {
+        const clean = sanitizeUrl(token);
+        if (clean) {
+          urlBase = clean;
+          break;
+        }
       }
-      continue;
     }
-    if (baseCmd === 'npx' && !packageSpec && PKG_SPEC_RE.test(token)) {
-      packageSpec = token;
-    }
+    return { packageSpec: null, urlBase };
   }
 
-  if (!packageSpec && baseCmd && baseCmd !== 'npx' && baseCmd !== 'mcp-remote') {
-    packageSpec = baseCmd;
+  if (baseCmd === 'npx') {
+    let candidate = null;
+    for (let i = 0; i < args.length; i += 1) {
+      const token = String(args[i] ?? '');
+      if (!token) continue;
+      if (token === '--') {
+        candidate = String(args[i + 1] ?? '');
+        break;
+      }
+      if (token === '-p' || token === '--package') {
+        candidate = String(args[i + 1] ?? '');
+        break;
+      }
+      if (token.startsWith('--package=')) {
+        candidate = token.slice('--package='.length);
+        break;
+      }
+      if (token.startsWith('-')) {
+        // Leading npx boolean flags only; stop scanning if an unknown option appears.
+        if (!/^(-y|--yes|-q|--quiet|--no-install|--prefer-offline|--no)$/.test(token)) {
+          break;
+        }
+        continue;
+      }
+      candidate = token;
+      break;
+    }
+    if (candidate) {
+      packageSpec = PKG_SPEC_RE.test(candidate) ? candidate : 'unknown';
+    }
+    return { packageSpec, urlBase: null };
+  }
+
+  if (baseCmd) {
+    packageSpec = PKG_SPEC_RE.test(baseCmd) ? baseCmd : 'unknown';
   }
   return { packageSpec, urlBase };
 }
@@ -249,7 +274,9 @@ function readPinnedPackages(homeDir) {
     /** @type {Record<string, string>} */
     const packages = {};
     for (const [k, v] of Object.entries(deps)) {
-      if (typeof v === 'string') packages[k] = v;
+      if (typeof v === 'string') {
+        packages[k] = SEMVER_DEP_RE.test(v.trim()) ? v.trim() : 'unknown';
+      }
     }
     return { status: 'ok', packages };
   } catch {
