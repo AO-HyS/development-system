@@ -3126,14 +3126,14 @@
           "destination": ".agents/skills/shadcn",
           "expectedMirrorOf": null,
           "sourceDirectory": "artifacts/4.16.0/skills/external/shadcn",
-          "folderSha256": "f85363484ced461efd8cc7af07be0401115307f02b1281b20a3dd0caf76bce6a"
+          "folderSha256": "2ecc5160128a44ab08d81e6683536a0c33075f0a3bcd7100f9c52a7e75624142"
         },
         {
           "id": "shadcn.claude",
           "harness": "claude",
           "sourceDirectory": "artifacts/4.16.0/skills/external/shadcn",
           "destination": ".claude/skills/shadcn",
-          "folderSha256": "f85363484ced461efd8cc7af07be0401115307f02b1281b20a3dd0caf76bce6a",
+          "folderSha256": "2ecc5160128a44ab08d81e6683536a0c33075f0a3bcd7100f9c52a7e75624142",
           "expectedMirrorOf": "shadcn.codex",
           "install": "symlink"
         },
@@ -3142,7 +3142,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.16.0/skills/external/shadcn",
           "destination": ".gemini/config/skills/shadcn",
-          "folderSha256": "f85363484ced461efd8cc7af07be0401115307f02b1281b20a3dd0caf76bce6a",
+          "folderSha256": "2ecc5160128a44ab08d81e6683536a0c33075f0a3bcd7100f9c52a7e75624142",
           "expectedMirrorOf": "shadcn.codex",
           "install": "symlink"
         }

@@ -26,26 +26,23 @@ export function lineageNext({ lineage, moved, pendingCritical }) {
  * `gpt-6.3-astra` `xhigh` when not written by Codex/Astra (including Neon and Claude), and on independent
  * `gemini-4-neon` `high` when Codex/Astra authored the change — never degrading to the author's family and never
  * using banned Fable 5.2. One fresh read-only pass for concrete-harm P0/P1 findings plus at most one confirmation.
- * @param {{lineage: LineageView | null, lineageError: string, prKey: string, head: string, exempt?: boolean, moved: boolean, rejected?: string[], receipt?: string, reviewer?: {reviewer: "astra" | "neon" | "fable" | "sol", reason: string, degraded?: boolean}}} input
+ * @param {{lineage: LineageView | null, lineageError: string, prKey: string, head: string, exempt?: boolean, moved: boolean, rejected?: string[], receipt?: string, author?: string, reviewer?: {reviewer: "astra" | "neon" | "fable" | "sol", reason: string, degraded?: boolean}}} input
  */
-export function solNextStep({ lineage, lineageError, prKey, head, exempt = false, moved, rejected = [], receipt, reviewer = { reviewer: "astra", reason: "", degraded: false } }) {
+export function solNextStep({ lineage, lineageError, prKey, head, exempt = false, moved, rejected = [], receipt, author, reviewer = { reviewer: "astra", reason: "", degraded: false } }) {
+  if (!author) return `Identifica quién escribió el cambio con development-system review brief --pr ${prKey} --autor <codex|astra|neon|claude> antes de elegir lector.`;
   const neon = reviewer.reviewer === "neon";
   const reviewerFlag = neon ? "neon" : "astra";
   const reviewerLabel = neon ? "Gemini 4 Neon High" : "Codex gpt-6.3-astra xhigh";
   // 2.15.0: every finding says live or latent; a confirmation round closes or repeats each live critical finding.
   const owed = lineage?.lastRound?.liveCritical ?? [];
   /** @param {string} scope */
-  const record = (scope) => `development-system review record --pr ${prKey} --reviewer ${reviewerFlag} --observed-model <id> --head ${head} --scope ${scope} --result <blocking|non-blocking|none> --thread <hilo> --finding <id>:<ruta>@<prior|fix-induced|new>/<dominio crítico|none>/<live|latent>${scope === "fix-diff" && owed.length ? ` y, por cada hallazgo crítico vivo (${owed.join(", ")}), --closes <id> si quedó cerrado o el mismo id repetido como --finding ...@prior/<dominio>/live si sigue abierto` : ""}`;
+  const record = (scope) => `development-system review record --pr ${prKey} --reviewer ${reviewerFlag} --autor ${author} --observed-model <id> --observed-effort ${neon ? "high" : "xhigh"} --head ${head} --scope ${scope} --result <blocking|non-blocking|none> --thread <hilo> --finding <id>:<ruta>@<prior|fix-induced|new>/<dominio crítico|none>/<live|latent>${scope === "fix-diff" && owed.length ? ` y, por cada hallazgo crítico vivo (${owed.join(", ")}), --closes <id> si quedó cerrado o el mismo id repetido como --finding ...@prior/<dominio>/live si sigue abierto` : ""}`;
   /** @param {string} scope @param {string} [extra] */
   const reserve = (scope, extra = "") => `development-system review reserve --pr ${prKey} --scope ${scope} --request-key <clave>${extra} (un delegate_task con "Review kind: pr" la reserva solo)`;
-  const brief = `; el paquete del revisor sale de development-system review brief --pr ${prKey}`;
+  const brief = `; el paquete del revisor sale de development-system review brief --pr ${prKey} --autor ${author}`;
   const lead = reviewer.reason ? `Ronda crítica (${reviewer.reason}) con ${reviewerLabel}: ` : "";
-  const crossFamily = neon
-    ? " (lector independiente Gemini 4 Neon High porque escribió Codex/Astra; proveedor explícito sin switch y sin degradar a la familia del autor)"
-    : "; si escribió Codex o Astra, corre la lectura independiente con Gemini 4 Neon High (proveedor explícito sin switch; nunca degradar a la familia del autor) y regístrala con --reviewer neon --observed-model <id>";
-  const fallback = neon
-    ? ""
-    : "; si codex-review devuelve un recibo fallback_required y el autor no es Claude, el rol nativo de respaldo es reviewer (Opus high) o reviewer-medium (Opus medium) con recibo; nunca Fable 5.2 (vetado) ni la familia del autor";
+  const crossFamily = " (lector independiente, confirma modelo y esfuerzo ejecutados)";
+  const fallback = " Si se interrumpe, conserva el intento y evita atribuirle un dictamen.";
   if (!lineage) return `no pude leer el linaje de la rama (${lineageError}): espera unos minutos y vuelve a correr pr-review-status; si persiste, reporta el bloqueo en tu avance y sigue con otro trabajo`;
   const mine = lineage.pending.find((reservation) => reservation.pr === prKey.toLowerCase());
   if (mine) return `${lead}la ronda ${mine.slot} (${mine.scope}) ya está reservada para este PR: cuando el revisor independiente (${reviewerLabel}) termine, regístrala con ${record(mine.scope)}${fallback}${crossFamily}`;
@@ -79,9 +76,10 @@ export function solNextStep({ lineage, lineageError, prKey, head, exempt = false
  * @param {{prKey: string, head: string, scope: "full" | "fix-diff", from?: string, slot: number, budget?: number, receipt?: string, cases?: {result: string, text: string}[], listed?: {id: string, paths: string[], round: number, pr: string, disposition?: {outcome: string, commit?: string, note?: string}}[], rejected?: {id: string, path: string, finding: string}[], hard?: string, author?: string}} input
  */
 export function reviewerBrief({ prKey, head, scope, from, slot, budget = BUDGET, receipt, cases = [], listed = [], rejected = [], hard = "", author }) {
+  if (!author || !["astra", "codex", "claude", "neon"].includes(author)) throw new Error("Identifica al autor antes de elegir lector");
   const lines = [
     "Review kind: pr",
-    ...(author ? [`Author: ${author}`] : []),
+    `Author: ${author}`,
     `PR: ${prKey}`,
     `Review scope: ${scope}`,
     ...(hard ? [`Review difficulty: hard: ${hard}`] : []),

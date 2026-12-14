@@ -2,7 +2,7 @@
 // Manual evidence of the same control at different opportunities. No transcript,
 // network, package execution, automatic grading or changes to the retro ledger.
 import { createHash } from 'node:crypto';
-import { lstatSync, opendirSync } from 'node:fs';
+import { lstatSync, opendirSync, readlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -27,10 +27,17 @@ function valid(entry) {
     typeof entry.revision === 'string' && hash.test(entry.revision) && instant(entry.en) === entry.en;
 }
 
+/** @param {string} home */
+function privateRoot(home) {
+  const path = resolve(home, '.development-system/private');
+  const alias = process.platform === 'darwin' && path.match(/^\/(?:tmp|var)\//)?.[0].slice(0,-1);
+  return alias && lstatSync(alias, {throwIfNoEntry:false})?.isSymbolicLink() && readlinkSync(alias) === 'private'+alias ? '/private'+path : path;
+}
+
 /** Only a fixed, private, local evidence root. Never accept an arbitrary path from a card.
  * @param {string} home @param {string} path @param {{remaining:number}} budget */
 function fingerprint(home, path, budget) {
-  const root = resolve(home, '.development-system/private');
+  const root = privateRoot(home);
   if (typeof path !== 'string' || !resolve(path).startsWith(root + sep) || resolve(path) !== path)
     throw new Error('guarda el recibo en el directorio privado de Development System');
   return digest(local(path, 4 * 1024 * 1024, 0, budget));
@@ -55,7 +62,7 @@ export function contrast(home, card, data) {
 
 /** @param {string} home @param {string|Set<string>|undefined} repo */
 function collect(home, repo) {
-  const dir = resolve(home, '.development-system/private/tarjetas');
+  const dir = resolve(privateRoot(home), 'tarjetas');
   const budget = { remaining: 64 * 1024 * 1024 };
   /** @type {Row[]} */
   const rows = [];
@@ -108,17 +115,26 @@ function summarize(rows, partial) {
   return Array.from(groups, ([key, all]) => {
     const changes = all.filter(r => r.resultado === 'ajuste');
     const start = changes.length === 1 ? changes[0] : null;
-    const cases = new Set(), proofs = new Set(), cards = new Set();
+    const cases = new Set(), proofs = new Set(), cards = new Set(), warnings = new Set();
     let repeated = 0, validCases = 0, blocked = 0, failed = 0, alarms = 0, missing = 0, later = 0;
     let minutes = 0, measured = 0, prompts = 0, withPrompts = 0;
     for (const row of all.sort((a,b) => a.en.localeCompare(b.en))) {
       if (row.resultado === 'ajuste') continue;
+      // Count a bad outcome once per proof even if it cannot establish
+      // improvement. A later failure often reuses the original case name.
+      if (row.resultado === 'recaida' || row.resultado === 'falsa-alarma') {
+        const warning = row.resultado+':'+row.sha256;
+        if (!warnings.has(warning)) {
+          warnings.add(warning);
+          if (row.resultado === 'recaida') failed++;
+          else alarms++;
+        }
+      }
       if (!start || row.en <= start.en || start.sha256 === row.sha256) { missing++; continue; }
-      if (cases.has(row.caso) || proofs.has(row.sha256)) { repeated++; continue; }
-      cases.add(row.caso); proofs.add(row.sha256);
+      const sample = row.tarjeta+':'+row.caso;
+      if (cases.has(sample) || proofs.has(row.sha256)) { repeated++; continue; }
+      cases.add(sample); proofs.add(row.sha256);
       if (row.resultado === 'sin-verificar') { missing++; continue; }
-      if (row.resultado === 'recaida') failed++;
-      if (row.resultado === 'falsa-alarma') alarms++;
       if (row.resultado === 'bloqueado') blocked++;
       if (row.resultado === 'valido') validCases++;
       if (row.tarjeta !== start.tarjeta && row.abierta > start.en) later++;

@@ -274,6 +274,19 @@ export function policyRecordProblem(record) {
   return undefined;
 }
 
+/** The same decision applies to new records and when reading them back from disk.
+ * @param {{author?:unknown, reviewer?:unknown, observedModel?:unknown, observedEffort?:unknown}} input */
+export function reviewIdentityProblem({ author, reviewer, observedModel, observedEffort }) {
+  if (typeof author !== "string" || !["codex", "astra", "claude", "neon"].includes(author)) return "Indica --autor codex|astra|claude|neon";
+  const expected = reviewerFor({ author }).reviewer;
+  if (reviewer !== expected) return "El autor requiere lector independiente --reviewer " + expected;
+  const effort = expected === "astra" ? "xhigh" : "high";
+  const models = expected === "astra" ? ["gpt-6.3-astra"] : ["gemini-4-neon", "gemini-4-neon-high", "google-ai-ultra/gemini-4-neon"];
+  if (typeof observedModel !== "string" || !models.includes(observedModel)) return "Confirma --observed-model " + models[0];
+  if (observedEffort !== effort) return "Confirma --observed-effort " + effort;
+  return "";
+}
+
 /** The model a non-legacy round observed at runtime (a model id or `unknown`): printable, no spaces. */
 export const OBSERVED_MODEL = /^[\x21-\x7e]{1,200}$/;
 const EXTENDED_REVIEWERS = new Set(["astra", "neon", "fable"]);
@@ -294,6 +307,10 @@ export function fableRound(record) {
   if ("observedModel" in record && (typeof record.observedModel !== "string" || !OBSERVED_MODEL.test(record.observedModel))) {
     return { problem: "round observedModel is not a model id or unknown" };
   }
-  const { observedModel, ...rest } = record;
+  if (reviewer === "astra" || reviewer === "neon") {
+    const problem = reviewIdentityProblem(record);
+    if (problem) return { problem };
+  } else if ("author" in record || "observedEffort" in record) return { problem: "legacy round with new identity fields" };
+  const { observedModel, author, observedEffort, ...rest } = record;
   return { row: { ...rest, reviewer: "sol" } };
 }

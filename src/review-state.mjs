@@ -39,7 +39,7 @@ const REQUEST_KEY = /^[\x21-\x7e]{1,200}$/;
 /**
  * @typedef {{id: string, paths: string[], origin?: "prior" | "fix-induced" | "new", critical?: string, exposure?: "live" | "latent"}} Finding
  * @typedef {{round: number, id: string, pr?: string}} Closure
- * @typedef {{type: "round", pr: string, reviewer: "astra" | "neon" | "sol" | "fable", round: number, head: string, scope: "full" | "fix-diff", result: "blocking" | "non-blocking" | "none", thread: string, findings: Finding[], recordedAt: string, operatorApproval?: string, slot?: number, from?: string, approvalId?: string, observedModel?: string, closes?: Closure[]}} RoundRecord
+ * @typedef {{type: "round", pr: string, reviewer: "astra" | "neon" | "sol" | "fable", round: number, head: string, scope: "full" | "fix-diff", result: "blocking" | "non-blocking" | "none", thread: string, findings: Finding[], recordedAt: string, operatorApproval?: string, slot?: number, from?: string, approvalId?: string, observedModel?: string, author?: string, observedEffort?: string, closes?: Closure[]}} RoundRecord
  * @typedef {{type: "exemption", pr: string, reviewer: "sol", head: string, exempt: "docs-only" | "low-risk", reason: string, recordedAt: string}} ExemptionRecord
  * @typedef {{type: "coverage", pr: string, from: string, to: string, findings: string[], verdict: "fix-only" | "out-of-scope", note: string, recordedAt: string}} CoverageRecord
  * @typedef {{type: "waiver", pr: string, head: string, quote: string, recordedAt: string}} WaiverRecord

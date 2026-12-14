@@ -17,7 +17,7 @@ import {
   COVERAGE_ID, EXEMPTIONS, FINDING_FORM, OBSERVED_MODEL, RESULTS, SCOPES, SHA, THREAD, VERDICTS,
   append, classifyFindings, confirmationList, containedIn, lineageState, lineageSummary, list, locate, parseFinding, readReviewRecords, recordProblem, resolveLineage, roundBudget, sequenceProblem, slotOf, text, verifyHead, withFileLock,
 } from "./review-state.mjs";
-import { admission, isCritical } from "./review-policy.mjs";
+import { admission, isCritical, reviewIdentityProblem } from "./review-policy.mjs";
 
 export { approveReview, classifyFindings, ledgerLines, parseFinding, readReviewRecords, releaseReservation, reserveReview, voidReviewLine, withFileLock } from "./review-state.mjs";
 
@@ -62,19 +62,16 @@ function appendChecked(home, key, file, record) {
  * 2.15.0: every finding says live or latent, and that mark decides the result. When the round before left live
  * critical findings open, this one is their confirmation: each is named in `closes` (its fix is in the head that was
  * read, or its rejection stands) or repeated with the same id as a live critical finding; anything else is refused.
- * @param {{home: string, pr?: string, reviewer?: string, observedModel?: string, head?: string, scope?: string, result?: string, thread?: string, findings?: string[] | string, closes?: string[], exempt?: string, reason?: string, operatorApproval?: string, from?: string, dryRun?: boolean}} options
+ * @param {{home: string, pr?: string, reviewer?: string, author?: string, observedEffort?: string, observedModel?: string, head?: string, scope?: string, result?: string, thread?: string, findings?: string[] | string, closes?: string[], exempt?: string, reason?: string, operatorApproval?: string, from?: string, dryRun?: boolean}} options
  */
-export function recordReview({ home, pr, reviewer, observedModel, head, scope, result, thread, findings, closes = [], exempt, reason, operatorApproval, from, dryRun = false }) {
+export function recordReview({ home, pr, reviewer, author, observedEffort, observedModel, head, scope, result, thread, findings, closes = [], exempt, reason, operatorApproval, from, dryRun = false }) {
   if (operatorApproval !== undefined) throw new Error(OPERATOR_APPROVAL_MOVED);
   const { key, file } = locate(home, pr);
   if (reviewer === "fable") throw new Error("Fable 5.2 is banned: record new rounds with --reviewer astra (Codex gpt-6.3-astra xhigh) or --reviewer neon (Gemini 4 Neon high when Codex/Astra writes)");
   if (!exempt && reviewer === "sol") throw new Error("Sol se conserva solo para el historial y exenciones");
   if (!exempt && (reviewer === "astra" || reviewer === "neon")) {
-    const expected = reviewer === "astra" ? "gpt-6.3-astra" : "gemini-4-neon";
-    // Antigravity records the level in the turn identifier. Pi includes the account.
-    if (observedModel !== expected && !(reviewer === "neon" &&
-      ["gemini-4-neon-high", "google-ai-ultra/gemini-4-neon"].includes(observedModel ?? "")))
-      throw new Error("Confirma el modelo ejecutado antes de registrar la lectura (" + expected + ")");
+    const problem = reviewIdentityProblem({ author, reviewer, observedModel, observedEffort });
+    if (problem) throw new Error(problem);
   }
   if (reviewer !== "astra" && reviewer !== "neon" && reviewer !== "sol") throw new Error("review record needs --reviewer astra or --reviewer neon (or legacy --reviewer sol)");
   if (observedModel !== undefined && reviewer !== "astra" && reviewer !== "neon") throw new Error("--observed-model applies to --reviewer astra or --reviewer neon");
@@ -158,7 +155,7 @@ export function recordReview({ home, pr, reviewer, observedModel, head, scope, r
     const record = {
       type: "round", pr: key, reviewer: /** @type {RoundRecord["reviewer"]} */ (reviewer), round, head, scope: /** @type {RoundRecord["scope"]} */ (scope), result: classified.result, thread: /** @type {string} */ (text(thread)), findings: parsed, recordedAt,
       ...(reservation.slot !== round ? { slot: reservation.slot } : {}), ...(start ? { from: start } : {}), ...(reservation.approvalId ? { approvalId: reservation.approvalId } : {}),
-      ...((reviewer === "astra" || reviewer === "neon") && observedModel !== undefined ? { observedModel } : {}), ...(closures.length ? { closes: closures } : {}),
+      ...((reviewer === "astra" || reviewer === "neon") && observedModel !== undefined ? { author, observedModel, observedEffort } : {}), ...(closures.length ? { closes: closures } : {}),
     };
     if (slotOf(record) !== reservation.slot) throw new Error(`refusing to record: slot ${slotOf(record)} does not match reservation slot ${reservation.slot}`);
     if (dryRun) {

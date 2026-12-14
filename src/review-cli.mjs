@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 
 /** @type {Record<string, Record<string, string>>} */
 const FLAGS = {
-  record: { "--home": "home", "--pr": "pr", "--reviewer": "reviewer", "--observed-model": "observedModel", "--head": "head", "--scope": "scope", "--result": "result", "--thread": "thread", "--exempt": "exempt", "--reason": "reason", "--from": "from", "--operator-approval": "operatorApproval" },
+  record: { "--home": "home", "--pr": "pr", "--reviewer": "reviewer", "--autor": "author", "--observed-effort": "observedEffort", "--observed-model": "observedModel", "--head": "head", "--scope": "scope", "--result": "result", "--thread": "thread", "--exempt": "exempt", "--reason": "reason", "--from": "from", "--operator-approval": "operatorApproval" },
   coverage: { "--home": "home", "--pr": "pr", "--from": "from", "--to": "to", "--findings": "findings", "--verdict": "verdict", "--note": "note" },
   reserve: { "--home": "home", "--pr": "pr", "--scope": "scope", "--request-key": "requestKey", "--packet-hash": "packetHash", "--approval-id": "approvalId", "--redesign": "redesign", "--critical-thread": "criticalThread" },
   approve: { "--home": "home", "--pr": "pr", "--slot": "slot", "--scope": "scope", "--quote": "quote", "--source-ref": "sourceRef" },
@@ -20,10 +20,11 @@ const FLAGS = {
 };
 
 /**
- * The reviewer packet for the PR's next review round (Fable or Sol), read from the gate's own state (read-only).
+ * The reviewer packet for the PR's next review round (Astra or Neon), read from the gate's own state (read-only).
  * @param {{home: string, pr?: string, author?: string}} options
  */
 async function reviewBrief({ home, pr, author }) {
+  if (!author) throw new Error("review brief necesita --autor codex|astra|neon|claude");
   if (!pr) throw new Error("review brief needs --pr <owner/repo#number | PR URL>");
   const { prReviewStatus } = await import("./pr-review-status.mjs");
   const { reviewerBrief } = await import("./review-next.mjs");
@@ -84,7 +85,7 @@ export async function runReviewCommand(argv) {
   /** @param {any} result @param {(result: any) => string} format */
   const done = (result, format) => ({ result, output: json ? JSON.stringify(result) : format(result), json });
   if (subcommand === "record" && values.operatorApproval !== undefined) throw new Error(reviews.OPERATOR_APPROVAL_MOVED);
-  if (subcommand === "record") return done(reviews.recordReview({ home, pr: values.pr, reviewer: values.reviewer, observedModel: values.observedModel, head: values.head, scope: values.scope, result: values.result, thread: values.thread, findings, closes, exempt: values.exempt, reason: values.reason, from: values.from, dryRun }), reviews.formatReviewRecord);
+  if (subcommand === "record") return done(reviews.recordReview({ home, pr: values.pr, reviewer: values.reviewer, author: values.author, observedEffort: values.observedEffort, observedModel: values.observedModel, head: values.head, scope: values.scope, result: values.result, thread: values.thread, findings, closes, exempt: values.exempt, reason: values.reason, from: values.from, dryRun }), reviews.formatReviewRecord);
   if (subcommand === "coverage") return done(reviews.recordCoverage({ home, pr: values.pr, from: values.from, to: values.to, findings: values.findings === undefined ? [] : values.findings.split(",").map((item) => item.trim()).filter(Boolean), verdict: values.verdict, note: values.note }), reviews.formatReviewRecord);
   if (subcommand === "waive") return done(reviews.waiveReview({ home, pr: values.pr, head: values.head, quote: values.quote }), reviews.formatReviewRecord);
   if (subcommand === "dispose" || subcommand === "advance") {

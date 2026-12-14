@@ -31,3 +31,11 @@ que rigió cada día. Ningún recuento mide por sí mismo la calidad del product
 
 Para comparar por resultado usa [la guía de entrega](entrega.md). Los controles
 de fusión se describen en [listo](listo.md).
+
+En la revisión de un PR indica la familia con `review brief --pr <ref> --autor
+codex|astra|neon|claude`. Para guardar la ronda, `review record` exige el
+mismo autor, `--observed-model` y `--observed-effort`. Contrasta el resultado
+del proveedor con el encargo antes de registrar. La herramienta valida la
+coherencia de lo declarado. Una reserva o un modelo solicitado por sí solos
+dejan la lectura pendiente. La política de Claude conserva el guardián
+opcional sin conectar automáticamente sus hooks.

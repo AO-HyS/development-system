@@ -542,8 +542,8 @@ async function agentCall() {
       if (ti.resume !== undefined) deny('Primary visual review requires a fresh Agent; resume is forbidden.', { ...entry, blockedBy: 'primary-visual-fresh' });
       if (/^\s*(Owned paths|Writer|Source writes):/mi.test(prompt) || ti.writer === true) deny('Primary visual review is independent read-only critique; source ownership is forbidden.', { ...entry, blockedBy: 'primary-visual-ownership' });
       const visualAuthor = authorFromPacket(prompt);
-      if (visualAuthor && /\b(?:opus|claude-opus)\b/i.test(visualAuthor)) {
-        deny(`Primary visual-reviewer runs on Opus 5.5 High, which matches Author "${visualAuthor}". When Opus is the author, dispatch independent Gemini 4 Neon High via explicit delegate_task (no silent provider switch).`, { ...entry, author: visualAuthor, blockedBy: 'primary-visual-same-author' });
+      if (!modelFamily(visualAuthor) || modelFamily(visualAuthor) === 'claude') {
+        deny(`The Opus visual reviewer requires a known non-Claude author. For Claude, dispatch independent Gemini 4 Neon High via explicit delegate_task (no silent provider switch).`, { ...entry, author: visualAuthor, blockedBy: 'primary-visual-same-author' });
       }
       allow(null, { ...entry, jev: 'skipped', why: 'fresh independent primary visual critique' });
     }
@@ -563,7 +563,7 @@ async function agentCall() {
       try {
         if (ti.resume !== undefined) throw new Error('fallback requires a fresh Agent; resume is forbidden');
         const fallbackAuthor = authorFromPacket(prompt);
-        if (['review', 'visual'].includes(role.family) && modelFamily(fallbackAuthor) === 'claude') {
+        if (['review', 'visual'].includes(role.family) && (!modelFamily(fallbackAuthor) || modelFamily(fallbackAuthor) === 'claude')) {
           throw new Error(`cannot degrade ${type} fallback to Claude/Opus when Author "${fallbackAuthor}" is in the Claude family; select an explicit independent cross-family provider without silent switch`);
         }
         receipt = fallbackReceipt(prompt, type);
@@ -1128,18 +1128,24 @@ async function delegateCall() {
     if (!kind) deny('A review delegate_task needs a `Review kind: pr|plan|visual` line; a PR review also needs `PR: owner/repo#N` and `Review scope: full|fix-diff`.', { ...entry, blockedBy: 'review-kind' });
     const normalized = kind.toLowerCase();
     if (!['pr', 'plan', 'visual'].includes(normalized)) deny(`Review kind must be pr, plan or visual (got "${kind}").`, { ...entry, blockedBy: 'review-kind' });
-    if (targetModel && BANNED_MODEL.test(targetModel)) {
+    if (!authorFam || !targetModel || !targetProvider || !targetEffort) {
+      deny('A review needs an identified Author and explicit provider, model and effort. Inherited targets cannot establish independence.', { ...entry, blockedBy: 'review-identity' });
+    }
+    if (BANNED_MODEL.test(targetModel)) {
       deny(`Target review model "${targetModel}" is banned in Development System policy. Use Codex gpt-6.3-astra xhigh (non-Codex/Astra authors) or independent Gemini 4 Neon high (Codex/Astra authors); pixel judges are ONLY Opus 5.5 high or independent Gemini 4 Neon high.`, { ...entry, blockedBy: 'banned-model' });
     }
     const isAstra = /(?:^|\/)gpt-6\.3-astra$/i.test(targetModel);
     const isNeon = /(?:^|\/)gemini-4-neon$/i.test(targetModel);
     const isOpus = /(?:^|\/)claude-opus-5-5$/i.test(targetModel);
     if (normalized === 'visual') {
-      if (targetModel && !isOpus && !isNeon) {
+      if (/^codex(?:$|-|_)/i.test(targetProvider)) {
+        deny('Pixel judges require an explicit Opus or Neon provider.', { ...entry, blockedBy: 'visual-provider' });
+      }
+      if (!isOpus && !isNeon) {
         deny(`Pixel/visual judges are ONLY claude-opus-5-5 high (default) or independent gemini-4-neon high when Opus is author (got "${targetModel}").`, { ...entry, blockedBy: 'visual-judge-model' });
       }
-      if (author && /\b(?:opus|claude-opus)\b/i.test(author) && targetFam === 'claude') {
-        deny(`Same-author pixel judge denied: Author "${author}" is Opus, so dispatch independent gemini-4-neon high via an explicit non-Claude provider (no silent provider switch).`, { ...entry, blockedBy: 'same-family-visual' });
+      if (authorFam === 'claude' && targetFam === 'claude') {
+        deny(`Same-author pixel judge denied: Author "${author}" is in the Claude family, so dispatch independent gemini-4-neon high via an explicit non-Claude provider (no silent provider switch).`, { ...entry, blockedBy: 'same-family-visual' });
       }
       if (authorFam === 'gemini' && targetFam === 'gemini') {
         deny(`Same-family pixel judge denied: Author "${author}" is in the Gemini/Neon family, so dispatch independent claude-opus-5-5 high (no silent provider switch).`, { ...entry, blockedBy: 'same-family-visual' });
@@ -1155,8 +1161,7 @@ async function delegateCall() {
         : 'codex / gpt-6.3-astra xhigh through the explicit codex provider';
       deny(`Same-family review denied: Author "${author}" matches reviewer family "${targetFam}". Use ${expected} (no silent provider switch, never degrade to the author's family).`, { ...entry, blockedBy: 'same-family-review' });
     }
-    if (normalized === 'plan') allow(null, entry);
-    if (targetModel) {
+    {
       if (!isAstra && !isNeon) {
         deny(`P0/P1 PR risk review uses codex / gpt-6.3-astra xhigh (when not written by Codex/Astra) or independent gemini-4-neon high (when Codex/Astra writes); got "${targetModel}".`, { ...entry, blockedBy: 'review-model' });
       }
@@ -1183,10 +1188,11 @@ async function delegateCall() {
         }
       }
     }
+    if (normalized === 'plan') allow(null, entry);
     const requestKey = typeof ti.clientRequestId === 'string' && ti.clientRequestId.trim() ? ti.clientRequestId.trim() : null;
     const { reservation, slot, logged } = await reservePrReview(task, entry, requestKey, 'delegate_task', requestKey ?? input.tool_use_id);
     const recFlag = isNeon ? 'neon' : 'astra';
-    allow(`Review brake: ${slot}. Record the round with development-system review record --pr ${reservation.pr} --reviewer ${recFlag} --observed-model <id|unknown> --scope ${reservation.scope} ... once the reviewer answers.`, logged);
+    allow(`Review brake: ${slot}. Record the round with development-system review record --pr ${reservation.pr} --reviewer ${recFlag} --autor ${authorFam === 'gemini' ? 'neon' : authorFam} --observed-model <id> --observed-effort ${isNeon ? 'high' : 'xhigh'} --scope ${reservation.scope} ... once the reviewer answers.`, logged);
   } catch (error) {
     // Inside the review branch an internal error denies; the global catch-and-allow is for every other call.
     deny(`Review brake error: ${String(error?.message ?? error).split('\n')[0].slice(0, 300)}`, { ...entry, blockedBy: 'review-brake-error' });
@@ -1214,7 +1220,7 @@ function coachStepIsRead(words) {
 // (subshells, `||`) is neutral.
 function coachKind(tool) {
   if (['Read', 'Grep', 'Glob'].includes(tool)) return 'read';
-  if (tool === 'Agent' || /^mcp__t3[-_]code__delegate_task$/.test(tool)) return 'reset';
+  if (tool === 'Agent' || /^mcp__t3[-_]code(?:_direct)?__delegate_task$/.test(tool)) return 'reset';
   if (tool !== 'Bash') return null;
   let parts = splitList(String(input.tool_input?.command ?? '').trim());
   if (!parts) return null;
@@ -1345,7 +1351,7 @@ try {
   // Any coach failure falls through to the guard's own decision with no coach output.
   try { coach(); } catch { coachNote = null; coachOnAllow = null; }
   if (input.tool_name === 'Agent') await agentCall();
-  if (/^mcp__t3[-_]code__delegate_task$/.test(String(input.tool_name ?? '')) && input.hook_event_name !== 'PostToolUse') await delegateCall();
+  if (/^mcp__t3[-_]code(?:_direct)?__delegate_task$/.test(String(input.tool_name ?? '')) && input.hook_event_name !== 'PostToolUse') await delegateCall();
   if ((input.tool_name === 'Read' && IMAGE.test(String(input.tool_input?.file_path ?? ''))) || SCREENSHOT_TOOL.test(String(input.tool_name ?? ''))) imageCall();
   // Every other call passes untouched; only a coach note, when one is due, becomes context.
   allow(null, null);

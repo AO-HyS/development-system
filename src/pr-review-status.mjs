@@ -610,7 +610,8 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
   /** @type {"invalid" | "exempt" | "exemption-stale" | "missing" | "blocking" | "approved" | "covered" | "not-covered" | "waived" | "advanced"} */
   let solState;
   const gap = chainGap(rounds);
-  if (recordsError || (exemption && rounds.length)) solState = "invalid";
+  const authorMismatch = lastRound?.author && author && reviewerWith(false, author).reviewer !== lastRound.reviewer;
+  if (recordsError || authorMismatch || (exemption && rounds.length)) solState = "invalid";
   else if (exemption) solState = exemption.head === head ? "exempt" : "exemption-stale";
   else if (!lastRound) solState = "missing";
   // Rounds chain by complete intervals: a fix-diff that did not start at the previous round's head left commits unread.
@@ -691,7 +692,7 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
   const receipt = ["ok", "nonvisual"].includes(behavioralEvidence.state) ? evidenceReceipts.at(-1)?.path : undefined;
   const siguiente = gateNextAction(step, { toDevelop, production, stackBase: toDevelop && baseRef !== "develop" ? baseRef : "", prKey, owner, repo, number, head, blockingIds, exemptionHead: exemption?.head, recordsError, uncovered, advanceNote,
     open: [...stillOpen.blockers, ...rejectedNeedSol.map((thread) => ({ id: thread.id, paths: [thread.path] }))], alsoOut: undoneClosures,
-    solNext: () => solNextStep({ lineage, lineageError, prKey, head, exempt: exemptNeedsRound, moved, rejected: pendingCritical ? rejectedNeedSol.map((thread) => thread.id) : [], receipt, reviewer }) });
+    solNext: () => solNextStep({ lineage, lineageError, prKey, head, exempt: exemptNeedsRound, moved, rejected: pendingCritical ? rejectedNeedSol.map((thread) => thread.id) : [], receipt, reviewer, author }) });
   return {
     ok,
     operation: "pr-review-status",
@@ -702,7 +703,7 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
     codex: `${published.length}/${BUDGET}`,
     sol: `${rounds.length}/${solMax}${exemption ? ` (exempt ${exemption.exempt})` : ""}`,
     solNext,
-    reviewer: reviewer.reviewer,
+    reviewer: author ? reviewer.reviewer : "pending",
     reviewerReason: reviewer.reason,
     evidencia: `${behavioralEvidence.state}${evidenceRequired ? "" : " (not required)"}`,
     siguiente,
@@ -730,9 +731,9 @@ export function prReviewStatus({ pr, request = false, gate = false, home = homed
 /** @param {ReturnType<typeof prReviewStatus>} result */
 export function formatPrReviewStatus(result) {
   /** @param {string} name */
-  const reviewerShort = (name) => name === "astra" ? "Astra" : name === "neon" ? "Neon" : name === "fable" ? "Fable" : "Sol";
+  const reviewerShort = (name) => name === "pending" ? "falta autor" : name === "astra" ? "Astra" : name === "neon" ? "Neon" : name === "fable" ? "Fable" : "Sol";
   /** @param {string} name */
-  const reviewerFull = (name) => name === "astra" ? "Codex gpt-6.3-astra xhigh" : name === "neon" ? "Gemini 4 Neon High" : name === "fable" ? "Fable 5.2" : "Sol 6.1 High";
+  const reviewerFull = (name) => name === "pending" ? "falta autor" : name === "astra" ? "Codex gpt-6.3-astra xhigh" : name === "neon" ? "Gemini 4 Neon High" : name === "fable" ? "Fable 5.2" : "Sol 6.1 High";
   const lines = [`estado ${result.estado} | Codex ${result.codex} | revisión ${result.sol} (${reviewerShort(result.reviewer)}) | evidencia ${result.evidencia} | siguiente: ${result.siguiente}`];
   lines.push(`${result.pr} head ${result.head.slice(0, 12)}: Codex ${result.state}${result.headReviewed ? "" : " (head not reviewed by Codex)"}.`);
   if (result.reviewedCommits.length) lines.push(`Reviewed commits: ${result.reviewedCommits.join(", ")}`);

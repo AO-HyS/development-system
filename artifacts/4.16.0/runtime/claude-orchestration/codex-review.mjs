@@ -250,6 +250,7 @@ function authorFamily(value) {
 }
 const packetAuthor = packetLine('Author') ?? packetLine('Autor');
 const packetAuthorFamily = authorFamily(packetAuthor);
+if (mode === 'review' && !packetAuthorFamily) refuse('Identify the writer with Author: claude, neon, or codex before review.');
 if (mode === 'review' && packetAuthorFamily === 'codex') {
   refuse(`cross-family independence violation: Author "${packetAuthor}" is in the Codex/Astra family, so codex-review cannot review it. Dispatch independent Gemini 4 Neon high through an explicit non-Codex provider (no silent provider switch).`);
 }
@@ -318,7 +319,7 @@ if (reservation) {
   if (!/^[A-Za-z0-9-]{1,80}$/.test(String(reservation.id))) refuse(`review brake returned an unusable reservation id ${JSON.stringify(reservation.id)}`);
   const file = path.join(launchesDir, `${reservation.id}.json`);
   const number = String(reservation.pr).slice(String(reservation.pr).lastIndexOf('#') + 1);
-  const reconcile = `reconcile it before another launch: if the review ran, record its round (development-system review record --pr ${reservation.pr} --reviewer astra --observed-model <id|unknown> --head <sha> --scope ${reservation.scope} --result <...> --thread <...>); if it never ran, release the reservation with the owner's words (development-system review release --pr ${reservation.pr} --reservation-id ${reservation.id} --reason <why> --quote "<owner's words citing #${number}>") and reserve again with a new packet`;
+  const reconcile = `reconcile it before another launch: if the review ran, record its round (development-system review record --pr ${reservation.pr} --reviewer astra --autor ${packetAuthorFamily === 'gemini' ? 'neon' : 'claude'} --observed-model <id> --observed-effort xhigh --head <sha> --scope ${reservation.scope} --result <...> --thread <...>); if it never ran, release the reservation with the owner's words (development-system review release --pr ${reservation.pr} --reservation-id ${reservation.id} --reason <why> --quote "<owner's words citing #${number}>") and reserve again with a new packet`;
   try {
     fs.mkdirSync(launchesDir, { recursive: true, mode: 0o700 });
     fs.writeFileSync(file, `${JSON.stringify({ reservationId: reservation.id, pr: reservation.pr, slot: reservation.slot, scope: reservation.scope, taskId, runId, outDir, receiptPath: path.join(outDir, 'receipt.json'), status: 'claimed', pid: process.pid, at: new Date().toISOString() })}\n`, { flag: 'wx', mode: 0o600 });
