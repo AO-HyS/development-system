@@ -138,8 +138,10 @@ salida en un archivo nuevo, dentro de una carpeta privada fuera del repo:
 
 ### Consulta rápida en T3 para Mac
 
-Con la instalación compartida 4.15.0 o 4.16.0, ejecuta
+Con la instalación compartida 4.15.0 o 4.16.x, ejecuta
 `node scripts/estado-t3.mjs --id turno-libre --hilo <id>`.
+Los parches 4.16.x mantienen el contrato 4.16.0. El acceso comprueba la
+ruta y el lanzador de la versión exacta del paquete instalado.
 Usa `--ejecucion 3` para elegir otro turno. Por defecto lee el último.
 La tarjeta y el hilo se eligen por separado. Los pendientes son de la tarjeta
 actual. La lista de agentes solo cubre las delegaciones directas de ese turno.
