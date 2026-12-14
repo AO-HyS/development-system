@@ -57,7 +57,7 @@ colaborador; el más nuevo gana.
 
 ```
 development-system registro AO-HyS/nutri-plan#772 --sha <punta> --entorno http://localhost:3000 \
-  --lector "Sol 6.1" --lectura <hilo de la lectura> --autor "Opus 5.5" --veredicto sin-vivos \
+  --lector "Astra 6.3 xhigh" --lectura <hilo de la lectura> --autor "Opus 5.5" --veredicto sin-vivos \
   --necesario "N1: el rol negado no ve la nota" --caso "pass: N1 entré como recepción => 403 y nada escrito"
 ```
 

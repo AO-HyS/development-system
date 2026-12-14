@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+  "path": "skills/ask-sonner",
+  "localName": "ask-sonner",
+  "license": "MIT",
+  "syncedAt": "2026-12-13",
+  "files": {
+    "API.md": "0e0c44a4a28c5f2ceaefc5fb215bf75febe29166066dd502fc7a47ef390c0593",
+    "SKILL.md": "3663d2c7c47eb51c324cc95e5e842a26d954b8cf646f373afabb6f87cb3abcfb"
+  }
+}

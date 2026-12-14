@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+  "path": "skills/animate-expo",
+  "localName": "animate-expo",
+  "license": "MIT",
+  "syncedAt": "2026-12-13",
+  "files": {
+    "RECIPES.md": "31373774c7eef1d3d9f366b638fa2b722f9c730a98e292cda1aa7df2c2b39a56",
+    "SKILL.md": "3abfc71f1594215e65bee5affae5838869e2bd466c9ecf605e06771ba308c1d7"
+  }
+}

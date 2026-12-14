@@ -1,5 +1,7 @@
 // Codex review wrapper (operator-level, private).
-// Runs one independent review with sequential local-profile availability recovery on Sol 6.1 High through `codex exec` in a read-only sandbox.
+// Runs one independent P0/P1 risk review (concrete harm + max 1 fix re-check) with sequential local-profile
+// availability recovery on Codex gpt-6.3-astra xhigh through `codex exec` in a read-only sandbox (never for
+// Codex/Astra-authored packets, which require independent Gemini 4 Neon high).
 // The coordinator launches it with Bash run_in_background: true and is woken when it exits.
 // Usage: node codex-review.mjs --accounts | [--computer-use [--flow computer-use|browser-testing|video]] --packet <file> [--root <dir>] [--out <dir>] [--image <file>]...
 // A review packet needs an Objective line and a `Task-Id: <slug>` line; rounds are keyed on
@@ -42,7 +44,7 @@ const lockDir = path.join(pendingDir, '.lock');
 const roundsFile = path.join(stateDir, 'rounds.jsonl');
 const attemptsFile = path.join(stateDir, 'attempts.jsonl');
 const COMPUTER_USE_PREAMBLE = (outDir) => `You are the computer-use operator. Use Codex Computer Use on this Mac to carry out the task below and observe the real result. Take only the actions the packet authorizes; stop and report before any destructive, production, payment or customer-facing action the packet does not explicitly authorize. Do not edit repository files. Save screenshots under ${outDir}. Report what you did, what you observed, and for each acceptance line: passed, failed or not reached.`;
-const PREAMBLE = 'You are an independent reviewer. Do not edit files. Review the change described below against its requirements. Return findings ordered by severity (Critical, High, Medium, Low), each with file:line, the problem and the smallest fix. End with one line: `Verdict: merge` or `Verdict: do not merge` (plain text, as the last line).';
+const PREAMBLE = 'You are a fresh independent read-only P0/P1 risk reviewer. Do not edit files. Report ONLY P0/P1 findings with concrete harm (to users, data, money, security or runtime behavior), each with file:line, the concrete failure path and the smallest fix. Do not report style or low-severity nits. Say plainly when no P0/P1 finding blocks. End with one line: `Verdict: merge` or `Verdict: do not merge` (plain text, as the last line).';
 const VERDICT = /^Verdict: (merge|do not merge)\s*$/;
 const TASK_ID = /^\s*Task-Id:\s*([a-z0-9][a-z0-9._-]{2,79})\s*$/im;
 const PREVIOUS_CAP = 40000;
@@ -237,6 +239,20 @@ function reviewReserve(args, cwd) {
   }
 }
 const packetLine = (label) => packet.match(new RegExp(`^\\s*${label}:[ \\t]*(\\S.*?)\\s*$`, 'mi'))?.[1] ?? null;
+const BANNED_MODEL = /^(?:gpt-6\.2-|claude-fable-5-2$|gpt-6-luna$|gemini-3\.8-flash$|fusion(?:$|-))/i;
+function authorFamily(value) {
+  const lower = String(value ?? '').trim().toLowerCase();
+  if (!lower) return null;
+  if (/\b(?:codex|astra|sol|terra|gpt-6(?:\.\d+)?(?:-(?:astra|sol|terra))?)\b/.test(lower)) return 'codex';
+  if (/\b(?:claude|opus|sonnet|haiku)\b/.test(lower)) return 'claude';
+  if (/\b(?:neon|gemini|antigravity|google-ai-ultra)\b/.test(lower)) return 'gemini';
+  return null;
+}
+const packetAuthor = packetLine('Author') ?? packetLine('Autor');
+const packetAuthorFamily = authorFamily(packetAuthor);
+if (mode === 'review' && packetAuthorFamily === 'codex') {
+  refuse(`cross-family independence violation: Author "${packetAuthor}" is in the Codex/Astra family, so codex-review cannot review it. Dispatch independent Gemini 4 Neon high through an explicit non-Codex provider (no silent provider switch).`);
+}
 
 // Rounds (review mode only): complete rounds of (taskId, root); legacy rows without taskId are ignored. A PR packet
 // counts against its branch lineage through the review brake instead of this Task-Id counter.
@@ -302,7 +318,7 @@ if (reservation) {
   if (!/^[A-Za-z0-9-]{1,80}$/.test(String(reservation.id))) refuse(`review brake returned an unusable reservation id ${JSON.stringify(reservation.id)}`);
   const file = path.join(launchesDir, `${reservation.id}.json`);
   const number = String(reservation.pr).slice(String(reservation.pr).lastIndexOf('#') + 1);
-  const reconcile = `reconcile it before another launch: if the review ran, record its round (development-system review record --pr ${reservation.pr} --reviewer sol --head <sha> --scope ${reservation.scope} --result <...> --thread <...>); if it never ran, release the reservation with the owner's words (development-system review release --pr ${reservation.pr} --reservation-id ${reservation.id} --reason <why> --quote "<owner's words citing #${number}>") and reserve again with a new packet`;
+  const reconcile = `reconcile it before another launch: if the review ran, record its round (development-system review record --pr ${reservation.pr} --reviewer astra --observed-model <id|unknown> --head <sha> --scope ${reservation.scope} --result <...> --thread <...>); if it never ran, release the reservation with the owner's words (development-system review release --pr ${reservation.pr} --reservation-id ${reservation.id} --reason <why> --quote "<owner's words citing #${number}>") and reserve again with a new packet`;
   try {
     fs.mkdirSync(launchesDir, { recursive: true, mode: 0o700 });
     fs.writeFileSync(file, `${JSON.stringify({ reservationId: reservation.id, pr: reservation.pr, slot: reservation.slot, scope: reservation.scope, taskId, runId, outDir, receiptPath: path.join(outDir, 'receipt.json'), status: 'claimed', pid: process.pid, at: new Date().toISOString() })}\n`, { flag: 'wx', mode: 0o600 });
@@ -333,7 +349,11 @@ if (claimRefusal) refuse(claimRefusal);
 // Computer use runs on its own profile (policy.review.computerUse, effort per --flow); reviews keep the review model.
 const flow = mode === 'computer-use' ? args.flow ?? 'computer-use' : null;
 const USE = mode === 'computer-use' ? { ...(REVIEW.computerUse ?? {}), ...(REVIEW.computerUse?.flows?.[flow] ?? {}) } : {};
-const requested = { model: USE.model ?? REVIEW.model ?? 'gpt-6.1-sol', effort: USE.effort ?? REVIEW.effort ?? 'high', ...(USE.serviceTier ? { serviceTier: USE.serviceTier } : {}), ...(flow ? { flow } : {}) };
+const requested = { model: USE.model ?? REVIEW.model ?? 'gpt-6.3-astra', effort: USE.effort ?? REVIEW.effort ?? 'xhigh', ...(USE.serviceTier ? { serviceTier: USE.serviceTier } : {}), ...(flow ? { flow } : {}) };
+if (BANNED_MODEL.test(String(requested.model ?? '').trim())) refuse(`model "${requested.model}" is banned in Development System policy`);
+if (mode === 'review' && (requested.model !== 'gpt-6.3-astra' || requested.effort !== 'xhigh')) {
+  refuse(`P0/P1 risk review via codex-review requires model gpt-6.3-astra with effort xhigh (got ${requested.model} / ${requested.effort})`);
+}
 if (requested.serviceTier !== undefined && !['default', 'priority'].includes(requested.serviceTier)) refuse('review.computerUse.serviceTier must be default or priority');
 const marker = path.join(pendingDir, `${runId}.json`);
 const removeMarker = () => { try { fs.rmSync(marker, { force: true }); } catch { /* best effort */ } };
@@ -506,23 +526,29 @@ try {
   if (outcome === 'review') fs.appendFileSync(roundsFile, `${JSON.stringify({ taskId, root, runId, verdict, findingsPath: files['findings.md'], findingsSha256: sha256(fs.readFileSync(files['findings.md'])), at })}\n`);
   else if (outcome === 'attempt') fs.appendFileSync(attemptsFile, `${JSON.stringify({ taskId, root, runId, exitCode, reason, at })}\n`);
 } catch (error) { recordError = 'round_record_failed'; }
+const sameFamilyFallbackBlocked = eligible && mode === 'review' && packetAuthorFamily === 'claude';
+if (sameFamilyFallbackBlocked) {
+  reason = `${reason ?? 'Codex unavailable'} (same-family Claude fallback disallowed for Author "${packetAuthor}"; select an explicit cross-family reviewer such as Gemini 4 Neon high without silent provider switch)`;
+}
+const fallbackAllowed = eligible && !sameFamilyFallbackBlocked;
 const packetSha256 = sha256(packetBytes);
 const receipt = {
-  schemaVersion: 2, status: eligible ? 'fallback_required' : succeeded ? 'succeeded' : 'failed', reason, exitCode,
+  schemaVersion: 2, status: fallbackAllowed ? 'fallback_required' : succeeded ? 'succeeded' : 'failed', reason, exitCode,
   root, packetPath: files['packet.md'], packetSha256, mode, taskId, outcome, verdict, requested, observed,
   accounts: inventory.accounts, skippedAccounts: inventory.skipped, attempts, findings: files['findings.md'], round,
   ...(reservation ? { reservation } : {}),
   ...(recordError ? { recordError } : {}), seconds: Math.round((Date.now() - started) / 1000), runId,
   ...(browserAssignment ? { browserAssignment, browserLeaseState, browserEnforcement:'participating-launches-only; desktop-exclusive; no native confinement claim' } : {}),
-  ...(eligible ? { fallback: { eligible: true, role: mode === 'computer-use' ? 'browser-qa' : args.images.length ? 'visual-reviewer' : 'reviewer',
+  ...(fallbackAllowed ? { fallback: { eligible: true, role: mode === 'computer-use' ? 'browser-qa' : args.images.length ? 'visual-reviewer' : 'reviewer',
     reason, receiptPath: files['receipt.json'], packetPath: files['packet.md'], packetSha256,
     prompt: `${packet}\nCodex fallback: ${reason}\nCodex fallback receipt: ${files['receipt.json']}\nCodex fallback packet: ${files['packet.md']}\n` } } : {}),
+  ...(sameFamilyFallbackBlocked ? { fallback: { eligible: false, role: null, reason } } : {}),
 };
 try { fs.writeFileSync(files['receipt.json'], `${JSON.stringify(receipt, null, 2)}\n`); }
 finally { removeMarker(); }
 // Only a complete round marks the launch completed; anything else stays for reconciliation (record or release).
 if (launchClaim) {
-  try { updateClaim({ status: outcome === 'review' ? 'completed' : cancelling ? 'cancelled' : eligible ? 'fallback-required' : 'failed', exitCode, finishedAt: new Date().toISOString() }); }
+  try { updateClaim({ status: outcome === 'review' ? 'completed' : cancelling ? 'cancelled' : fallbackAllowed ? 'fallback-required' : 'failed', exitCode, finishedAt: new Date().toISOString() }); }
   catch { /* the claim stays running with a dead pid: uncertain, refuses until reconciled */ }
 }
 process.stdout.write(`${JSON.stringify(receipt)}\n`);

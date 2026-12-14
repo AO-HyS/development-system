@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+  "path": "skills/apple-design",
+  "localName": "apple-design",
+  "license": "MIT",
+  "syncedAt": "2026-12-13",
+  "files": {
+    "SKILL.md": "9f2bcfe67110632119406acc2582a13a7c3d5e04f92cb71f6c67edac2bae7ed1"
+  }
+}

@@ -33,6 +33,19 @@ Sin autor muestra el inventario. Con `--interrumpido` primero se concilia el
 último efecto, sin elegir lector. El comando nunca inicia una sesión ni
 concede permiso para usar otro proveedor.
 
+Si escribió Neon o Claude, revisa Astra 6.3 en Codex con esfuerzo xhigh.
+Si escribió Codex o Astra, revisa Neon High. Una pasada independiente busca
+daño P0 o P1 demostrable. La relectura se limita al arreglo y sus posibles
+regresiones. Conserva la huella y el modelo observado en el turno.
+
+Para el apartado visual usa `ruta --tarea visual --autor neon`. Opus 5.5
+High mira las imágenes originales y el objetivo acordado. Si el autor fue
+Opus o Claude, lo hace Neon High. Una preferencia de estilo se comunica por
+separado de un impedimento para completar el flujo. Verifica el resultado
+con los papeles reales del producto. Por ejemplo, contrasta la reserva del
+cliente con la cita que ve el profesional. Graba el recorrido en un entorno
+con datos ficticios y conserva las pausas necesarias para leer el resultado.
+
 ## Después del GO
 
 Una petición inequívoca y pequeña se ejecuta directamente. Para una decisión
@@ -125,7 +138,7 @@ salida en un archivo nuevo, dentro de una carpeta privada fuera del repo:
 
 ### Consulta rápida en T3 para Mac
 
-Con la instalación compartida 4.15.0, ejecuta
+Con la instalación compartida 4.15.0 o 4.16.0, ejecuta
 `node scripts/estado-t3.mjs --id turno-libre --hilo <id>`.
 Usa `--ejecucion 3` para elegir otro turno. Por defecto lee el último.
 La tarjeta y el hilo se eligen por separado. Los pendientes son de la tarjeta
@@ -267,6 +280,33 @@ las intervenciones. Para adoptar, busca al menos cinco resultados válidos por
 opción, alterna el orden y compara la dispersión. Una prueba corta solo orienta.
 Si el resultado es incierto o algo crítico empeora, conserva la versión anterior.
 Guarda la evidencia mínima y retira solo los recursos creados para la tanda.
+
+## Comprobar si sirvió el arreglo
+
+Guarda un comprobante privado distinto de cada observación. Usa la misma
+causa, control y revisión del arreglo durante todo el seguimiento.
+Por ejemplo, a partir de la tarjeta abierta de un problema de reservas,
+con `REV` igual al identificador completo del cambio y `DIR` una carpeta
+de recibos en `~/.development-system/private/`, registra lo visto.
+
+```sh
+development-system tarjeta contraste --id turno-libre --causa hora-ocupada --control pedir-otra-hora --revision "$REV" --caso cambio --resultado ajuste --recibo "$DIR/cambio.txt"
+development-system tarjeta contraste --id turno-libre --causa hora-ocupada --control pedir-otra-hora --revision "$REV" --caso turno-tomado --resultado bloqueado --recibo "$DIR/rechazo.json"
+development-system tarjeta contraste --id turno-libre --causa hora-ocupada --control pedir-otra-hora --revision "$REV" --caso turno-disponible --resultado valido --recibo "$DIR/agenda.png"
+development-system aprender --repo equipo/agenda --json
+```
+
+Usa `recaida` si el problema se repite, `falsa-alarma` si se frena un
+caso legítimo y `sin-verificar` si falta observación. Cuando ocurra otro
+caso comparable, anótalo en su nueva tarjeta sin volver a dar de alta
+el ajuste. Una evidencia repetida, ausente o cambiada impide dar por
+confirmada la mejora. La misma tarjeta nunca cuenta como próximo encargo.
+
+El informe distingue oportunidades de tarjetas. Cuenta tiempo y peticiones
+de ayuda una vez por tarjeta si están medidos. Los parecidos del historial
+son candidatos para investigar. La revisión semanal existente conserva
+los antecedentes, descarta las coincidencias de nombre sin causa común
+y busca un caso real antes de acreditar una mejora.
 
 ## De idea a primer uso
 

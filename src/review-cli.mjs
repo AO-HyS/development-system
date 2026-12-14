@@ -16,20 +16,20 @@ const FLAGS = {
   dispose: { "--home": "home", "--pr": "pr", "--finding": "finding", "--outcome": "outcome", "--commit": "commit", "--note": "note", "--round": "round" },
   advance: { "--home": "home", "--pr": "pr", "--head": "head" },
   lines: { "--home": "home", "--pr": "pr" },
-  brief: { "--home": "home", "--pr": "pr" },
+  brief: { "--home": "home", "--pr": "pr", "--autor":"author" },
 };
 
 /**
  * The reviewer packet for the PR's next review round (Fable or Sol), read from the gate's own state (read-only).
- * @param {{home: string, pr?: string}} options
+ * @param {{home: string, pr?: string, author?: string}} options
  */
-async function reviewBrief({ home, pr }) {
+async function reviewBrief({ home, pr, author }) {
   if (!pr) throw new Error("review brief needs --pr <owner/repo#number | PR URL>");
   const { prReviewStatus } = await import("./pr-review-status.mjs");
   const { reviewerBrief } = await import("./review-next.mjs");
   const { confirmationList, lineageState, resolveLineage } = await import("./review-state.mjs");
   const { readReceipts } = await import("./evidence.mjs");
-  const status = prReviewStatus({ pr, home });
+  const status = prReviewStatus({ pr, home, author });
   const lineage = "error" in status.lineage ? null : status.lineage;
   if (status.step !== "solRound" || !lineage) return { ok: true, operation: "review-brief", pr: status.pr, round: false, brief: `No review round runs now for ${status.pr}. Siguiente: ${status.siguiente}` };
   const pending = lineage.pending.find((reservation) => reservation.pr === status.pr.toLowerCase());
@@ -45,7 +45,7 @@ async function reviewBrief({ home, pr }) {
     prKey: status.pr, head: status.head, scope, from: scope === "fix-diff" ? last?.head : undefined, slot, budget: lineage.budget,
     receipt: accepted ? evidence.receipt : undefined, cases, listed,
     rejected: status.codexThreads.filter((thread) => thread.state === "rejected-needs-sol"),
-    hard: status.reviewer === "fable" ? status.reviewerReason : "",
+    hard: status.reviewerReason, author,
   });
   return { ok: true, operation: "review-brief", pr: status.pr, round: true, slot, scope, reviewer: status.reviewer, brief };
 }
@@ -93,7 +93,7 @@ export async function runReviewCommand(argv) {
       ? advance.recordDisposition({ home, pr: values.pr, finding: values.finding, outcome: values.outcome, commit: values.commit, note: values.note, round: values.round })
       : advance.recordAdvance({ home, pr: values.pr, head: values.head, withdrawn, dryRun }), reviews.formatReviewRecord);
   }
-  if (subcommand === "brief") return done(await reviewBrief({ home, pr: values.pr }), (result) => result.brief);
+  if (subcommand === "brief") return done(await reviewBrief({ home, pr: values.pr, author:values.author }), (result) => result.brief);
   if (subcommand === "lines") {
     if (!values.pr) throw new Error("review lines needs --pr <owner/repo#number | PR URL>");
     return done({ ok: true, operation: "review-lines", lines: reviews.ledgerLines(home, values.pr) }, reviews.formatReviewState);

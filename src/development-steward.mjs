@@ -2,6 +2,7 @@
 
 import { reconcileStewardRetro } from "./steward-retro.mjs";
 import { listMistakes } from "./mistakes.mjs";
+import { weeklyControls } from "./aprender.mjs";
 
 export const primaryRepositoryAllowlist = Object.freeze([
   { id: "aohys", repository: "AO-HyS/aohys.com", name: "AO HyS" },
@@ -228,6 +229,8 @@ export function buildDevelopmentStewardReview(input, { home, skillsUpstream } = 
       summary: reportItems.length === 0 ? "No primary repository needs proven human action." : `${reportItems.length} bounded items need attention.`,
       items: reportItems,
       repeatedMistakes,
+      controls: home ? weeklyControls(home, primaryRepositoryAllowlist
+        .filter(repo => byId.has(repo.id)).map(repo => repo.repository)) : null,
       skillsUpstream: skillsBehind,
     },
     checkInEvidence,

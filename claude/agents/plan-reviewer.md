@@ -1,6 +1,6 @@
 ---
 name: plan-reviewer
-description: "Retired: all reviews (diff, plan, PR, security) run on Sol 6.1 High through codex-review (or cross-family Gemini 4 Neon High when Codex writes), with `reviewer` (Opus high) as receipt-bound Codex fallback only. The roster guard refuses this role."
+description: "Retired: all P0/P1 reviews (diff, plan, PR, security) run on Codex gpt-6.3-astra xhigh through codex-review when not written by Codex/Astra (or cross-family Gemini 4 Neon High when Codex/Astra writes), with `reviewer` (Opus high) as receipt-bound Codex fallback only. The roster guard refuses this role."
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
