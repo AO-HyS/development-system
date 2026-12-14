@@ -23,8 +23,8 @@ Owner's standing decisions:
   (`executor:execute` if connected) to batch tool calls.
 - Secrets never go in chat: `request_secret`, once per task. Never read
   `~/.development-system/private/secrets`.
-- Verify web flows via OpenCode Browse MCP or T3 preview (`verificar` limits);
-  avoid `agent-browser` or duplicate Chrome profiles.
+- Web: T3 preview for local/own previews; OpenCode Browse MCP (real Chrome) for
+  external/signed-in sites (`verificar`). Avoid `agent-browser`/extra profiles.
 
 {{shared-host-rules}}
 
