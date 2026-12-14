@@ -2855,14 +2855,14 @@
           "sourceDirectory": "artifacts/4.17.0/skills/internal/evidence-capture",
           "destination": ".agents/skills/evidence-capture",
           "expectedMirrorOf": null,
-          "folderSha256": "766660c36e88c77d6936b8e02852bf2fdf0d5e249f63bab0e67e2a7fc1f3ed76"
+          "folderSha256": "c94565b09be4dd3340a398deb56bc190b6eed3ed4b05e823be2f3efe896d4bb6"
         },
         {
           "id": "evidence-capture.claude",
           "harness": "claude",
           "sourceDirectory": "artifacts/4.17.0/skills/internal/evidence-capture",
           "destination": ".claude/skills/evidence-capture",
-          "folderSha256": "766660c36e88c77d6936b8e02852bf2fdf0d5e249f63bab0e67e2a7fc1f3ed76",
+          "folderSha256": "c94565b09be4dd3340a398deb56bc190b6eed3ed4b05e823be2f3efe896d4bb6",
           "expectedMirrorOf": "evidence-capture.codex",
           "install": "symlink"
         },
@@ -2871,7 +2871,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.17.0/skills/internal/evidence-capture",
           "destination": ".gemini/config/skills/evidence-capture",
-          "folderSha256": "766660c36e88c77d6936b8e02852bf2fdf0d5e249f63bab0e67e2a7fc1f3ed76",
+          "folderSha256": "c94565b09be4dd3340a398deb56bc190b6eed3ed4b05e823be2f3efe896d4bb6",
           "expectedMirrorOf": "evidence-capture.codex",
           "install": "symlink"
         }
@@ -4127,7 +4127,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.17.0/skills/external/in-your-own-words",
           "destination": ".agents/skills/in-your-own-words",
-          "folderSha256": "05f32fe09227921a7d6a2ed6a2a8ecbb8d41c70468c9cdebffafc37adbcbf184",
+          "folderSha256": "5d3ca8019a054ee6e50066d5f71e11e5acfffe4e273baaa48a2421becdc7884f",
           "expectedMirrorOf": null
         },
         {
@@ -4135,7 +4135,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.17.0/skills/external/in-your-own-words",
           "destination": ".claude/skills/in-your-own-words",
-          "folderSha256": "05f32fe09227921a7d6a2ed6a2a8ecbb8d41c70468c9cdebffafc37adbcbf184",
+          "folderSha256": "5d3ca8019a054ee6e50066d5f71e11e5acfffe4e273baaa48a2421becdc7884f",
           "expectedMirrorOf": "in-your-own-words.codex",
           "install": "symlink"
         },
@@ -4144,7 +4144,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.17.0/skills/external/in-your-own-words",
           "destination": ".gemini/config/skills/in-your-own-words",
-          "folderSha256": "05f32fe09227921a7d6a2ed6a2a8ecbb8d41c70468c9cdebffafc37adbcbf184",
+          "folderSha256": "5d3ca8019a054ee6e50066d5f71e11e5acfffe4e273baaa48a2421becdc7884f",
           "expectedMirrorOf": "in-your-own-words.codex",
           "install": "symlink"
         }

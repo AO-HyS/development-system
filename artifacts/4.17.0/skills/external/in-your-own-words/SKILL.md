@@ -92,9 +92,10 @@ El trabajo propuesto sigue esperando el GO.
    carpeta propia `~/Movies/Entrega-ID` con modo 700 escribe un `Resumen.txt`
    de modo 600. Solo letras ASCII, números, guiones o guiones bajos en nombres.
    Usa de 1 a 16 párrafos de hasta 1.200 caracteres con línea vacía entre ellos.
-3. Usa por defecto la clave directa `GEMINI_API_KEY` (cargada desde el Llavero
-   de macOS vía `~/.zshenv` con créditos mensuales de Google AI Ultra /
-   Developer Program):
+3. Antes de sintetizar, comprueba que la cuenta y el modelo tengan inclusión o
+   crédito/prepago activo (sin cobertura confirmada, conserva el texto y pide
+   autorización antes de gastar). Usa por defecto la clave directa
+   `GEMINI_API_KEY` (cargada desde el Llavero de macOS vía `~/.zshenv`):
    `python3 -I scripts/grabar.py ~/Movies/Entrega-ID/Resumen.txt --grabar --proveedor google`.
    Solo si se eligió OpenRouter con saldo verificado, usa `--proveedor openrouter`
    y `OPENROUTER_API_KEY`. La voz predeterminada es Sulafat. No reveles claves

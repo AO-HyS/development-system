@@ -50,10 +50,12 @@ widths. A full product follows onboarding through the last outcome and any role
 handoff. Keep desktop and mobile legible. Provide separate chapters and a
 master only for a long walkthrough. Use the verification recording once. Prefer
 genuine HD at 60 fps where supported. State actual resolution and rate. Never
-synthesize missing actions or inflate frame rate. Use `GEMINI_API_KEY` (Google
-AI Ultra credits) for Gemini TTS on sanitized copy; report unavailable audio
-instead of substituting a robotic system voice. Check sync, sound and final
-frame before delivery.
+synthesize missing actions or inflate frame rate. Before synthesizing voice
+narration, confirm the account and model have active inclusion or prepaid
+credit (if coverage is unconfirmed, keep the silent video/text and request
+approval before spending). Use `GEMINI_API_KEY` by default for Gemini TTS on
+sanitized copy; report unavailable audio instead of substituting a robotic
+system voice. Check sync, sound and final frame before delivery.
 
 Capture existence, playback, functional success and visual quality as separate
 claims. Return completed actions, tool failures, media references,
