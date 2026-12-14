@@ -1,0 +1,6 @@
+interface:
+  display_name: "in-your-own-words"
+  short_description: "Resume una decisión de producto para el móvil y conserva el GO al reanudar"
+  default_prompt: "Usa $in-your-own-words para explicar en breve qué quiero lograr, qué mejorarías, cuándo está terminado y cómo lo comprobarás. Espera mi revisión de esta propuesta. Conserva las decisiones ya tomadas."
+policy:
+  allow_implicit_invocation: true
