@@ -4,7 +4,7 @@ One shared installation supplies agent skills, instructions, roles, guards,
 reports and tools on this computer. A product repository owns its domain,
 architecture, commands, verification and release policy.
 
-Current candidate **4.19.0** uses contract **4.19.0** and shared catalog **0.105.0**.
+Current candidate **4.20.0** uses contract **4.20.0** and shared catalog **0.106.0**.
 [Measure one request or a cohort](docs/entrega.md) with `development-system tarjeta balance`.
 Keep the observed outcome, missing evidence, late failures and cost separate.
 `development-system roster-audit` distinguishes requested models from provider reports.
