@@ -373,7 +373,7 @@ function parseThreadHealthArguments(argv) {
   return options;
 }
 
-const PR_REVIEW_USAGE = "<owner/repo#number | PR URL> [--request] [--gate] [--home <dir>] [--json] | --diagram";
+const PR_REVIEW_USAGE = "<owner/repo#number | PR URL> [--autor codex|astra|neon|claude] [--request] [--gate] [--home <dir>] [--json] | --diagram";
 const COMMON_OPTIONS = "[--home <dir>] [--json]";
 const PROGRESS_USAGE = "<owner/repo#number | PR URL>... [--home <dir>] [--json] (facts only: GitHub state, gate step, Sol rounds, recorded evidence; unread = desconocido)";
 const LISTO_USAGE = "<owner/repo#n> [--subir critico] [--sin-estado] [--niveles <draft.json>] [--repo <checkout>] [--home <dir>] [--json] | --produccion <owner/repo> [--base main] [--head develop] [--sin-estado] [--niveles <draft.json>] [--json] (4.4.0: level, checks, smoke, record and cycle time; publishes «listo para fusionar» / «listo para producción» on the exact head; exit 0 listo, 1 falta)";
@@ -462,9 +462,9 @@ const COMMAND_TABLE = [
   ["friction add", "--id <slug> --incident <ref> --evidence <ref> [--summary <text>] [--fix <text>] [--control <text>] [--repository <repo>] [--topic <t>] [--cause <slug>] [--new-id] [--home <dir>] [--json]"],
   ["friction list", COMMON_OPTIONS],
   ["evidence record", EVIDENCE_USAGE],
-  ["review record", "--pr <ref> --reviewer sol --head <sha> --scope full|fix-diff --result blocking|non-blocking|none --thread <t3-thread://...|thread:<id>|<uuid>|codex:<id>|claude:<id>|https://...> [--finding <id>:<path>[+<path>]@prior|fix-induced|new/security|authorization|data-loss|money|minors-privacy|consent|none/live|latent]... [--closes <id>]... | --exempt docs-only|low-risk --reason <text> [--dry-run] [--home <dir>] [--json] (a round needs the PR's oldest unrecorded reservation; a fix-diff starts at the previous round's head; only a live finding blocks; a confirmation round closes or repeats each live critical finding of the round before)"],
+  ["review record", "--pr <ref> --reviewer astra|neon --autor <codex|astra|claude|neon> --observed-model <id> --observed-effort <xhigh|high> --head <sha> --scope full|fix-diff --result blocking|non-blocking|none --thread <t3-thread://...|thread:<id>|<uuid>|codex:<id>|claude:<id>|https://...> [--finding <id>:<path>[+<path>]@prior|fix-induced|new/security|authorization|data-loss|money|minors-privacy|consent|none/live|latent]... [--closes <id>]... | --exempt docs-only|low-risk --reason <text> [--dry-run] [--home <dir>] [--json] (a round needs the PR's oldest unrecorded reservation; a fix-diff starts at the previous round's head; only a live finding blocks; a confirmation round closes or repeats each live critical finding of the round before)"],
   ["review reserve", "--pr <ref> --scope full|fix-diff --request-key <key> [--packet-hash <sha256>] [--redesign <path>#<sha256>] [--critical-thread codex:<id>] [--dry-run] [--home <dir>] [--json] (reserves the next round of the branch lineage; one runs on its own once the cases are recorded, one more only to confirm the fix of a live critical finding)"],
-  ["review brief", "--pr <ref> [--home <dir>] [--json] (the reviewer packet for the next round: scope, diff start, evidence receipt, rules)"],
+  ["review brief", "--pr <ref> --autor codex|astra|neon|claude [--home <dir>] [--json] (the reviewer packet for the next round: scope, diff start, evidence receipt, rules)"],
   ["review dispose", "--pr <ref> --finding <id> --outcome fixed|rejected|follow-up [--commit <sha>] [--note <text>] [--round <n>] [--home <dir>] [--json]"],
   ["review advance", "--pr <ref> --head <sha> [--withdrawn] [--dry-run] [--home <dir>] [--json] (at the round cap: advance into develop without another round)"],
   ["review approve", "--pr <ref> --slot <n>=3+ --scope fix-diff|full --quote <owner's words> [--source-ref <ref>] [--home <dir>] [--json] (optional since 2.13.0: no round needs it)"],
@@ -478,7 +478,12 @@ const COMMAND_TABLE = [
   ["progress", PROGRESS_USAGE],
   ["listo", LISTO_USAGE],
   ["registro", REGISTRO_USAGE],
-  ["tarjeta", "abrir|terminado|si|renglon|cerrar|ver --id <slug> … [--home <dir>] [--json] (the card of one ask: its «Terminado» lines, the result and receipt of each, and its numbers)"],
+  ["ruta", "--tarea explorar|mecanico|logica|navegar|visual|revision [--autor codex|astra|claude|neon|opus] [--riesgo] [--separable [--paralelo]] [--directo <s> --delegado <s> --fuente <ref>] [--interrumpido] [--json]"],
+  ["contexto", "[--repo <dir>] [--home <dir>] [--executor <huellas.json>] [--hilo <id> [--ejecucion <n>]] [--json]"],
+  ["cobertura", "--base <mapa.json> --actual <mapa.json> [--revision <sha> --entorno <nombre>] [--archivo <ruta>]... [--json]"],
+  ["aprender", "[--repo <owner/repo>] [--home <dir>] [--json]"],
+  ["retomar", "--id <slug> [--revision <sha> --entorno <nombre>] [--home <dir>] [--repo <dir>] [--hilo <id> [--ejecucion <n>]] [--executor <huellas.json>] [--base <mapa> --actual <mapa> [--archivo <ruta>]...] [--json | --html]"],
+  ["tarjeta", "abrir|terminado|si|bitacora|renglon|observar|contraste|cerrar|ver|balance [--id <slug>] … [--home <dir>] [--json] (--pedido-en UTC --meta dimension=objetivo al abrir · balance por --repo, --desde y --hasta UTC)"],
   ["smoke", SMOKE_USAGE],
   ["thread-health", "[--session <id>] [--thread <id>] [--since <time>] [--idle-minutes N] [--home <dir>] [--json]"],
   ...BROWSER_POOL_TABLE,
@@ -690,6 +695,11 @@ async function runCommand(argv) {
   // 3.0.0: each module parses its own flags and returns { result, output, json, code } (exit 2 = espera / no flow).
   if (argv[0] === "listo") return (await import("./listo.mjs")).runListoCommand(argv.slice(1));
   if (argv[0] === "registro") return (await import("./registro.mjs")).runRegistroCommand(argv.slice(1));
+  if (argv[0] === "ruta") return (await import("./ruta.mjs")).runRutaCommand(argv.slice(1));
+  if (argv[0] === "contexto") return (await import("./contexto.mjs")).runContextoCommand(argv.slice(1));
+  if (argv[0] === "cobertura") return (await import("./cobertura.mjs")).runCoberturaCommand(argv.slice(1));
+  if (argv[0] === "aprender") return (await import("./aprender.mjs")).runAprenderCommand(argv.slice(1));
+  if (argv[0] === "retomar") return (await import("./retomar.mjs")).runRetomarCommand(argv.slice(1));
   if (argv[0] === "tarjeta") return (await import("./tarjeta.mjs")).runTarjetaCommand(argv.slice(1));
   if (argv[0] === "smoke") return (await import("./smoke.mjs")).runSmokeCommand(argv.slice(1));
   if (argv[0] === "review") return (await import("./review-cli.mjs")).runReviewCommand(argv);
@@ -720,12 +730,14 @@ async function runCommand(argv) {
     const homeIndex = argv.indexOf("--home");
     const home = homeIndex > 0 ? argv[homeIndex + 1] : homedir();
     const rest = homeIndex > 0 ? [...argv.slice(1, homeIndex), ...argv.slice(homeIndex + 2)] : argv.slice(1);
+    const authorIndex = rest.indexOf("--autor");
+    const author = authorIndex < 0 ? undefined : rest.splice(authorIndex, 2)[1] ?? "";
     const positional = rest.filter((arg) => !arg.startsWith("--"));
     if (!home || home.startsWith("--") || positional.length !== 1 || rest.some((arg) => arg.startsWith("--") && !["--json", "--request", "--gate"].includes(arg))) {
       throw new Error(`Usage: development-system pr-review-status ${PR_REVIEW_USAGE}`);
     }
     const { prReviewStatus, formatPrReviewStatus } = await import("./pr-review-status.mjs");
-    const result = prReviewStatus({ pr: positional[0], request, gate, home });
+    const result = prReviewStatus({ pr: positional[0], request, gate, home, author });
     return { result, output: json ? JSON.stringify(result) : formatPrReviewStatus(result), json };
   }
   if (argv[0] === "evidence") {

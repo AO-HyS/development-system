@@ -222,14 +222,14 @@
   "review": {
     "engine": "codex",
     "primary": null,
-    "model": "gpt-6.1-sol",
-    "effort": "high",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
     "maxParallel": 5,
     "maxComputerUse": 1,
     "computerUse": {
       "model": "gpt-6.1-terra",
       "effort": "low",
-      "serviceTier": "priority",
+      "serviceTier": "default",
       "flows": {
         "browser-testing": {
           "effort": "high"

@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+  "path": "skills/pick-ui-library",
+  "localName": "pick-ui-library",
+  "license": "MIT",
+  "syncedAt": "2026-12-13",
+  "files": {
+    "SKILL.md": "6a563113a951c2b06a2c67065070abab88e5ddc75ee1b44b75dec525c31308fc"
+  }
+}

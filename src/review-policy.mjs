@@ -48,16 +48,17 @@ const SHA = /^[0-9a-f]{40}$/;
  * @typedef {"round" | "advance" | "withdraw" | "split" | "hold" | "none"} NextAction
  */
 
-/** The reviewers a round row may name; Sol 6.1 High runs the rounds and Fable 5.2 the hard ones (2.14.0). */
-export const REVIEWERS = ["sol", "fable"];
-/** The prefix of a release reason that records Fable as unavailable (quota or not offered). */
+/** The reviewers a round row may name; Astra xhigh runs P0/P1 rounds (Neon high when Codex/Astra writes); sol and fable remain readable as historical receipts. */
+export const REVIEWERS = ["astra", "neon", "sol", "fable"];
+/** Active reviewers for new P0/P1 rounds (Fable 5.2 is banned; Sol 6.1 High is replaced by Astra xhigh). */
+export const ACTIVE_REVIEWERS = ["astra", "neon"];
+/** Legacy release reason prefix retained for reading historical sidecars. */
 export const FABLE_UNAVAILABLE = "fable-unavailable:";
-/** How long a recorded Fable unavailability sends the rounds to Sol. */
+/** Legacy unavailability window retained for compatibility. */
 export const FABLE_UNAVAILABLE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * Why the next round of a lineage is hard, first match wins, or "" for a normal round (owner decision of 2026-11-12:
- * Fable reviews only security work and hard reviews). The gate computes it; nobody is asked.
+ * Why the next round of a lineage is critical, first match wins, or "" for a normal round.
  * @param {{critical?: boolean, rejected?: boolean}} input
  */
 export function hardReason({ critical = false, rejected = false }) {
@@ -66,23 +67,19 @@ export function hardReason({ critical = false, rejected = false }) {
 }
 
 /**
- * Who runs the next round of a lineage: Sol, unless the round is `hard` (a short reason from hardReason); then Fable
- * with that reason, unless the newest release whose reason starts with `fable-unavailable:` is newer than the newest
- * Fable round row of the lineage and less than seven days old; then Sol again, `degraded`, with the recorded reason
- * (at most 160 characters). Pure: the caller passes the sidecar's releases, the lineage's round rows and the time.
- * @param {{releases: {reason: string, recordedAt: string}[], rounds: {reviewer: string, recordedAt: string}[], now: number, hard?: string}} input
- * @returns {{reviewer: "fable" | "sol", reason: string, degraded: boolean}}
+ * Who runs the next P0/P1 risk review round of a lineage:
+ * - Codex `gpt-6.3-astra` `xhigh` (`astra`) when not written by Codex/Astra (includes Neon and Claude).
+ * - Independent `gemini-4-neon` `high` (`neon`) when Codex/Astra authored the change.
+ * Never routes to banned Fable 5.2 and never degrades to the author's own family.
+ * Historical `sol` and `fable` rows remain readable in existing ledgers.
+ * @param {{releases?: {reason: string, recordedAt: string}[], rounds?: {reviewer: string, recordedAt: string}[], now?: number, hard?: string, author?: string}} input
+ * @returns {{reviewer: "astra" | "neon" | "sol" | "fable", reason: string, degraded: boolean}}
  */
-export function reviewerFor({ releases, rounds, now, hard = "" }) {
-  if (!hard) return { reviewer: "sol", reason: "", degraded: false };
-  const at = (/** @type {{recordedAt: string}} */ row) => Date.parse(row.recordedAt);
-  const unavailable = releases.filter((release) => typeof release.reason === "string" && release.reason.startsWith(FABLE_UNAVAILABLE) && Number.isFinite(at(release)))
-    .sort((a, b) => at(a) - at(b)).at(-1);
-  const fable = { reviewer: /** @type {const} */ ("fable"), reason: hard, degraded: false };
-  if (!unavailable) return fable;
-  const lastFable = Math.max(-Infinity, ...rounds.filter((round) => round.reviewer === "fable" && Number.isFinite(at(round))).map(at));
-  if (at(unavailable) <= lastFable || now - at(unavailable) >= FABLE_UNAVAILABLE_MS) return fable;
-  return { reviewer: "sol", reason: unavailable.reason.replace(/\s+/g, " ").trim().slice(0, 160), degraded: true };
+export function reviewerFor({ hard = "", author = "" }) {
+  const normalizedAuthor = String(author).trim().toLowerCase();
+  const codexAuthor = normalizedAuthor === "codex" || normalizedAuthor === "astra"
+    || /\b(?:codex|astra|gpt-6(?:\.\d+)?-astra|gpt-6\.1-sol|gpt-6\.1-terra)\b/i.test(normalizedAuthor);
+  return { reviewer: codexAuthor ? "neon" : "astra", reason: hard, degraded: false };
 }
 
 /** Critical unless the reviewer said `none`: when in doubt, critical. @param {Finding} finding */
@@ -277,20 +274,43 @@ export function policyRecordProblem(record) {
   return undefined;
 }
 
-/** The model a Fable round observed at runtime (a model id or `unknown`): printable, no spaces. */
+/** The same decision applies to new records and when reading them back from disk.
+ * @param {{author?:unknown, reviewer?:unknown, observedModel?:unknown, observedEffort?:unknown}} input */
+export function reviewIdentityProblem({ author, reviewer, observedModel, observedEffort }) {
+  if (typeof author !== "string" || !["codex", "astra", "claude", "neon"].includes(author)) return "Indica --autor codex|astra|claude|neon";
+  const expected = reviewerFor({ author }).reviewer;
+  if (reviewer !== expected) return "El autor requiere lector independiente --reviewer " + expected;
+  const effort = expected === "astra" ? "xhigh" : "high";
+  const models = expected === "astra" ? ["gpt-6.3-astra"] : ["gemini-4-neon", "gemini-4-neon-high", "google-ai-ultra/gemini-4-neon"];
+  if (typeof observedModel !== "string" || !models.includes(observedModel)) return "Confirma --observed-model " + models[0];
+  if (observedEffort !== effort) return "Confirma --observed-effort " + effort;
+  return "";
+}
+
+/** The model a non-legacy round observed at runtime (a model id or `unknown`): printable, no spaces. */
 export const OBSERVED_MODEL = /^[\x21-\x7e]{1,200}$/;
+const EXTENDED_REVIEWERS = new Set(["astra", "neon", "fable"]);
 
 /**
- * 2.14.0: a Fable round is a Sol-shaped row with reviewer "fable" and an optional observedModel. Returns a problem,
- * or the row to validate with the Sol rules (the same object for a sol row, which never carries observedModel).
+ * Validates non-legacy reviewer rows (`astra`, `neon`, and historical `fable`), which share the base round shape plus
+ * optional `observedModel` and never carry legacy `operatorApproval`. Historical `sol` rows pass through unchanged.
  * @param {Record<string, unknown>} record
  * @returns {{problem: string} | {row: Record<string, unknown>}}
  */
 export function fableRound(record) {
-  if ("observedModel" in record && record.reviewer !== "fable") return { problem: "round observedModel is only for a fable round" };
-  if (record.reviewer !== "fable") return { row: record };
-  if ("operatorApproval" in record) return { problem: "a fable round has no operator approval" };
-  if ("observedModel" in record && (typeof record.observedModel !== "string" || !OBSERVED_MODEL.test(record.observedModel))) return { problem: "round observedModel is not a model id or unknown" };
-  const { observedModel, ...rest } = record;
+  const reviewer = typeof record.reviewer === "string" ? record.reviewer : "";
+  if ("observedModel" in record && !EXTENDED_REVIEWERS.has(reviewer)) {
+    return { problem: "round observedModel is only for an astra, neon or historical fable round" };
+  }
+  if (!EXTENDED_REVIEWERS.has(reviewer)) return { row: record };
+  if ("operatorApproval" in record) return { problem: `a ${reviewer} round has no operator approval` };
+  if ("observedModel" in record && (typeof record.observedModel !== "string" || !OBSERVED_MODEL.test(record.observedModel))) {
+    return { problem: "round observedModel is not a model id or unknown" };
+  }
+  if (reviewer === "astra" || reviewer === "neon") {
+    const problem = reviewIdentityProblem(record);
+    if (problem) return { problem };
+  } else if ("author" in record || "observedEffort" in record) return { problem: "legacy round with new identity fields" };
+  const { observedModel, author, observedEffort, ...rest } = record;
   return { row: { ...rest, reviewer: "sol" } };
 }

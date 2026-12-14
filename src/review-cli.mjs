@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 
 /** @type {Record<string, Record<string, string>>} */
 const FLAGS = {
-  record: { "--home": "home", "--pr": "pr", "--reviewer": "reviewer", "--observed-model": "observedModel", "--head": "head", "--scope": "scope", "--result": "result", "--thread": "thread", "--exempt": "exempt", "--reason": "reason", "--from": "from", "--operator-approval": "operatorApproval" },
+  record: { "--home": "home", "--pr": "pr", "--reviewer": "reviewer", "--autor": "author", "--observed-effort": "observedEffort", "--observed-model": "observedModel", "--head": "head", "--scope": "scope", "--result": "result", "--thread": "thread", "--exempt": "exempt", "--reason": "reason", "--from": "from", "--operator-approval": "operatorApproval" },
   coverage: { "--home": "home", "--pr": "pr", "--from": "from", "--to": "to", "--findings": "findings", "--verdict": "verdict", "--note": "note" },
   reserve: { "--home": "home", "--pr": "pr", "--scope": "scope", "--request-key": "requestKey", "--packet-hash": "packetHash", "--approval-id": "approvalId", "--redesign": "redesign", "--critical-thread": "criticalThread" },
   approve: { "--home": "home", "--pr": "pr", "--slot": "slot", "--scope": "scope", "--quote": "quote", "--source-ref": "sourceRef" },
@@ -16,20 +16,21 @@ const FLAGS = {
   dispose: { "--home": "home", "--pr": "pr", "--finding": "finding", "--outcome": "outcome", "--commit": "commit", "--note": "note", "--round": "round" },
   advance: { "--home": "home", "--pr": "pr", "--head": "head" },
   lines: { "--home": "home", "--pr": "pr" },
-  brief: { "--home": "home", "--pr": "pr" },
+  brief: { "--home": "home", "--pr": "pr", "--autor":"author" },
 };
 
 /**
- * The reviewer packet for the PR's next review round (Fable or Sol), read from the gate's own state (read-only).
- * @param {{home: string, pr?: string}} options
+ * The reviewer packet for the PR's next review round (Astra or Neon), read from the gate's own state (read-only).
+ * @param {{home: string, pr?: string, author?: string}} options
  */
-async function reviewBrief({ home, pr }) {
+async function reviewBrief({ home, pr, author }) {
+  if (!author) throw new Error("review brief necesita --autor codex|astra|neon|claude");
   if (!pr) throw new Error("review brief needs --pr <owner/repo#number | PR URL>");
   const { prReviewStatus } = await import("./pr-review-status.mjs");
   const { reviewerBrief } = await import("./review-next.mjs");
   const { confirmationList, lineageState, resolveLineage } = await import("./review-state.mjs");
   const { readReceipts } = await import("./evidence.mjs");
-  const status = prReviewStatus({ pr, home });
+  const status = prReviewStatus({ pr, home, author });
   const lineage = "error" in status.lineage ? null : status.lineage;
   if (status.step !== "solRound" || !lineage) return { ok: true, operation: "review-brief", pr: status.pr, round: false, brief: `No review round runs now for ${status.pr}. Siguiente: ${status.siguiente}` };
   const pending = lineage.pending.find((reservation) => reservation.pr === status.pr.toLowerCase());
@@ -45,7 +46,7 @@ async function reviewBrief({ home, pr }) {
     prKey: status.pr, head: status.head, scope, from: scope === "fix-diff" ? last?.head : undefined, slot, budget: lineage.budget,
     receipt: accepted ? evidence.receipt : undefined, cases, listed,
     rejected: status.codexThreads.filter((thread) => thread.state === "rejected-needs-sol"),
-    hard: status.reviewer === "fable" ? status.reviewerReason : "",
+    hard: status.reviewerReason, author,
   });
   return { ok: true, operation: "review-brief", pr: status.pr, round: true, slot, scope, reviewer: status.reviewer, brief };
 }
@@ -84,7 +85,7 @@ export async function runReviewCommand(argv) {
   /** @param {any} result @param {(result: any) => string} format */
   const done = (result, format) => ({ result, output: json ? JSON.stringify(result) : format(result), json });
   if (subcommand === "record" && values.operatorApproval !== undefined) throw new Error(reviews.OPERATOR_APPROVAL_MOVED);
-  if (subcommand === "record") return done(reviews.recordReview({ home, pr: values.pr, reviewer: values.reviewer, observedModel: values.observedModel, head: values.head, scope: values.scope, result: values.result, thread: values.thread, findings, closes, exempt: values.exempt, reason: values.reason, from: values.from, dryRun }), reviews.formatReviewRecord);
+  if (subcommand === "record") return done(reviews.recordReview({ home, pr: values.pr, reviewer: values.reviewer, author: values.author, observedEffort: values.observedEffort, observedModel: values.observedModel, head: values.head, scope: values.scope, result: values.result, thread: values.thread, findings, closes, exempt: values.exempt, reason: values.reason, from: values.from, dryRun }), reviews.formatReviewRecord);
   if (subcommand === "coverage") return done(reviews.recordCoverage({ home, pr: values.pr, from: values.from, to: values.to, findings: values.findings === undefined ? [] : values.findings.split(",").map((item) => item.trim()).filter(Boolean), verdict: values.verdict, note: values.note }), reviews.formatReviewRecord);
   if (subcommand === "waive") return done(reviews.waiveReview({ home, pr: values.pr, head: values.head, quote: values.quote }), reviews.formatReviewRecord);
   if (subcommand === "dispose" || subcommand === "advance") {
@@ -93,7 +94,7 @@ export async function runReviewCommand(argv) {
       ? advance.recordDisposition({ home, pr: values.pr, finding: values.finding, outcome: values.outcome, commit: values.commit, note: values.note, round: values.round })
       : advance.recordAdvance({ home, pr: values.pr, head: values.head, withdrawn, dryRun }), reviews.formatReviewRecord);
   }
-  if (subcommand === "brief") return done(await reviewBrief({ home, pr: values.pr }), (result) => result.brief);
+  if (subcommand === "brief") return done(await reviewBrief({ home, pr: values.pr, author:values.author }), (result) => result.brief);
   if (subcommand === "lines") {
     if (!values.pr) throw new Error("review lines needs --pr <owner/repo#number | PR URL>");
     return done({ ok: true, operation: "review-lines", lines: reviews.ledgerLines(home, values.pr) }, reviews.formatReviewState);

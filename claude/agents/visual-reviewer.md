@@ -1,6 +1,6 @@
 ---
 name: visual-reviewer
-description: "Fresh independent Opus visual critique of approved references and supplied captures; no source writes. Any supplied Codex fallback envelope requires unchanged receipt validation."
+description: "Fresh independent Opus 5.5 High pixel/visual critique of approved references and supplied captures (use independent Gemini 4 Neon High when Opus is author); no source writes. Any supplied Codex fallback envelope requires unchanged receipt validation."
 model: opus
 effort: high
 tools: Read, Grep, Glob

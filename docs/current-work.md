@@ -1,5 +1,58 @@
 # Current work
 
+## 14 dic 2026 · Desarrollo, voz y reservas
+
+Tarjeta `ds-cierre-20261214` en `feat/ds-atajos-t3-20261213`. La instalación
+compartida observada de partida es 4.15.0. La candidata 4.16.0 reúne 105 guías
+y agrega interrupt-ui. El cotejo de origen halló 65 guías del catálogo al día
+y conservó resolving-merge-conflicts tras desaparecer su fuente. Las guías de
+otras instalaciones se informan aparte. Executor conserva sus guías propias.
+
+La lectura de la revisión semanal encontró un bloqueo correcto y una reserva
+válida para el mismo ajuste. Aún falta otro encargo independiente. La ruta de
+voz requiere una petición expresa. Conservar por separado las pruebas del
+navegador, la factura real, la lectura visual y el despliegue de Barber.
+
+## 4.15.0 · Una sola decisión de entrada para T3 y Pi
+- 13 dic 2026. Mismo GO de ds-flujo-20261212. PR 268 integrada en develop como 8602fb02, mismo árbol que 5004e4c3. La instalación compartida sigue en 4.9.0.
+- En el relevo de Pi, leer una copia elegida explícitamente funcionó. Faltaba la instrucción al arrancar. En feat/ds-entrada-20261213 el proyecto identifica su guía por nombre y huella y resuelve la revisión por la familia del autor. El agente designado conserva el plan y la implementación. El contraste se hace aparte.
+- El trabajo observado de NutriPlan y Barber está en ramas locales ab073a97d y af2ad3179. Planeta Aula continúa en su entorno de muestra. Diferenciar cierre técnico, desarrollo y publicación antes de informar un resultado.
+- Siguiente paso al retomar esta entrega. Consultar el acuerdo y el último efecto confirmado con la CLI del checkout. Contrastar los recibos de entrada, alcance de las guías y revisión contra la versión integrada. Conservar las autorizaciones pendientes de producción e instalación global.
+
+## 4.14.0 · Retomar sin dar una pantalla por comprobada dos veces
+- 13 dic 2026, 08:12 UTC. Continúa el GO de ds-flujo-20261212. PR 267 integrada en develop como 328cc1e1, mismo árbol que 17786c3f. La versión compartida sigue en 4.9.0. Conservar las notas locales ajenas y los intentos fallidos.
+- La rama feat/ds-map-evidence-20261213 contrasta la revisión y el entorno de cada acción y pantalla con su evidencia. El visor privado separa recorridos del producto de rutas inventariadas. No renovar fechas ni repetir una reserva, un envío o un consumo para mejorar el video.
+- En NutriPlan hubo cuatro capturas sin contenido con foco correcto. Dos recorridos posteriores llegaron a Planes con píxeles y foco. En Barber el primer lint falló sin los tipos generados por Astro. Evidencia privada en ds-noche-20261213. Para retomar, confirmar la punta y el último efecto antes de escribir.
+
+## From dictation to observed delivery · 13 Dec 2026 UTC
+- 06:55 UTC. PR 266 merged into develop at 94bf260e, reviewed head 2da2a19f, identical tree 4d9d51f4. Fresh listo in a clean detached checkout passed 4/4 and the six risk cases. No main, shared install, or product release. The read-only 4.9 and 4.12 comparison uses two private homes.
+- Continue the existing 15-line card ds-flujo-20261212. Owner wants a single GO, a short explanation and a comprehensive Gemini-narrated walkthrough. Never replay the synthetic booking or plan generation. Evidence: private ds-noche-20261213/meta.md. The verified booking and document receipts are in private ds-pi-20261212.
+- Branch feat/ds-pi-receipts-20261213. Use the matching T3 run for timing and observed usage. Separate Pi context changes, included usage, estimates and actual billing. Nine short editorial deliveries compared with explicit skill reads in fresh sessions. See the private measurements in ds-noche-20261213/mediciones.
+- Planeta Aula #205 merged in develop at b78cfb98 (web failure propagation checked locally and on the locked CI job). The Barber hook cleanup is isolated at 2fed00b6. Preserve pending notes and other people's work. The candidate is for isolated installation until a specific production decision.
+
+## 4.12.0 · After GO (2026-12-12)
+- Same PR 266 and card ds-flujo-20261212. Owner confirmed the revised 13 outcomes at 01:02:37 UTC on Dec 13. No extra plan gate. Preserve the earlier delivery and its failures. No global setup or production authorization.
+- Candidate 4.12.0 / 0.99.0: proportional intake, private mobile draft and receipt recovery, direct vs independent work, temporary Devin, Pi source, per-line evidence. Private receipts under ~/.development-system/private/ds-pi-20261212. Keep 4.9 as rollback.
+- Six manual T3 mobile observations at the pre-fix NutriPlan revision found both known defects. Median Terra low 45.66s vs requested Go high 104.33s. Not a global quality or spend ranking. Recheck sticky target jumps with a visible-point click before changing the product.
+
+## Whole delivery · 2026-12-12
+- Canonical checkout /Users/corrortiz/Documents/AO/development-system, same feat/mission-delivery-410 and PR 266. Continue the existing 13-line card ds-flujo-20261212; a partial demo is not acceptance. Preserve pre-existing notes and untracked paths.
+- PR 266 at 2ad3b30e, remote review record accepted for N1–N5. Isolated package update 4.9 → 4.11 → 4.9 audited. Four clean-checkout receipts still blocked by unrelated local work; do not move it. Shared install remains 4.9. No merge, production or global installation.
+- NutriPlan branch chore/ds-shared-design-hook-20261212 at e881844b2 (local, push needs explicit approval). Barber hook and Planeta CI are isolated patches on occupied product branches. Synthetic Planeta backend stopped. Review local card results before continuing; use tarjeta ver rather than a model's count.
+- 28 chapters at ~/Movies/Development-System-Integral/Abrir.html; receipts ~/.development-system/private/ds-integral-20261212/. Follow AOHYS-101 and AOH-382. Next: obtain an explicitly requested clean verification worktree or wait for the canonical checkout to be free.
+
+## 4.11.0 · Runtime visibility and flow coverage (2026-12-12)
+
+- Continue on `feat/mission-delivery-410` for PR 266. Astra authors, Neon reads independently. Keep 4.9.0 as the published upgrade and rollback base. The unpublished 4.10.0 candidate stays intact.
+- The [delivery guide](entrega.md) covers `contexto` and `cobertura`. The catalog ties product intent, UI execution, independent review and walkthroughs to existing skills. No global activation, account change or production launch.
+- Private evidence lives under `~/.development-system/private/ds-flujo-20261212/`. Preserve other work here. Recheck the exact head, installation and open card before promotion.
+
+## 4.10.0 · From request to observed outcome (2026-12-12)
+
+- Owner approved implementation, Astra authors and integrates. Neon independently reviewed the design. Candidate branch `feat/mission-delivery-410`, base `1d1c3d79`. The installed 4.9.0 remains separate.
+- Adds request time, targets, dimension observations, preserved failures and cohort reporting to cards. Distinguishes reported from requested models. See [delivery guide](entrega.md).
+- Release remains subject to the existing protected workflow. Verify the exact head and independent verdict before any promotion. No production or global installation is implied.
+
 ## 4.7.1 — Guardrails PostHog `switch-project` allowlist & `parseGit` bounds fix (catalog 0.95.0; 2026-12-07)
 
 - Owner-authorized during weekly Steward retro (`2026-12-07`): allow read-only `posthog:exec call switch-project {"projectId": <positive integer>}` in `global-agent-guardrails` (MCP policy `2.1.0`) so Steward audits can inspect all allowlisted PostHog projects while mutating PostHog calls remain stopped as `mcp-unknown`, and clamp `subIndex` in `parseGit` (`command-guard.mjs`) to `rest.length` so trailing `-C`/option fragments in interpreter heredocs do not throw `Cannot read properties of undefined (reading 'value')`.

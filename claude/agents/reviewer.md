@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: "Receipt-bound fallback after local Codex profiles are unavailable (packet needs `Codex fallback:`, `Codex fallback receipt:` and `Codex fallback packet:` lines): Fresh independent Opus high read-only reviewer for large diffs, plans, PRs and security or data-boundary review. Primary reviews run on Sol 6.1 High through codex-review (or cross-family Gemini 4 Neon High when Codex writes); Fable 5.2 is banned in DS 4.5.0."
+description: "Receipt-bound fallback after local Codex profiles are unavailable (packet needs `Codex fallback:`, `Codex fallback receipt:` and `Codex fallback packet:` lines): Fresh independent Opus high read-only reviewer for large diffs, plans, PRs and security or data-boundary review (never degrades to the author's family). Primary P0/P1 reviews run on Codex gpt-6.3-astra xhigh through codex-review when not written by Codex/Astra (or cross-family Gemini 4 Neon High when Codex/Astra writes); Fable 5.2 is banned in DS 4.5.0."
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash

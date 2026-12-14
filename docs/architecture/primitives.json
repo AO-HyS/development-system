@@ -97,6 +97,14 @@
       "guarantees": [{ "statement": "The tenth counted parent read prints a coach hint and a subagent's reads print nothing.", "verifiedBy": "development-system claude-orchestration-audit" }]
     },
     {
+      "id": "delivery-continuity",
+      "category": "agent-tools",
+      "status": "active",
+      "summary": "Reconstructs one request from its card, explicit decision log, local context and optional flow inventories. No new gate or implicit approval.",
+      "paths": ["src/tarjeta.mjs", "src/tarjeta-medicion.mjs", "src/ruta.mjs", "src/contexto.mjs", "src/contexto-t3.mjs", "src/cobertura.mjs", "src/retomar.mjs", "src/retomar-vista.mjs"],
+      "symbols": ["src/retomar.mjs#runRetomarCommand", "src/tarjeta.mjs#runTarjetaCommand"]
+    },
+    {
       "id": "technical-document",
       "category": "agent-tools",
       "status": "active",

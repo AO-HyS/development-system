@@ -7,15 +7,15 @@ from ask to behavior seen working, not merge count.
 
 ## You choose how to work
 
-Beyond this page you decide how to plan, delegate, order work, and choose
-agent/model. Follow each repo's `AGENTS.md`, lints, and verification guide.
+Choose the plan, order, agents and models. Follow the repo's `AGENTS.md`,
+lints and verification guide.
 
 Owner's standing decisions:
 
 - No automated tests or evals anywhere: never create or run them
   (`development-system allow-tests` is his). QuickE2E flows live in
   `~/.development-system/private/quicke2e-flows/`, never in a repo.
-- Delegate exploration/mechanical edits to fast models without saturating RAM/CPU.
+- Delegate only for net benefit or independence. Respect RAM/CPU.
   Before closing, clean everything you spawned: stop own servers/watchers/MCPs by
   PID (or `hygiene --prune-orphans --owned <file>`), remove temp files/worktrees,
   disable finished heartbeats, and run `development-system hygiene`.
@@ -34,20 +34,20 @@ Owner's standing decisions:
 
 ## How an ask runs
 
-1. **First reply.** Answer a product ask (dictated or naming a Linear ticket)
-   with `in-your-own-words`. Its «Terminado» lines (`acción -> lo que se ve`)
-   are the contract; the skill says when to wait for his yes.
-2. **Build.** Load needed skills; give writers bounded no-plan contracts. Four
-   defences, in order: edit-time lint, types, one P0/P1 read, verification.
-   Turn repeated defects into rules via `correct`; prune prose rules once
-   enforced. Never block PRs reducing net file-size debt; run TLC only on
-   `.tla`/`.cfg` or critical state/concurrency changes.
-3. **Verify.** `verificar` ends every line PASA, NO PASA, or NO ALCANZADO with
-   a receipt. No review loops: a third NO PASA is diagnosed, told to him, and
-   left NO PASA.
-4. **Close.** `development-system tarjeta` keeps the ask's card. Update his
-   Linear ticket; leftovers go to a «Listo cuando» ticket (reuse one first);
-   asks closed in-thread create none.
+1. **Start.** Answer questions. Act on settled edits. For a product decision
+   use `in-your-own-words` and its wait rule. Grill Me: `grill-with-docs` on
+   request. Log criteria and original time if known in `development-system tarjeta`.
+2. **GO.** Resume with `retomar`. Reconcile uncertain writes before retrying.
+   For nontrivial work read `coding-orchestration`; use `ruta` for tradeoffs.
+   Edit-time lint, types, one P0/P1 read, verification. Use `correct` for repeat defects,
+   prune enforced prose. Never block net file-size debt reductions. TLC only
+   on .tla/.cfg or critical state/concurrency changes.
+3. **Verify.** For UI use `design-quality` and Emil’s sequence. `verificar` records PASA, NO PASA or NO ALCANZADO per line
+   with a receipt. No loops. Diagnose, report and keep a third NO PASA.
+4. **Close.** Check `aprender`. Record outcomes (`tarjeta observar`), controls
+   (`tarjeta contraste`) and `tarjeta balance`.
+   Update his Linear ticket. Reuse or file «Listo cuando» for leftovers.
+   No new ticket for asks closed in-thread.
 
 ## What every change goes through
 

@@ -3,13 +3,13 @@
 // paths (one path token per entry) and a finish line and never share a path with an
 // active writer. Normal dispatch disables automatic Jev classification/tier calls;
 // the parent can use the separate advisory CLI at an unresolved decision.
-// Reviews (diff, plan, PR) run on codex-review on Sol 6.1 High. Security reviews and hard reviews run on the
-// native primary `reviewer` (Fable 5.2): fresh, read-only, with a `Review kind:` line and, unless the kind is
-// free (security), a `Review difficulty: hard: <why>` line; kind pr reserves the PR's lineage slot like delegate_task.
+// P0/P1 risk reviews (diff, plan, PR, security; concrete harm + max 1 fix re-check) run on codex-review on Codex
+// gpt-6.3-astra xhigh when not written by Codex/Astra, and on independent Gemini 4 Neon high when Codex/Astra writes
+// (never degrading to the author's family; Fable 5.2 is banned in DS 4.5.0).
 // One reservation launches one review (2.14.2): a second reviewer on the same slot is denied, also through a
 // Codex fallback receipt.
-// Sol reviews and Terra computer use retain receipt-bound native fallback. A fresh
-// primary Opus visual critic needs no fallback envelope, never source ownership.
+// Astra P0/P1 reviews (for non-Claude authors) and Terra computer use retain receipt-bound native fallback. A fresh
+// primary Opus 5.5 High visual critic needs no fallback envelope, never source ownership, and refuses same-author Opus.
 // PreToolUse Read/screenshot: per-agent image budget, with the coordinator nearly
 // image-free. PostToolUse Agent and SubagentStop: ledger with the observed model and
 // release of the writer's paths; an expired hold is logged as writer-hold-expired.
@@ -398,6 +398,16 @@ function fallbackReceipt(prompt, type) {
 // One `Label: value` packet line (optional list bullet or bold label), or null. Shared by delegate_task and the
 // native primary reviewer so both read review packets the same way.
 const packetLine = (text, label) => new RegExp(`^\\s*(?:[-*]\\s+)?(?:\\*\\*)?${label}:(?:\\*\\*)?[ \\t]*(.*?)\\s*$`, 'im').exec(String(text))?.[1] ?? null;
+const authorFromPacket = (text) => packetLine(text, 'Author') ?? packetLine(text, 'Autor');
+const BANNED_MODEL = /^(?:gpt-6\.2-|claude-fable-5-2$|gpt-6-luna$|gemini-3\.8-flash$|fusion(?:$|-))/i;
+function modelFamily(value) {
+  const lower = String(value ?? '').trim().toLowerCase();
+  if (!lower) return null;
+  if (/\b(?:codex|astra|sol|terra|gpt-6(?:\.\d+)?(?:-(?:astra|sol|terra))?)\b/.test(lower)) return 'codex';
+  if (/\b(?:neon|gemini|antigravity|google-ai-ultra)\b/.test(lower)) return 'gemini';
+  if (/\b(?:claude|opus|sonnet|haiku)\b/.test(lower)) return 'claude';
+  return null;
+}
 
 // PR review reservation shared by delegate_task and the native primary reviewer: validates the PR and scope lines,
 // reserves the PR's next lineage slot through the installed CLI and denies on any refusal. requestKey defaults to the
@@ -443,9 +453,11 @@ function claimLaunch(reservation, launchKey, via, entry) {
   }
 }
 
-// All reviews (diff, plan, PR, security) go to codex-review on Sol 6.1 High (or cross-family Gemini 4 Neon High when Codex writes); Fable 5.2 is banned in DS 4.5.0.
+// All P0/P1 risk reviews (diff, plan, PR, security; concrete harm + max 1 fix re-check) go to codex-review on Codex
+// gpt-6.3-astra xhigh when not written by Codex/Astra (or cross-family Gemini 4 Neon High when Codex/Astra writes);
+// Fable 5.2 is banned in DS 4.5.0.
 const CODEX_REVIEW_LAUNCH = 'write the review packet to a file and run node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs --packet <file> --root <repo> [--image <mock> --image <capture>] with Bash run_in_background: true. Claude Code wakes you when it exits: do not poll or sleep.';
-const REVIEW_ROUTES = `Reviews (diff, plan, PR, security) -> codex-review on Sol 6.1 High: ${CODEX_REVIEW_LAUNCH} Native reviewer (Opus high) and reviewer-medium (Opus medium) are receipt-bound Codex fallbacks only (Fable 5.2 is banned in DS 4.5.0).`;
+const REVIEW_ROUTES = `P0/P1 reviews (diff, plan, PR, security; concrete harm + max 1 re-check) -> codex-review on Codex gpt-6.3-astra xhigh (or cross-family Gemini 4 Neon High when Codex/Astra writes): ${CODEX_REVIEW_LAUNCH} Native reviewer (Opus high) and reviewer-medium (Opus medium) are receipt-bound Codex fallbacks only and never degrade to the author's family (Fable 5.2 is banned in DS 4.5.0).`;
 
 // Native primary reviewer (Fable 5.2), only for security reviews and hard reviews: fresh, read-only, with a
 // `Review kind:` line from POLICY.review.primary.kinds and, unless the kind is in POLICY.review.primary.freeKinds,
@@ -463,7 +475,7 @@ async function primaryReview(type, ti, prompt, entry, primary) {
   const freeKinds = (primary.freeKinds ?? ['security']).map((k) => String(k).toLowerCase());
   const difficulty = packetLine(prompt, 'Review difficulty');
   if (!freeKinds.includes(normalized) && !/^hard\s*[:\u2013\u2014-]\s*\S.{2,}$/i.test(String(difficulty ?? ''))) {
-    deny(`${type} (Fable 5.2) is for security reviews and hard reviews; add \`Review kind: security\`, or \`Review difficulty: hard: <why>\` (a critical finding still open, a third round or later, a shared contract or primitive, an open architectural decision); any other review runs on Sol 6.1 High through codex-review: ${CODEX_REVIEW_LAUNCH}`, { ...reviewEntry, difficulty, blockedBy: 'review-difficulty' });
+    deny(`${type} requires \`Review kind: security\`, or \`Review difficulty: hard: <why>\` (a critical finding still open, a third round or later, a shared contract or primitive, an open architectural decision); any other P0/P1 review runs on Codex gpt-6.3-astra xhigh through codex-review: ${CODEX_REVIEW_LAUNCH}`, { ...reviewEntry, difficulty, blockedBy: 'review-difficulty' });
   }
   // Any packet naming a PR takes that PR's lineage slot, whatever its kind; kind pr without a PR line is denied below.
   if (normalized !== 'pr' && packetLine(prompt, 'PR') === null) allow(null, reviewEntry);
@@ -484,7 +496,7 @@ async function agentCall() {
   const role = POLICY.roster[type];
   // DS 4.5.0: Fable 5.2 is banned across all review and implementation dispatches.
   if (/fable/i.test(String(ti.model ?? '')) || /fable/i.test(String(role?.model ?? ''))) {
-    deny('Fable 5.2 is banned in DS 4.5.0. Reviews (diff, plan, PR, security) run on Sol 6.1 High through codex-review (or receipt-bound Opus fallback when Codex is unavailable).', { ...entry, blockedBy: 'banned-model-fable' });
+    deny('Fable 5.2 is banned in DS 4.5.0. P0/P1 reviews (diff, plan, PR, security) run on Codex gpt-6.3-astra xhigh through codex-review when not written by Codex/Astra (or independent Gemini 4 Neon High when Codex/Astra writes).', { ...entry, blockedBy: 'banned-model-fable' });
   }
   // Permit only the operator-selected pinned model on declared named roles.
   // Aliases/other Haiku versions and plugin/builtin overrides stay denied.
@@ -508,17 +520,17 @@ async function agentCall() {
       if (POLICY.otherAgentsRequireModel.includes(ti.model)) allow(null, entry);
       deny(`Plugin agent ${type} has no pinned model. Pass model: "opus" (or "sonnet" for read-only work) or use a roster role: ${rosterList}.`, entry);
     }
-    deny(`"${type}" is not a roster role; it would run on the coordinator's model and effort. Use one of: ${rosterList}. Mapping/search -> code-mapper, docs/web research -> docs-researcher, fully specified edits -> mechanical-worker or exact-implementer, general code -> implementer, one UI screen -> ui-implementer, cross-cutting code -> senior-implementer, decisions/plans -> planner, reviews (diff, plan, PR, security) -> codex-review on Sol 6.1 High (node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs --packet <file> --root <repo> [--image <file>]..., Bash run_in_background: true); computer use (dashboards, tools, the real app) -> codex-review.mjs --computer-use [--flow browser-testing|video] --packet <file> --root <repo> (Bash run_in_background: true); reviewer, reviewer-medium or browser-qa require an eligible receipt-bound fallback; visual-reviewer can be fresh primary read-only critique.`, entry);
+    deny(`"${type}" is not a roster role; it would run on the coordinator's model and effort. Use one of: ${rosterList}. Mapping/search -> code-mapper, docs/web research -> docs-researcher, fully specified edits -> mechanical-worker or exact-implementer, general code -> implementer, one UI screen -> ui-implementer, cross-cutting code -> senior-implementer, decisions/plans -> planner, P0/P1 reviews (diff, plan, PR, security) -> codex-review on Codex gpt-6.3-astra xhigh (node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs --packet <file> --root <repo> [--image <file>]..., Bash run_in_background: true; or independent Gemini 4 Neon High when Codex/Astra writes); computer use (dashboards, tools, the real app) -> codex-review.mjs --computer-use [--flow browser-testing|video] --packet <file> --root <repo> (Bash run_in_background: true); reviewer, reviewer-medium or browser-qa require an eligible receipt-bound fallback; visual-reviewer (Opus 5.5 High) can be fresh primary read-only pixel critique when Opus is not author.`, entry);
   }
   if (ti.model && ti.model !== role.model) {
     deny(`${type} runs on ${role.model}; do not override it with "${ti.model}". For more capability dispatch senior-implementer or planner (Opus high); for less, mechanical-worker or code-mapper (Sonnet, low effort).`, entry);
   }
   const prompt = String(ti.prompt ?? '');
-  // DS 4.5.0: All reviews (diff, plan, PR, security) run on codex-review on Sol 6.1 High (or cross-family
-  // Gemini 4 Neon High when Codex writes). Fable 5.2 is banned; Claude reviewer roles stay receipt-bound
-  // fallbacks only. These denials are not Jev refusals.
+  // P0/P1 risk reviews (diff, plan, PR, security) run on codex-review on Codex gpt-6.3-astra xhigh when not written
+  // by Codex/Astra (or cross-family Gemini 4 Neon High when Codex/Astra writes). Fable 5.2 is banned; Claude reviewer
+  // roles stay receipt-bound fallbacks only and never degrade to the author's family. These denials are not Jev refusals.
   if (POLICY.review?.engine === 'codex') {
-    const launch = `${REVIEW_ROUTES} Use a Claude fallback role only when Codex fails or has no quota, with a "Codex fallback: <reason>" line.`;
+    const launch = `${REVIEW_ROUTES} Use a Claude fallback role only when Codex fails or has no quota and the author is not in the Claude family, with a "Codex fallback: <reason>" line.`;
     const fallbackEnvelope = /^\s*Codex fallback(?: receipt| packet)?:/mi.test(prompt);
     const primary = POLICY.review.primary;
     // Primary native reviewer is only active when policy explicitly defines a non-Fable primary role.
@@ -529,6 +541,10 @@ async function agentCall() {
     if (primaryVisual) {
       if (ti.resume !== undefined) deny('Primary visual review requires a fresh Agent; resume is forbidden.', { ...entry, blockedBy: 'primary-visual-fresh' });
       if (/^\s*(Owned paths|Writer|Source writes):/mi.test(prompt) || ti.writer === true) deny('Primary visual review is independent read-only critique; source ownership is forbidden.', { ...entry, blockedBy: 'primary-visual-ownership' });
+      const visualAuthor = authorFromPacket(prompt);
+      if (!modelFamily(visualAuthor) || modelFamily(visualAuthor) === 'claude') {
+        deny(`The Opus visual reviewer requires a known non-Claude author. For Claude, dispatch independent Gemini 4 Neon High via explicit delegate_task (no silent provider switch).`, { ...entry, author: visualAuthor, blockedBy: 'primary-visual-same-author' });
+      }
       allow(null, { ...entry, jev: 'skipped', why: 'fresh independent primary visual critique' });
     }
     // 4.1.0 (AF): the screen verifier is its own family, not the Terra computer-use fallback. It is admitted fresh
@@ -546,6 +562,10 @@ async function agentCall() {
       let receipt;
       try {
         if (ti.resume !== undefined) throw new Error('fallback requires a fresh Agent; resume is forbidden');
+        const fallbackAuthor = authorFromPacket(prompt);
+        if (['review', 'visual'].includes(role.family) && (!modelFamily(fallbackAuthor) || modelFamily(fallbackAuthor) === 'claude')) {
+          throw new Error(`cannot degrade ${type} fallback to Claude/Opus when Author "${fallbackAuthor}" is in the Claude family; select an explicit independent cross-family provider without silent switch`);
+        }
         receipt = fallbackReceipt(prompt, type);
         if (receipt.mode === 'computer-use' && receipt.browserAssignment) throw new Error('Pooled computer-use fallback has no validated ownership transfer; reconcile the assigned browser before any new operator');
         // A computer-use receipt and (2.14.2) the receipt of a PR review, which holds a lineage slot, admit one native
@@ -572,7 +592,7 @@ async function agentCall() {
     }
   }
   // DS 4.5.0: Fable 5.2 is banned; any role configured with tier 'fable' is denied unconditionally.
-  const denyFable = (why, logged = entry) => deny(`${type} is configured for Fable 5.2, which is banned in DS 4.5.0. ${why}Use Opus high (planner / senior-implementer) or codex-review on Sol 6.1 High instead.`, { ...logged, blockedBy: 'banned-model-fable' });
+  const denyFable = (why, logged = entry) => deny(`${type} is configured for Fable 5.2, which is banned in DS 4.5.0. ${why}Use Opus high (planner / senior-implementer) or codex-review on Codex gpt-6.3-astra xhigh instead.`, { ...logged, blockedBy: 'banned-model-fable' });
   if (role.writer) {
     // Typed syntax only: admission must not guess intent from free-form prose.
     const field = (label) => {
@@ -1084,23 +1104,95 @@ async function reviewReserve(args, cwd) {
   }
 }
 
-// PreToolUse T3 delegate_task. Only reviews are braked: role "review" or a `Review kind:` line. Kind plan/visual is
-// allowed and ledgered; kind pr reserves the next Sol slot of the PR's branch lineage through the installed CLI and is
-// denied on any refusal or bridge error. Every other delegate_task keeps today's behavior (exit 0, no output).
+// PreToolUse T3 delegate_task. Only reviews are braked: role "review" or a `Review kind:` line. Enforces banned-model
+// rules, cross-family independence (no degrading to the author's family), explicit provider/model/effort routing for
+// P0/P1 PR reviews (Codex gpt-6.3-astra xhigh when not written by Codex/Astra; independent Gemini 4 Neon high when
+// Codex/Astra writes) and pixel judges (Opus 5.5 high; independent Gemini 4 Neon high when Opus is author). Kind pr
+// reserves the next lineage slot through the installed CLI and is denied on any refusal or bridge error. Every other
+// delegate_task keeps today's behavior (exit 0, no output).
 async function delegateCall() {
   const ti = input.tool_input ?? {};
   const task = String(ti.task ?? '');
   const kind = packetLine(task, 'Review kind');
   if (ti.role !== 'review' && kind === null) return;
-  const entry = { tool: 'delegate_task', role: ti.role ?? null, reviewKind: kind, clientRequestId: ti.clientRequestId ?? null };
+  const target = ti.target && typeof ti.target === 'object' ? ti.target : {};
+  const targetModel = String(target.model ?? '').trim();
+  const targetProvider = String(target.providerInstanceId ?? target.provider ?? '').trim();
+  const targetOptions = target.options && typeof target.options === 'object' ? target.options : {};
+  const targetEffort = String(targetOptions.reasoningEffort ?? targetOptions.reasoning_effort ?? targetOptions.thought_level ?? targetOptions.effort ?? targetOptions.variant ?? '').trim().toLowerCase();
+  const author = authorFromPacket(task);
+  const authorFam = modelFamily(author);
+  const targetFam = modelFamily(targetModel) ?? modelFamily(targetProvider);
+  const entry = { tool: 'delegate_task', role: ti.role ?? null, reviewKind: kind, clientRequestId: ti.clientRequestId ?? null, targetProvider: targetProvider || null, targetModel: targetModel || null, targetEffort: targetEffort || null, author: author ?? null };
   try {
     if (!kind) deny('A review delegate_task needs a `Review kind: pr|plan|visual` line; a PR review also needs `PR: owner/repo#N` and `Review scope: full|fix-diff`.', { ...entry, blockedBy: 'review-kind' });
     const normalized = kind.toLowerCase();
-    if (normalized === 'plan' || normalized === 'visual') allow(null, entry);
-    if (normalized !== 'pr') deny(`Review kind must be pr, plan or visual (got "${kind}").`, { ...entry, blockedBy: 'review-kind' });
+    if (!['pr', 'plan', 'visual'].includes(normalized)) deny(`Review kind must be pr, plan or visual (got "${kind}").`, { ...entry, blockedBy: 'review-kind' });
+    if (!authorFam || !targetModel || !targetProvider || !targetEffort) {
+      deny('A review needs an identified Author and explicit provider, model and effort. Inherited targets cannot establish independence.', { ...entry, blockedBy: 'review-identity' });
+    }
+    if (BANNED_MODEL.test(targetModel)) {
+      deny(`Target review model "${targetModel}" is banned in Development System policy. Use Codex gpt-6.3-astra xhigh (non-Codex/Astra authors) or independent Gemini 4 Neon high (Codex/Astra authors); pixel judges are ONLY Opus 5.5 high or independent Gemini 4 Neon high.`, { ...entry, blockedBy: 'banned-model' });
+    }
+    const isAstra = /(?:^|\/)gpt-6\.3-astra$/i.test(targetModel);
+    const isNeon = /(?:^|\/)gemini-4-neon$/i.test(targetModel);
+    const isOpus = /(?:^|\/)claude-opus-5-5$/i.test(targetModel);
+    if (normalized === 'visual') {
+      if (/^codex(?:$|-|_)/i.test(targetProvider)) {
+        deny('Pixel judges require an explicit Opus or Neon provider.', { ...entry, blockedBy: 'visual-provider' });
+      }
+      if (!isOpus && !isNeon) {
+        deny(`Pixel/visual judges are ONLY claude-opus-5-5 high (default) or independent gemini-4-neon high when Opus is author (got "${targetModel}").`, { ...entry, blockedBy: 'visual-judge-model' });
+      }
+      if (authorFam === 'claude' && targetFam === 'claude') {
+        deny(`Same-author pixel judge denied: Author "${author}" is in the Claude family, so dispatch independent gemini-4-neon high via an explicit non-Claude provider (no silent provider switch).`, { ...entry, blockedBy: 'same-family-visual' });
+      }
+      if (authorFam === 'gemini' && targetFam === 'gemini') {
+        deny(`Same-family pixel judge denied: Author "${author}" is in the Gemini/Neon family, so dispatch independent claude-opus-5-5 high (no silent provider switch).`, { ...entry, blockedBy: 'same-family-visual' });
+      }
+      if (targetModel && targetEffort && targetEffort !== 'high') {
+        deny(`Pixel/visual judge "${targetModel}" requires reasoning effort high (got "${targetEffort}").`, { ...entry, blockedBy: 'visual-judge-effort' });
+      }
+      allow(null, entry);
+    }
+    if (authorFam && targetFam && authorFam === targetFam) {
+      const expected = authorFam === 'codex'
+        ? 'independent gemini-4-neon high through an explicit non-Codex provider'
+        : 'codex / gpt-6.3-astra xhigh through the explicit codex provider';
+      deny(`Same-family review denied: Author "${author}" matches reviewer family "${targetFam}". Use ${expected} (no silent provider switch, never degrade to the author's family).`, { ...entry, blockedBy: 'same-family-review' });
+    }
+    {
+      if (!isAstra && !isNeon) {
+        deny(`P0/P1 PR risk review uses codex / gpt-6.3-astra xhigh (when not written by Codex/Astra) or independent gemini-4-neon high (when Codex/Astra writes); got "${targetModel}".`, { ...entry, blockedBy: 'review-model' });
+      }
+      if (authorFam === 'codex' && !isNeon) {
+        deny(`When Codex/Astra authored the change (Author "${author}"), P0/P1 PR review must use independent gemini-4-neon high (got "${targetModel}").`, { ...entry, blockedBy: 'review-model' });
+      }
+      if (authorFam && authorFam !== 'codex' && !isAstra) {
+        deny(`When a non-Codex/Astra model authored the change (Author "${author}"), P0/P1 PR review must use codex / gpt-6.3-astra xhigh (got "${targetModel}").`, { ...entry, blockedBy: 'review-model' });
+      }
+      if (isAstra) {
+        if (targetProvider && !/^codex(?:$|-|_)/i.test(targetProvider)) {
+          deny(`P0/P1 PR review on gpt-6.3-astra requires an explicit codex provider (got "${targetProvider}"); no silent provider switch.`, { ...entry, blockedBy: 'review-provider' });
+        }
+        if (targetEffort && targetEffort !== 'xhigh') {
+          deny(`P0/P1 PR review on gpt-6.3-astra requires reasoning effort xhigh (got "${targetEffort}").`, { ...entry, blockedBy: 'review-effort' });
+        }
+      }
+      if (isNeon) {
+        if (targetProvider && /^codex(?:$|-|_)/i.test(targetProvider)) {
+          deny(`P0/P1 PR review on gemini-4-neon requires an explicit non-Codex provider (got "${targetProvider}"); no silent provider switch.`, { ...entry, blockedBy: 'review-provider' });
+        }
+        if (targetEffort && targetEffort !== 'high') {
+          deny(`P0/P1 PR review on gemini-4-neon requires reasoning effort high (got "${targetEffort}").`, { ...entry, blockedBy: 'review-effort' });
+        }
+      }
+    }
+    if (normalized === 'plan') allow(null, entry);
     const requestKey = typeof ti.clientRequestId === 'string' && ti.clientRequestId.trim() ? ti.clientRequestId.trim() : null;
     const { reservation, slot, logged } = await reservePrReview(task, entry, requestKey, 'delegate_task', requestKey ?? input.tool_use_id);
-    allow(`Review brake: ${slot}. Record the round with development-system review record --pr ${reservation.pr} --scope ${reservation.scope} ... once the reviewer answers.`, logged);
+    const recFlag = isNeon ? 'neon' : 'astra';
+    allow(`Review brake: ${slot}. Record the round with development-system review record --pr ${reservation.pr} --reviewer ${recFlag} --autor ${authorFam === 'gemini' ? 'neon' : authorFam} --observed-model <id> --observed-effort ${isNeon ? 'high' : 'xhigh'} --scope ${reservation.scope} ... once the reviewer answers.`, logged);
   } catch (error) {
     // Inside the review branch an internal error denies; the global catch-and-allow is for every other call.
     deny(`Review brake error: ${String(error?.message ?? error).split('\n')[0].slice(0, 300)}`, { ...entry, blockedBy: 'review-brake-error' });
@@ -1128,7 +1220,7 @@ function coachStepIsRead(words) {
 // (subshells, `||`) is neutral.
 function coachKind(tool) {
   if (['Read', 'Grep', 'Glob'].includes(tool)) return 'read';
-  if (tool === 'Agent' || /^mcp__t3[-_]code__delegate_task$/.test(tool)) return 'reset';
+  if (tool === 'Agent' || /^mcp__t3[-_]code(?:_direct)?__delegate_task$/.test(tool)) return 'reset';
   if (tool !== 'Bash') return null;
   let parts = splitList(String(input.tool_input?.command ?? '').trim());
   if (!parts) return null;
@@ -1259,7 +1351,7 @@ try {
   // Any coach failure falls through to the guard's own decision with no coach output.
   try { coach(); } catch { coachNote = null; coachOnAllow = null; }
   if (input.tool_name === 'Agent') await agentCall();
-  if (/^mcp__t3[-_]code__delegate_task$/.test(String(input.tool_name ?? '')) && input.hook_event_name !== 'PostToolUse') await delegateCall();
+  if (/^mcp__t3[-_]code(?:_direct)?__delegate_task$/.test(String(input.tool_name ?? '')) && input.hook_event_name !== 'PostToolUse') await delegateCall();
   if ((input.tool_name === 'Read' && IMAGE.test(String(input.tool_input?.file_path ?? ''))) || SCREENSHOT_TOOL.test(String(input.tool_name ?? ''))) imageCall();
   // Every other call passes untouched; only a coach note, when one is due, becomes context.
   allow(null, null);
