@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "Antigravity orchestration (DS 4.21.0): plain voice, fast delegation (DeepSeek Flash Fast), codemods/Code Mode, two-lane browser, visual judges, self-cleanup."
+description: "Antigravity orchestration (DS 4.22.0): plain voice, fast delegation (DeepSeek Flash Fast), codemods/Code Mode, two-lane browser, visual judges, self-cleanup."
 ---
 
 # Antigravity host orchestration (generated from config/agent-roster.json)
@@ -12,7 +12,7 @@ Shared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neo
 - Every fact needed to decide, in 2-3 line blocks and plain owner language: zero jargon, repetition, filler, or prose tables.
 - Use `html_preview` + `html_render` only when numbers, lists, or comparisons read faster visually.
 
-## Routing, delegation, and tools (4.21.0 — quality first)
+## Routing, delegation, and tools (4.22.0 — quality first)
 
 1. Follow `in-your-own-words`, `memo-editorial`, 4 defences (lint, types, 1 P0/P1 read + max 1 fix re-check, `verificar`), `listo`, 5 stops. One repo and bounded goal per thread.
 2. Delegate only for net benefit or independence. Confirm quota/inclusion; no auto provider switch. Go DeepSeek V4.1 Flash Fast (`low` maps code, `high` bounded mechanical edits; ~5x Go quota). Hydrogen low maps code; Neon low traces risky paths; Terra low drives browser/CU (T3 preview local; Browse MCP external); Go GLM Flash high handles massive 1x batches. Devin is temporary (18/30 Dec 2026), not a fallback.

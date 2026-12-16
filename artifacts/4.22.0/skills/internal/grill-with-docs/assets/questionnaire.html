@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="development-system-grill-studio-flow">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>@@TITLE@@ · Preguntas</title>
+<script>try{var t=localStorage.getItem('ds-report-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}else if(matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.dataset.theme='dark';}}catch(e){}</script>
+<style>@@STYLE@@</style>
+</head>
+<body class="questionnaire-page" data-mode="one">
+<a class="skip-link" href="#questions">Ir a las preguntas</a>
+<div class="progress-rail" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">@@PRODUCT@@</span>
+    <span class="brand-count count">0 de @@COUNT@@</span>
+  </div>
+
+  <div class="seg" id="mode-seg" data-mode="one" role="group" aria-label="Modo de lectura">
+    <span class="seg-thumb" aria-hidden="true"></span>
+    <button type="button" id="one-mode" aria-pressed="true">Una por una</button>
+    <button type="button" id="all-mode" aria-pressed="false">Todas</button>
+  </div>
+
+  <div class="top-actions">
+    <button type="button" class="ghost-btn" id="tools-btn" aria-expanded="false" aria-controls="tools-pop" aria-label="Borrador y utilidades">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="4.5" cy="10" r="1.3" fill="currentColor"/><circle cx="10" cy="10" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/></svg>
+      <span class="btn-label">Borrador</span>
+    </button>
+    <button type="button" id="theme-toggle" data-theme-toggle aria-pressed="false" class="ghost-btn square theme-btn" aria-label="Cambiar tema">
+      <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg>
+      <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+
+    <div class="popover" id="tools-pop" role="region" aria-label="Borrador y navegación">
+      <div class="pop-meta">
+        <p id="draft-status">Borrador en este navegador. Pulsa Enviar para guardarlo.</p>
+        <p id="sync-status" class="status" role="status" aria-live="polite">Solo en este navegador hasta que pulses Enviar.</p>
+        <progress value="0" max="@@COUNT@@" aria-label="Preguntas respondidas"></progress>
+      </div>
+
+      <div class="pop-section">
+        <details class="pop-fold">
+          <summary>Grupos de preguntas</summary>
+          <nav class="nav" aria-label="Grupos de preguntas">@@NAV@@</nav>
+        </details>
+        <details class="pop-fold pending-questions" id="pending-questions">
+          <summary id="pending-heading">Preguntas pendientes</summary>
+          <p id="pending-explanation">Activa JavaScript para ver el estado de cada pregunta.</p>
+          <ul id="pending-list"></ul>
+        </details>
+      </div>
+
+      <div class="pop-section" id="draft-tools">
+        <button type="button" class="pop-item" id="copy">Copiar para el chat</button>
+        <button type="button" class="pop-item" id="export-draft">Exportar borrador (.json)</button>
+        <button type="button" class="pop-item" id="import-draft">Importar borrador</button>
+        <button type="button" class="pop-item" id="download">Descargar respuestas</button>
+        <button type="button" class="pop-item" id="import">Importar respuestas</button>
+        <button type="button" class="pop-item" id="download-recovery" hidden>Descargar borrador anterior</button>
+        <input id="import-draft-file" type="file" accept="application/json,.json" aria-label="Archivo de borrador" hidden>
+        <input id="import-file" type="file" accept="application/json,.json" aria-label="Archivo de respuestas" hidden>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="document">
+  <div id="draft-notice" class="recovery-note" role="alert" hidden><p></p></div>
+  <div id="recovery" class="recovery-note" hidden>
+    <p><strong>Encontramos dos versiones.</strong> Conservamos tu borrador y las respuestas guardadas mientras eliges.</p>
+    <div class="buttons">
+      <button type="button" class="btn-soft" id="keep-draft">Conservar mi borrador</button>
+      <button type="button" class="btn-primary" style="height:2.3rem;padding:0 1rem;font-size:0.82rem;box-shadow:none;" id="use-saved">Recuperar guardadas</button>
+    </div>
+  </div>
+  <p id="save-feedback" class="status" role="status" aria-live="polite"></p>
+
+  <header class="qhead">
+    <h1>@@TITLE@@</h1>
+    <p class="lede">@@INTRO@@</p>
+    <p class="optional">Elige una o varias opciones o escribe; todo es opcional. Ninguna recomendación viene elegida.</p>
+  </header>
+
+  <nav class="stepper" id="stepper" aria-label="Navegación entre preguntas"></nav>
+
+  <form id="questionnaire" novalidate>
+    <div id="questions" class="qlist">
+      <noscript>Activa JavaScript para enviar respuestas. Puedes leer todas las preguntas aquí.</noscript>
+      @@QUESTIONS@@
+    </div>
+
+    <div class="focus-controls" id="focus-controls">
+      <div class="focus-left">
+        <button type="button" class="btn-primary" id="next-step">
+          <span id="next-step-label">Siguiente</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </button>
+        <span class="kbd-hint" id="kbd-hint"></span>
+      </div>
+      <div class="nav-arrows">
+        <button type="button" class="arr-btn" id="previous" aria-label="Pregunta anterior">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5l4-4 4 4"/></svg>
+        </button>
+        <button type="button" class="arr-btn" id="next-question" aria-label="Siguiente pregunta">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3.5v9M4 8.5l4 4 4-4"/></svg>
+        </button>
+      </div>
+      <span id="position" class="sr-only" aria-live="polite"></span>
+    </div>
+
+    <section class="qsend" id="respuestas" aria-label="Revisar y enviar respuestas">
+      <div class="review-head">
+        <h2>Revisar y enviar</h2>
+        <span class="answer-state" id="review-badge">0 de @@COUNT@@ respondidas</span>
+      </div>
+
+      <ol id="answer-summary" class="summary-list"></ol>
+
+      <div class="general-wrap">
+        <label for="general-notes">Notas generales (opcional)</label>
+        <textarea id="general-notes" name="general-notes" rows="3" maxlength="12000" placeholder="Algo que no esté en estas preguntas"></textarea>
+      </div>
+
+      <div class="submit-row">
+        <button id="send" class="send" type="submit">Enviar</button>
+        <button type="button" class="btn-soft" id="back-to-questions" hidden>Volver a preguntas</button>
+      </div>
+
+      <p class="send-help">Guarda una copia en la sesión y copia las respuestas para pegarlas en el chat. Puedes enviar aunque falten respuestas.</p>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p id="copy-status" class="status" role="status" aria-live="polite"></p>
+      <div id="copy-fallback" class="copy-fail" hidden>
+        <label class="field-label" for="copy-text">Selecciona y copia las respuestas</label>
+        <textarea id="copy-text" class="field" readonly rows="6"></textarea>
+        <button id="retry-copy" class="btn-soft" type="button">Volver a copiar</button>
+      </div>
+    </section>
+  </form>
+
+  <footer>
+    <p class="footer">El borrador se queda en este navegador. Antes de cambiar de enlace o de dispositivo, expórtalo desde «Borrador». Solo Enviar guarda las respuestas en la sesión. Si abres el enlace del túnel, la conexión pasa por Cloudflare.</p>
+  </footer>
+</main>
+
+<div class="list-bar" id="list-bar" aria-label="Continuar el cuestionario">
+  <div class="list-bar-inner">
+    <div class="dock-status" id="dock-status"></div>
+    <div class="dock-actions">
+      <button type="button" class="btn-soft" id="next-open">Siguiente pendiente</button>
+      <a class="btn-primary" href="#respuestas">Revisar y enviar</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<aside data-margin hidden><ol data-notes></ol></aside>
+<script id="question-data" type="application/json">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
