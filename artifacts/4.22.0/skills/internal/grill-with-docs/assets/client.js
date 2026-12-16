@@ -281,7 +281,10 @@ function render(){
   nextStepLabel.textContent=active>=questions.length-1?'Revisar y enviar':'Siguiente';
   document.querySelector('#position').textContent=onReview?'Revisar y enviar':(active+1)+' / '+questions.length;
   updateKbdHint();
-  document.querySelector('#save-feedback').textContent=open?open+' '+(open===1?'decisión':'decisiones')+' para después. Puedes enviar aunque falten respuestas.':'';
+  const extraFeedback=[];
+  if(open)extraFeedback.push(open+' '+(open===1?'decisión':'decisiones')+' para después. Puedes enviar aunque falten respuestas.');
+  if(serverRevision>0&&dirty)extraFeedback.push('Hay cambios nuevos sin enviar desde la revisión '+serverRevision+'.');
+  document.querySelector('#save-feedback').textContent=extraFeedback.join(' ');
 }
 
 const syncEl=document.querySelector('#sync-status'), noticeEl=document.querySelector('#draft-notice');
@@ -501,8 +504,9 @@ function acknowledge(saved){
   dirty=signature(collect())!==signature(saved.data);
   pendingId=null;
   storeDraft();
-  sync('saved','Recibo: '+saved.receipt+' · revisión '+saved.revision+'.');
-  message(dirty?'Envío confirmado. Los cambios posteriores siguen en este navegador.':'Respuestas guardadas. Recibo: '+saved.receipt,'success');
+  render();
+  sync('saved',dirty?'Recibo: '+saved.receipt+' · revisión '+saved.revision+' (cambios nuevos sin enviar).':'Recibo: '+saved.receipt+' · revisión '+saved.revision+'.');
+  message(dirty?'Envío confirmado (recibo '+saved.receipt+'). Los cambios posteriores siguen en este navegador sin enviar.':'Respuestas guardadas. Recibo: '+saved.receipt,'success');
 }
 function reconcile(saved,data){
   if(saved.data&&signature(data)===signature(saved.data)){acknowledge(saved);return true;}
@@ -515,7 +519,7 @@ function reconcile(saved,data){
 }
 form.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(send.disabled||event.submitter!==send)return;
+  if(send.disabled||event.submitter!==send||reviewStage.hidden)return;
   if(recovery){message('Elige una versión antes de enviar.','error');recoveryBox.scrollIntoView({block:'center'});return;}
   window.reportQuestions.flush();
   const data=structuredClone(collect());
@@ -536,7 +540,7 @@ form.addEventListener('submit',async event=>{
     if(!response.ok){message(result.error||'No se pudo guardar.','error');return;}
     if(result.submissionId!==submissionId||result.revision!==expectedRevision+1)throw new Error();
     acknowledge(result);
-    showToast('Respuestas guardadas');
+    showToast(dirty?'Envío confirmado; tienes cambios nuevos sin enviar':'Respuestas guardadas');
   }catch{
     try{if(reconcile(await getState(answersEndpoint),data))return;}catch{}
     message('No se confirmó el envío. Exporta tu borrador o pulsa Enviar para comprobar el recibo y reintentar.','error');
@@ -583,10 +587,19 @@ document.addEventListener('keydown',event=>{
     event.preventDefault();closePop();toolsBtn.focus({preventScroll:true});return;
   }
   const el=document.activeElement;
-  const typing=el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable);
+  const isChoiceInput=el&&el.tagName==='INPUT'&&(el.type==='radio'||el.type==='checkbox');
+  const typing=el&&(el.tagName==='TEXTAREA'||el.isContentEditable||(el.tagName==='INPUT'&&!isChoiceInput&&!['button','submit','reset'].includes(el.type)));
   if(typing){
     if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)&&mode==='one'&&active<questions.length&&!el.closest('.ask-composer')){
       event.preventDefault();showMode('one',active+1,false,true);
+    }
+    return;
+  }
+  // Never let Enter on a focused radio/checkbox trigger implicit form submission.
+  if(event.key==='Enter'&&isChoiceInput){
+    event.preventDefault();
+    if(mode==='one'&&active<questions.length&&!toolsPop.classList.contains('is-open')&&!document.querySelector('.ask-composer')){
+      showMode('one',active+1,false,true);
     }
     return;
   }

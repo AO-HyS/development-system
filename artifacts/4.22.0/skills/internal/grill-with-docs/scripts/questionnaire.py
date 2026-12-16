@@ -186,7 +186,7 @@ def render(config):
         multi_pill = '<span class="q-multi">Opción múltiple</span>' if is_multi else ''
         recommendation = f'<p class="recommendation rec"><strong class="rec-key">Sugerencia: </strong>{esc(q["recommendation"])}</p>' if q['recommendation'] else ''
         note_rows = '1' if q['options'] else '3'
-        note_placeholder = 'Escribe un comentario o agrega tu propia opción…' if q['options'] else 'Escribe tu respuesta aquí…'
+        note_placeholder = 'Agrega un comentario o tu opción…' if q['options'] else 'Escribe tu respuesta aquí…'
         references = []
         for reference in q.get('references', []):
             title = f'<strong>{esc(reference["title"])}</strong>' if reference['title'] else ''
