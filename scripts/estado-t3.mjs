@@ -94,7 +94,7 @@ function model(name) {
   if (typeof name !== "string") return null;
   const id = name.replace(/-(low|medium|high)$/, "");
   return [/^(?:openai-codex\/)?gpt-6\.(?:1-(?:sol|terra)|3-astra)$/, /^(?:google-ai-ultra\/)?gemini-4-(?:neon|hydrogen)$/,
-    /^claude-(?:haiku|opus|sonnet)-5-5$/, /^swe-2-(?:1|flash)$/, /^opencode-go\/(?:glm-5\.3-flash|glm-5\.4|kimi-k3\.1-pro|minimax-m4)$/]
+    /^claude-(?:haiku|opus|sonnet)-5-5$/, /^swe-2-(?:1|flash)$/, /^opencode-go\/(?:deepseek-v4\.1-flash-fast|glm-5\.3-flash|glm-5\.4|kimi-k3\.1-pro|minimax-m4)$/]
     .some(pattern => pattern.test(id)) ? name : null;
 }
 
