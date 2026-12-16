@@ -1,0 +1,38 @@
+{
+  "id": "grill-demo-ronda-1",
+  "title": "Un grill, más cómodo de contestar",
+  "productName": "Development System",
+  "introduction": "Esta es una demostración de la plantilla compartida. Puedes usar el teclado (A–D, Enter y flechas), elegir varias opciones cuando aplica, escribir directo debajo y alternar entre «Una por una» y «Todas».",
+  "questions": [
+    {
+      "id": "lectura",
+      "group": "Prueba de lectura",
+      "text": "¿Cómo prefieres recorrer estas preguntas?",
+      "context": "Puedes alternar arriba entre «Una por una» (centrado) y «Todas» (scroll en una sola columna) sin perder nada.",
+      "options": {
+        "A": "Ir una por una al centro para concentrarme en cada respuesta.",
+        "B": "Ver todas en una sola columna con scroll para comparar varias a la vez."
+      },
+      "recommendation": "Prueba ambos modos; cambiar la vista conserva tus selecciones y notas."
+    },
+    {
+      "id": "atajos",
+      "group": "Selección múltiple",
+      "text": "¿Qué detalles de interacción quieres probar en esta ronda?",
+      "context": "Esta pregunta admite selección múltiple: marca varias opciones con clic o con las teclas A–C.",
+      "multiple": true,
+      "options": {
+        "A": "Marcar opciones con las teclas A, B y C.",
+        "B": "Regresar a preguntas anteriores con los números de arriba o flechas.",
+        "C": "Escribir un matiz directo debajo de las opciones."
+      },
+      "recommendation": "Las tres funcionan juntas sin abrir menús extra."
+    },
+    {
+      "id": "comentario",
+      "group": "Prueba de respuesta",
+      "text": "¿Qué matiz añadirías a tu elección?",
+      "context": "Este campo demuestra una pregunta abierta. También puedes dejarla para después."
+    }
+  ]
+}
