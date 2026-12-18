@@ -64,12 +64,14 @@ development-system registro AO-HyS/nutri-plan#772 --sha <punta> --entorno http:/
 
 Está **completo** cuando el veredicto es `sin-vivos` (o cada `--vivo` tiene su `--cerrado`), cada `--necesario` tiene
 un caso `pass`, ningún caso falló, incluye evidencia funcional real (`--funcional` por involucrado y casos para romper el
-flujo/UI, o `--sin-funcional "<motivo>"` solo en cambios internos sin flujo observable) sin fallos, y cada `--no-alcanzado`
-(o funcional `no-alcanzado`) está cubierto por `--dispensa "<palabras del dueño>"`. Un caso dispensado sigue diciendo «no
-alcanzado»: no es un pase ni una aprobación de producción. Se rechaza un lector igual al autor, un caso cuyo id no está
-en `--necesario` y combinar `--funcional` con `--sin-funcional`. Lectura por lote: `--lote <owner/repo> --prs 12,13,14`
-(un comentario por PR, cada uno en su punta). `--sin-publicar` imprime el comentario sin publicarlo. Los comentarios
-históricos previos a 4.23.0 sin campo funcional siguen siendo compatibles.
+flujo/UI, o `--sin-funcional "<motivo>"` solo en cambios internos sin flujo observable) sin fallos ni actores previos
+omitidos del mismo PR, y cada `--no-alcanzado` está cubierto por `--dispensa "<palabras del dueño>"` (para un funcional
+`no-alcanzado` se exige además `--dispensa-id <id>` explícito, y cuando se pasa `--dispensa-id` la dispensa cubre solo
+esos IDs). Un caso dispensado sigue diciendo «no alcanzado»: no es un pase ni una aprobación de producción. Se rechaza
+un lector igual al autor, un caso cuyo id no está en `--necesario` y combinar `--funcional` con `--sin-funcional`.
+Lectura por lote: `--lote <owner/repo> --prs 12,13,14` (un comentario por PR, cada uno en su punta). `--sin-publicar`
+imprime el comentario sin publicarlo. Solo los comentarios creados en GitHub antes del corte de 4.23.0
+(`2026-12-18T17:30:00Z`) sin campos funcionales se aceptan como históricos.
 
 ## `development-system smoke`
 

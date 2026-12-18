@@ -16,7 +16,7 @@ import { changedFile, parsePrReference } from "./evidence.mjs";
 import { classifyFiles, firstMatch, formatMotivos, loadNiveles, namesOf, raise } from "./niveles.mjs";
 import { ancestorOrEqual, coverage, parsePr } from "./pr-review-status.mjs";
 /** @typedef {import("./generados.mjs").GeneradosContext} GeneradosContext */
-import { evaluateRegistro, registrosOf } from "./registro.mjs";
+import { evaluateRegistroHistory, registrosOf } from "./registro.mjs";
 import { SMOKE_CONTEXT } from "./smoke.mjs";
 
 export const LISTO_CONTEXT = "listo para fusionar";
@@ -266,7 +266,7 @@ function recordPart({ registros, head, merge, cover }) {
     if (!covered.covered) return { linea: `el registro más nuevo es de ${short(sha)} y la punta ${short(head)} no está cubierta (${covered.reason})`, faltas: [`el registro es de ${short(sha)}, no de la punta ${short(head)}: lee lo nuevo y registra para la punta`] };
     where = `de ${short(sha)}, punta cubierta`;
   } else return { linea: `el registro más nuevo nombra ${record.sha}, que no es un SHA completo`, faltas: ["registra de nuevo con --sha de la punta"] };
-  const verdict = evaluateRegistro(record);
+  const verdict = evaluateRegistroHistory(registros);
   const functionalSummary = record.sinFuncional
     ? `; sin funcional (${record.sinFuncional})`
     : record.funcionales !== undefined
@@ -544,7 +544,8 @@ export function listoProduccion(options) {
     /** @type {string[]} */
     const pendiente = [];
     if (nivel !== "mecánico") {
-      const newest = readRegistrosFor(owner, repo, pull.number)[0];
+      const registros = readRegistrosFor(owner, repo, pull.number);
+      const newest = registros[0];
       if (!newest) pendiente.push("sin lectura registrada");
       else if (!newest.registro) pendiente.push("registro ilegible");
       else {
@@ -558,7 +559,7 @@ export function listoProduccion(options) {
         };
         if (!atHead && !coveredByHead()) pendiente.push(`registro de otro commit (${short(sha)})`);
         else {
-          const verdict = evaluateRegistro(newest.registro);
+          const verdict = evaluateRegistroHistory(registros);
           if (verdict.abiertos.length) pendiente.push("hallazgo vivo abierto");
           if (verdict.faltas.some((text) => /^caso/.test(text))) pendiente.push("caso necesario sin pasar ni dispensa");
           if (verdict.faltas.some((text) => /^(?:funcional|falta revisión funcional)/.test(text))) pendiente.push("revisión funcional sin pasar ni dispensa");
