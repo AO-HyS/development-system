@@ -1,0 +1,406 @@
+# Model routing 4.23.0
+
+Requested profiles are not observed runtime identity or tier. No silent fallback.
+Browser and vision work require actual capabilities. Native effort changes are
+optional; use the current cross-family risk review below. Cache metrics remain unknown unless
+observed. Use coding-orchestration/references/jev-advisory.md. Historical governance
+tools remain installed for explicit history/recovery and are inactive by default.
+
+For a new Codex T3 coordinator thread, Sol 6.1 High may be requested through the supported per-invocation setting. This does not change the selected session parent or any global role route. Requested and observed model/tier values remain separate.
+
+
+
+## Shared tooling without repository adapters
+
+Use the global development-system installation for agent work, reports and skills. Discover repository context from AGENTS.md, README and task-relevant docs. No generated adapter or mandatory replacement index. Product-local dependencies provide explicit versioned CI checks only. T3 owns delegated tasks, history, preview and weekly scheduling; run-worker is optional external CLI recovery, never a T3 task route. Legacy launchd enable and adapter generators fail before writes. Setup and rollback reconcile package, contract, catalog, managed hooks and launchers as one serialized recoverable transaction. Run doctor and record actual package/renderer provenance; file-copy success is not operational loading.
+
+
+## Active release and maintenance
+
+Historical release narratives are superseded; consult immutable contract 1.41.0 for history. The current skill catalog is 0.108.0. Use the installed report helper with passed/failed/not reached and Verification scope in Detail. Keep stable review task IDs, complete receipt validation for declared fallback and one source writer per surface. Record correction root causes with development-system mistake add; repeated incidents propose a code or guard control. The steward records collection separately from recommendation resolution, deduplicates repository plus stable changeId across revisions, and admits at most one useful reviewed PR per repository only with an explicit clean revision and no active writer. Use one scheduler; preserve private history. No automatic merge, release, deployment, product writes, automated tests or evals.
+
+## 4.23.0: Mandatory real end-to-end functional review and uncapped senior-role In Your Own Words
+
+Contract 4.23.0 (catalog 0.108.0). Upgrades `in-your-own-words`,
+`verificar`, `config/global-instructions.md`, and `development-system registro`
+/ `listo`:
+
+- **`in-your-own-words`**: dynamically derives every affected actor directly
+  from the ask (no static per-repo actor lists), includes explicit flow/UI
+  break-it cases in `Terminado.`, and removes the artificial 1-item cap in
+  `Mejoraría.` so the agent adopts the matching senior role (Lead Developer,
+  Staff Architect, Product Designer, etc.) and lists all worthwhile concrete
+  improvements with their real tradeoffs.
+- **`verificar` & global contract**: separates static P0/P1 security reads from
+  mandatory **real end-to-end functional review** on the live running product
+  across every derived actor, actively trying to break the UI and flow, checking
+  real effects on the other end (DB, email, OG metadata, WhatsApp, shared link),
+  and recording real walkthrough video plus durable functional receipts.
+- **`registro` & `listo`**: adds backward-compatible `--funcional` /
+  `--sin-funcional` evidence fields to `ds-registro:v1` records so new
+  records require functional receipts and `listo --produccion` blocks `main`
+  on missing or failed functional checks.
+
+## Historical notes through 4.22.0 (superseded where the current contract differs)
+
+## 4.22.0: Studio Flow redesign and multi-select for Grill Me questionnaire
+
+Contract 4.22.0 (catalog 0.107.0). Upgrades `grill-with-docs` to
+the owner-approved Studio Flow HTML questionnaire: strictly one centered reading
+column at every viewport width (with proportional scale for wide desktop monitors
+and phones), offline embedded Geist variable typography under the existing strict
+`font-src data:` CSP, calm light/dark modes, sliding «Una por una» ↔ «Todas»
+mode toggle, clickable step rail for jumping back, keyboard shortcuts (`A`–`Z`,
+`Enter`, arrows), direct inline comments, and backward-compatible `multiple: true`
+multi-select (`choices` + `choice`) while preserving reports, previous versions,
+draft isolation, conflict recovery, and same-origin server security.
+
+## Historical notes through 4.21.0 (superseded where the current contract differs)
+
+## 4.21.0: DeepSeek V4.1 Flash Fast (1214) in fast-execution and code mapping
+
+Contract 4.21.0 (reusing catalog 0.106.0). Adds
+`opencode-go/deepseek-v4.1-flash-fast` to `fast-execution` (`high`, 6.8s vs 13.9s
+Hydrogen and 38.7s GLM in local T3 screen; bounded packets due to ~5x Go quota)
+and `research` / `code-mapping` (`low`, 5.3s vs 9.8s Hydrogen and 17.5s GLM),
+registers it in `hostProfiles.t3.measuredSourceWriters` and
+`scripts/estado-t3.mjs`, keeps `opencode-go/glm-5.3-flash` (`high`) for massive
+1x-quota mechanical batches, leaves standard `deepseek-v4.1-flash` out (slower
+than GLM in both screens), and aligns `hostProfiles.t3.primaryComputerUse` with
+`gpt-6.1-terra` `low`.
+
+## Historical notes through 4.20.0 (superseded where the current contract differs)
+
+## 4.20.0: read-only MCP inventory and host parity inside weekly Development Steward
+
+Contract 4.20.0 (catalog 0.106.0). Adds a zero-dependency read-only
+MCP audit script (`scripts/audit-mcps.mjs`) and weekly `mcp-inventory` check
+inside `development-steward` so the existing Monday 09:00 Steward reports
+direct routes (such as Convex) vs Executor, pinned local package versions,
+floating `@latest` specs, `browse` version, and parity gaps across Codex,
+Claude Code, Antigravity, and OpenCode for Check-in approval without adding
+extra scheduled jobs or exposing secrets.
+
+## Historical notes through 4.19.0 (superseded where the current contract differs)
+
+## 4.19.0: two-lane browser rule and Terra low primary for computer-use
+
+Contract 4.19.0 (reusing catalog 0.105.0). Sets an explicit two-lane
+web rule in global instructions and Antigravity orchestration: T3 Preview for
+local and own app previews; OpenCode Browse MCP (real signed-in Chrome, updated
+to 0.4.0) for external dashboards and signed-in sites, avoiding `agent-browser`
+or duplicate Chrome profiles. Promotes `codex/gpt-6.1-terra` `low` to primary on
+the `computer-use` route based on measured median latency (45.7s vs 104.3s GLM).
+
+## Historical notes through 4.18.0 (superseded where the current contract differs)
+
+## 4.18.0: reusable Estudio Cobalto video renderer and Gemini TTS mono MIME fix
+
+Contract 4.18.0 (catalog 0.105.0). Bundles the zero-dependency
+1080p Estudio Cobalto renderer (`scripts/render-estudio-cobalto.mjs`) inside
+`evidence-capture` for non-UI delivery videos and real-clip wrappers, reading
+optional local private illustrations from `~/.development-system/private/video-template/`
+without ever committing private media to Git. Fixes `in-your-own-words/scripts/grabar.py`
+to accept `channels=1` in Google Gemini 3.1 Flash TTS `audio/l16` responses.
+
+## Historical notes through 4.17.0 (superseded where the current contract differs)
+
+## 4.17.0: simpler daily flow, live voiced video and direct Gemini audio
+
+Contract 4.17.0 (catalog 0.104.0). Daily runs keep one repo and
+bounded goal per thread plus the four defences (lint, types, one P0/P1 read and
+real verification). Optional helpers (`retomar`, `ruta`, `contexto`,
+`cobertura`, `tarjeta`, `aprender`) stay on demand, with `aprender` running
+in weekly `development-steward`. Visual deliveries use live app recordings as
+a real user sees them (no mocks) with concise Gemini voice narration. Audio to
+Google Drive triggers on natural requests («hazme un audio», «dame un audio»,
+«agrega una grabación») using `GEMINI_API_KEY` directly.
+
+## Historical notes through 4.16.0 (superseded where the current contract differs)
+
+## 4.16.0: feedback from real work, visual delivery and voice
+
+Contract 4.16.0 (catalog 0.103.0). This section supersedes prior
+routing and delivery notes. Codex Astra 6.3 xhigh checks P0/P1 harm for Neon
+or Claude authors. Neon High checks Codex authors. Use a fresh reader and
+at most one focused re-check. Opus 5.5 High judges the pixels, Neon High if
+Claude made the UI. For visual changes include a short recording of the real
+task. Save a private voice summary only on request and keep the text. At
+close, compare controls to real opportunities with aprender. See docs/entrega.md.
+Keep the previous verified installation available for rollback.
+
+## Historical notes through 4.15.0 (superseded where the current contract differs)
+
+## 3.0.0: libre
+
+Contract 3.0.0 (catalog 0.83.0). Owner decisions of 2026-11-14 and 2026-11-15: «la meta es que sea rápido, funcione bien y que reduzca el costo, en ese orden», «sí podemos quitar los candados… sin obligarlo a nada, incluyendo los hooks de seguridad», «El plan ya lo puedes implementar». Design ds-libre-propuesta-20261115 v4, accepted in a cross review (four rounds, Sol 6.1 High). Where an earlier section of this contract tells the agent how to plan, delegate, review or gate a change, this note and the installed global instructions replace it.
+
+- The model chooses how to work: the global instructions are one page (what the owner wants, the standing decisions, what every change goes through, the five stops, how to close). Skills, agents and tools stay installed and none is required. The practices of each product live in its repository.
+- Fewer hooks: the roster guard (PreToolUse, PostToolUse, SubagentStop) and the stop gate are no longer wired on Claude Code or Codex; an install removes their managed entries and keeps every unrelated one. Their runtime files stay installed, unwired.
+- A small command lock: it blocks production (push or merge to main, production deploys, releases), destruction of uncommitted or untracked work, a forced push to develop or main, new spend, reading the secrets folder and automated test files. It no longer blocks what it cannot read. Production passes with `DS_PRODUCCION="<the owner's words>"` and destruction the owner ordered with `DS_ORDENADO="<the owner's words>"`; both are logged.
+- Three levels from the paths a change touches (`config/niveles.json`, read from the base branch): critical needs one independent read that lists the necessary cases, those cases run for real and a record before merging; normal merges into develop at once and stays «sin verificar» until one batch read at the end of the session; mechanical needs lint and typecheck only.
+- Codex: its review has finished on a commit of the pull request and every thread is answered; a rejected P0 or P1 makes the change critical; one 15-minute clock that never restarts.
+- A QuickE2E smoke runs for every change to an app or the backend (`development-system smoke`), is published as the commit status `smoke`, never blocks a merge into develop and is required for production.
+- `development-system listo <owner/repo#n>` evaluates all of it on the exact head and publishes the commit status «listo para fusionar»; `development-system registro` writes the record as a pull request comment; `development-system listo --produccion <owner/repo>` publishes «listo para producción» only with nothing pending in the range.
+- Fable 5.2 leaves the routine; the independent read is Sol 6.1 High.
+
+Rollback: three separate steps, each reversible on its own. Reinstall 2.15.0 (it restores the complete tuple, the hooks included); remove the two required statuses from the GitHub rules (the previous rules are saved under `~/.development-system/private/cross-review/ds-libre-propuesta-20261115/github-before/`); delete `config/niveles.json` from a repository.
+
+Everything else is 2.15.0.
+
+## 3.1.0: no Codex thread left behind after the merge
+
+Contract 3.1.0 (catalog 0.83.0, unchanged). Owner decision of 2026-11-16: «Sí adelante», to «pongo en el Development System la regla de no cerrar un PR con hallazgos sin contestar». Measured that day over four repositories: 104 of 502 Codex findings never got a reply, none of the 78 that Codex posted about two minutes after the merge was answered, and 42 of the 92 checked were still live defects in develop. Since 3.0.0, `listo <pr>` refuses a merge while a Codex thread is unanswered, but nothing looked at a pull request again after it merged.
+
+- `development-system listo --barrido <owner/repo> [--head develop] [--dias 14]` lists every unanswered Codex thread of the pull requests merged into the head branch in those days, marks `tardío` the ones Codex wrote after the merge, and says how to answer. It publishes nothing and needs no `config/niveles.json`.
+- For a merged pull request a thread is answered by «Rechazado: motivo» or by a commit that exists in the repository, is in the head branch (or is a commit of the same pull request), is not the commit Codex reviewed nor an ancestor of it, and touches the thread's file: the fix usually lives in a later pull request. `listo <pr>` before the merge is unchanged.
+- `listo --produccion` adds `hilo de Codex sin contestar` to every pull request of its range that has one, whatever its level, so «listo para producción» fails while one exists.
+- The global instructions add one sentence to the Codex step: run the sweep before calling the ask done and answer each thread it lists.
+
+Rollback: reinstall 3.0.0.
+
+Everything else is 3.0.0.
+
+## 3.2.0: a clean and current skill catalog
+
+Contract 3.2.0 (catalog 0.84.0). Owner decision of 2026-11-17: «vamos a hacer la limpieza, vamos a corregir, vamos a poner todas al día y vamos a hacer una manera … para que todas estuvieran al día».
+
+- 43 skills leave the catalog and their installed copies are cleaned up: adapt, animate, animation-vocabulary, ask-matt, audit, bolder, break, clarify, claude-handoff, code-review, colorize, critique, delight, distill, emil-prototype, explain-interface, find-animation-opportunities, find-skills, firecrawl, git-guardrails-claude-code, grill-me, implement, install-anti-slop, layout, loop-me, make-interfaces-feel-better, optimize, orchestrate-work, orchestration-pilot, overdrive, parallel-work, polish, pr-lens, quieter, research, scaffold-exercises, shape, teach, typeset, write-swift, writing-beats, writing-fragments, writing-shape. `code-review` only forwarded to `flow-code-review`, which keeps its name; `research` and `install-anti-slop` no longer carry operational evidence contracts.
+- 56 skills install reviewed copies: corrected against the current way of working (no automated tests, `development-system listo`, the five stops), brought up to their authors' current commits keeping the local adaptations, and pointed away from the retired skills. Impeccable moves to 4.9.2 (engine 0.1.25).
+- `development-system skills-upstream [--json]` compares the pinned commit of every catalogued skill of another author with the last commit that touched its path upstream and lists it as up to date, behind (pinned → new commit, date) or gone upstream. It reads public repositories through temporary blobless clones and changes nothing. The weekly Development Steward report carries the same list.
+
+Rollback: reinstall 3.1.0.
+
+Everything else is 3.1.0.
+
+## 4.0.0: how an ask runs (DS 2, first version)
+
+Contract 4.0.0 (catalog 0.85.0). Owner decisions of 2026-11-17: Browse by MCP verifies screens, the skills must load, no loop of reviews, everything a lint rule can catch is caught there; and the first reply keeps every part `in-your-own-words` has.
+
+- The global instructions gain «How an ask runs» and stay within their size: the first reply to a product ask is the five parts of `in-your-own-words` and its «Terminado» lines are the contract; four defences in order (lint at edit time, types, the reads the level orders, verification); a defect a rule or a type could have caught leaves that rule in the same pull request; every line ends PASA, NO PASA or NO ALCANZADO with a receipt and a third NO PASA is diagnosed and reported instead of patched again; Linear holds what outlives the thread. The reads by level, `listo`, the smoke and the five stops are unchanged.
+- New skill `verificar`: who proves each kind of line (a fresh Opus 5.5 High verifier through Browse by MCP for the screen, the product's CLI for the server, lint and types for a rule), the verifier brief, the local helper that hands a test password to the product page only, the limits of Browse in the owner's Chrome and how results are recorded.
+- `in-your-own-words` keeps its five parts and may now be loaded by the agent; each done item says where it is checked and the skill says when an uninvoked first reply waits.
+- Claude Code settings: the installation sets `skillListingBudgetFraction` to 0.05 (five times the default listing budget; measured in fresh sessions, 77 of 250 announced skills carried a description at the default and all 250 at 0.03) and restores the earlier value on rollback. `development-system doctor` reports, for the newest session of each host, how many skills were announced with and without description and which were loaded.
+- `development-system tarjeta` keeps one card per ask: its lines, the result and receipt of each, whether the lines existed before the first code change, changes after the owner's yes, clock time and the counts the weekly scoreboard compares.
+- Nothing installed for agents orders `pr-review-status` or `review` rounds; the commands remain for old records.
+
+Rollback: reinstall 3.2.0.
+
+Everything else is 3.2.0.
+
+## 4.1.0: the AF way of working in Claude Code
+
+Contract 4.1.0 (catalog 0.86.0). Owner decision of 2026-11-19, after two Barber tickets measured 6.7 with 4.0.0 and 9.3 with the AF way on the same measure (one run each, Opus 5.5 High parent; no promise for other products, tasks or hosts).
+
+- The global page keeps its 4.0.0 bytes. The AF way lives in the Claude-only rule `~/.claude/rules/orchestration.md`, generated from `hostProfiles.instructions.claudeRule`: in the second message load `SendMessage` (and the Linear tools when the ask names a ticket) and nothing later; read `flow-implement/references/forma-af.md` before the first Agent; the first reply keeps the pause rule of `in-your-own-words`; `escritor-rapido` writes the product code, the parent prepares cases and seeded data, one fresh `verificador-pantalla` proves the screen lines in one round of five minutes, and each NO PASA goes back to the same writer or is answered «Rechazado: motivo».
+- Two Claude agents, both Sonnet 5.5 medium: `escritor-rapido` (Read, Edit, Write, Bash, Grep, Glob, with the writer Git hook) and `verificador-pantalla` (Bash, Read, Write and five Browse tools; it does not edit the product and signs in with the two `verificar` helpers).
+- `flow-implement` gains `references/forma-af.md`; `flow-implement`, `coding-orchestration` and `behavioral-evidence` open with a Claude AF branch and keep their earlier text for Codex; `verificar` sends the screen lines to `verificador-pantalla` in Claude Code and keeps the Opus 5.5 High route in Codex. `in-your-own-words` does not change.
+- Helpers under `~/.codex/development-system/runtime/forma-af/`: `tabla-maquina.mjs` (events each XState state handles and ignores) and `lock-solo.py` (keeps in `pnpm-lock.yaml` only the added packages; proposal by default, `--write` explicit).
+- `development-system claude-light apply|undo <repo>` merges a per-product reduction into `<repo>/.claude/settings.local.json` and restores its exact earlier bytes; the four profiles travel inside the package.
+- Inside an AF run there is no other model read and no visual council; the integration read by level, `listo`, Codex, the smoke, the five stops and the close are unchanged. The Codex host does not change.
+
+Rollback: `development-system claude-light undo` for each repository where it was applied, then `development-system rollback` to 4.0.0.
+
+Everything else is 4.0.0.
+
+## 4.2.0: Antigravity full parity and secondary roster roles
+
+Contract 4.2.0 (catalog 0.87.0). Owner decision of 2026-11-20 after a 3-round cross-review with Sol 6.2 High (`ds-420-antigravity-parity/plan-v4.md`).
+
+- Antigravity joins `supportedHarnesses` as a native harness alongside Codex, T3 Code, and Claude Code. The global one-page instruction file keeps its exact 4.0.0/4.1.0 bytes and is mirrored to `~/.gemini/config/AGENTS.md`; Antigravity-only orchestration rules live in `~/.gemini/config/rules/orchestration.md` (generated from `hostProfiles.instructions.antigravityRule`, `trigger: always_on`, <= 2,500 bytes): the parent edits directly, every subagent stays read-only, and independent reads remain cross-family.
+- Catalog 0.87.0 adds Antigravity symlink variants (`.gemini/config/skills/<name>`) for all 86 catalog skills, cleans the 18 legacy dangling symlinks only when actually broken (`brokenSymlinkCleanup`), and registers `~/.agents/skills` in `~/.gemini/config/skills.json` so external skills load alongside catalog skills without unmanifested symlinks.
+- Guardrails `global-agent-guardrails` advances to policy `3.1.0` and MCP policy `2.0.0`: fail-closed `--harness antigravity` hook in `~/.gemini/config/hooks.json` (`development-system-guardrails`), camelCase `toolCall` normalization, dynamic protection of T3 Antigravity ACP OAuth stores, multi-root `workspacePaths` `test-file-write` enforcement, and unconditional stop on `github/merge_pull_request`, `t3-code/pull_request_merge`, and `linear/merge_diff`.
+- `development-system antigravity-link` and `antigravity-unlink` synchronize T3 Code ACP provider profiles (`~/.t3/userdata/providers/antigravity/<profile>/config/`) with a write-ahead journal under `.development-system/antigravity-link/`, audited by `doctor` and reverted cleanly on DS rollback while preserving user `mcp_config.json`.
+- Shared rollback adds resumable surgical restoration (`surgicalTarget`) for owner-editable settings files and a temporary `.local/bin/development-system-recover` launcher so recovery has no dead window across launcher cutover.
+- `config/agent-roster.json` registers provisional secondary candidates for Antigravity (`gemini-4-neon` High, `gemini-3.8-flash` Medium) and OpenCode Go (`glm-5.3-flash`, `kimi-k3.1-pro`) without changing Codex/Claude primary defaults or T3 source-writer restrictions.
+- `config/niveles.json` supports `smoke: { aplica: false, motivo }` for CLI/contract repositories without a web app.
+
+Rollback: `development-system rollback` to 4.1.0 (automatically reverts Antigravity ACP DS links while keeping user `mcp_config.json`).
+
+Everything else is 4.1.0.
+
+## 4.3.0: in-your-own-words without the plan
+
+Contract 4.3.0 (catalog 0.88.0). Owner request of 2026-11-28: drop part 3 ("El plan") from `in-your-own-words` so models decide how to execute the work once approved.
+
+- `in-your-own-words` now has four ordered parts: **Lo que entendí** (retaining one line for scope limits or open decisions), **Cómo mejorarla**, **Cuándo está terminado**, and **Cómo lo voy a probar**. `agents/openai.yaml` and `UPSTREAM.md` match the four-part contract.
+- Shared global instructions (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.gemini/config/AGENTS.md`), the Claude orchestration rule (`~/.claude/rules/orchestration.md`), and `flow-implement/references/forma-af.md` drop the hardcoded "five parts" count when referencing `in-your-own-words`.
+
+Rollback: `development-system rollback` to 4.2.0.
+
+Everything else is 4.2.0.
+
+## 4.4.0: fast, right, cheap — no Codex GitHub waits, migration discipline, and hygiene
+
+Contract 4.4.0 (catalog 0.89.0). Owner request of 2026-11-28: consolidate 4.3.0 with migration learnings and filtered workflow upgrades.
+
+- `listo` retires Codex GitHub (`--pedir`, 15-minute wait, `--barrido`, `--dias`, exit 2), replaces multi-round review loops with one independent P0/P1 read pass, and records PR-to-merge cycle time surfaced in `tarjeta cerrar`.
+- `check-file-size` never blocks a diff that strictly reduces net file-size debt without adding new over-budget files; `doctor` reports read-only Mac hygiene (`/private/tmp/claude-501` and orphan MCP processes).
+- `config/agent-roster.json` adopts the 2026-11-28 multi-model benchmark defaults (Gemini 4 Neon High orchestration, `swe-2-flash-medium` research, `opencode-go/glm-5.3-flash` mechanical/UI tokens and deep computer-use, `swe-2-1-medium` std/ultrafast logic, and 1-pass P0/P1 cross-family review).
+- Global instructions and updated skills (`correct`, `decisions`, `flow-code-review`, `flow-implement`, `verificar`, `coding-orchestration`, `writing-for-agents`, `development-steward`, `primitives-gardener`) adopt flexible concurrency with mandatory cleanup, conditional TLC, mechanical batches, bounded no-plan writer contracts, history mining with rule pruning, high ADR bar, constrain/approved-vs-enforced standards, and OpenCode Browse + T3 preview as primary browser routes.
+
+Rollback: `development-system rollback` to 4.3.0.
+
+Everything else is 4.3.0.
+
+## 4.4.1: global «Memo editorial» voice and `memo-editorial` skill
+
+Contract 4.4.1 (catalog 0.90.0).
+
+- Adds the global `## Voice (editorial memo)` section to `global-codex-instructions.md` within the unchanged 7956-byte page budget so every harness defaults to calm, direct senior editorial memos without walls of text, repetition, or prose tables.
+- Adds the `memo-editorial` internal skill in catalog 0.90.0 across Codex, Claude Code, and Antigravity.
+
+Rollback: `development-system rollback` to 4.4.0.
+
+Everything else is 4.4.0.
+
+## 4.4.2: `in-your-own-words` in «Memo editorial» voice and Antigravity rule alignment
+
+Contract 4.4.2 (catalog 0.91.0).
+
+- Aligns `in-your-own-words` with the «Memo editorial» voice (`memo-editorial`: calm, direct senior editorial blocks, no prose tables, no commit hashes or long commands, state each fact once, clarity over format) while keeping the four ordered parts, the four senior criteria dimensions in part 2, the `verificar` done-when items, and the pause/post-approval rules intact.
+- Reinforces `memo-editorial` in Antigravity's `always_on` orchestration rule (`~/.gemini/config/rules/orchestration.md`, within the 2500-byte rule budget).
+
+Rollback: `development-system rollback` to 4.4.1.
+
+Everything else is 4.4.1.
+
+## 4.5.0: multi-account roster and `roster-audit` observability
+
+Contract 4.5.0 (catalog 0.92.0).
+
+- Updates `config/agent-roster.json` and generated host rules (`global-codex-instructions.md` <= 7956 bytes, `antigravity/rules/orchestration.md` <= 2500 bytes) for the multi-account 4.5.0 routing profile, admits measured T3 source writers, removes retired models from active/Codex routes, and reserves Codex Sol 6.1 High for independent reviews.
+- Adds read-only `development-system roster-audit` (and `doctor` `rosterAudit` summary) reading `statev2.sqlite` via `sqlite3` without shell interpolation.
+- Updates `coding-orchestration` and `development-steward` skills in catalog 0.92.0.
+
+Rollback: `development-system rollback` to 4.4.2.
+
+Everything else is 4.4.2.
+
+## 4.6.0: internal `ui-flow-map` skill with deterministic HTML canvas renderer
+
+Contract 4.6.0 (catalog 0.93.0).
+
+- Adds the internal `ui-flow-map` skill across Codex (`.agents/skills/ui-flow-map`), Claude (`.claude/skills/ui-flow-map`), and Antigravity (`.gemini/config/skills/ui-flow-map`) for mapping an application's screens, visual states, overlays, and labeled transitions from source code and live captures.
+- Ships a deterministic zero-dependency Node renderer (`scripts/render.mjs`) and static assets (`assets/flow-map.css`, `assets/flow-map.js`) producing a self-contained zoomable HTML canvas with HD lightbox, semantic SVG arrows, filters, search, light/dark theme, optional `before-after` comparison (split card + lightbox scrubber), explicit 3-level evidence classification (`captured`, `code_only`, `mock`), and optional UX findings drawer.
+
+Rollback: `development-system rollback` to 4.5.0.
+
+Everything else is 4.5.0.
+
+## 4.7.0: upstream skill catalog refresh (Emil, better-*, Impeccable 4.13.1, Stately/XState, shadcn)
+
+Contract 4.7.0 (catalog 0.94.0).
+
+- Updates 19 catalogued skills to their latest upstream commits: 11 Emil Kowalski skills (`f2a50de0`), 6 Jakub Krehel `better-*` / `interface-review` skills (`0a657eae`), `impeccable` 4.13.1 (engine 0.1.35, `2c8eadfe`), and `shadcn` (`e4734c7c`, excluding upstream `evals/`).
+- Adds/restores 15 skills into catalog 0.94.0: 10 Emil Kowalski skills (including `animation-vocabulary`, `emil-prototype`, `find-animation-opportunities`, `write-swift`, `ask-emil`, `choreograph`, `fix-layout-shift`, `gestures`, `learn-taste`, `remove-animations`), `better-motion`, and 4 Stately/XState skills (`state-management`, `stately`, `xstate-v5`, `xstate-v6`, excluding upstream `evals/`).
+- Removes the restored skill destinations from `cleanup` so shared HOME installation manages them cleanly across Codex, Claude, and Antigravity.
+
+Rollback: `development-system rollback` to 4.6.0.
+
+Everything else is 4.6.0.
+
+## 4.7.1: Guardrails PostHog `switch-project` allowlist and `parseGit` bounds fix
+
+Contract 4.7.1 (catalog 0.95.0).
+
+- Allows `posthog:exec call switch-project {"projectId": <positive integer>}` in `global-agent-guardrails` (MCP policy `2.1.0`) so read-only Steward audits can switch between projects while every mutating PostHog tool stays blocked as `mcp-unknown`.
+- Clamps `subIndex` in `parseGit` (`command-guard.mjs`) to `rest.length` so trailing option flags (such as `git -C` fragments scanned inside interpreter heredocs) never throw `Cannot read properties of undefined (reading 'value')`.
+
+Rollback: `development-system rollback` to 4.7.0.
+
+Everything else is 4.7.0.
+
+## 4.8.0: plain voice, permanent roster, manual large-migration skill, codemods/Code Mode, and full self-cleanup
+
+Contract 4.8.0 (catalog 0.96.0).
+
+- Tightens the Antigravity always-on rule (`antigravity/rules/orchestration.md`) and shared page (`global-codex-instructions.md`) for the plain-Spanish middle-ground voice, active delegation of exploration/mechanical work to fast models, AST codemods + Code Mode (`executor:execute`), and full self-cleanup before closing.
+- Updates `config/agent-roster.json` for permanent promos (removes obsolete Dec 4/8/18 expiration dates), catalogs `opencode-go/glm-5.4`, `opencode-go/minimax-m4`, and `opencode-go/kimi-k3.1-pro`, and restricts visual/blind judges to `claude-opus-5-5`, `gemini-4-neon`, and `gpt-6.1-sol` High without replacing approved visual directions for numeric scores (`design-quality`).
+- Clarifies the one-pass P0/P1 rule in `flow-code-review` (at most one focused fix re-check) and adds the manual-only `large-migration` internal skill (never auto-launched).
+- Adds `development-system hygiene [--prune-orphans] [--dry-run] [--json]` in `src/mac-hygiene.mjs` to safely terminate verified `ppid=1` orphan MCP processes via `SIGTERM`.
+
+Rollback: `development-system rollback` to 4.7.1.
+
+Everything else is 4.7.1.
+
+## 4.9.0: Steward lint-mining & prose pruning, dead-code sweep, ADR boundary, and informative local tool hints
+
+Contract 4.9.0 (catalog 0.97.0).
+
+- Updates `development-steward` to include a weekly read-only lint-mining & prose-pruning pass (proposing 1–3 concrete lint/type rules from recurring mistakes/critiques and flagging prose rules already enforced by tooling) plus dead-code sweep suggestions.
+- Updates `simplify-code` with an explicit periodic dead-code sweep recipe (dead code, unused dependencies, finished feature flags, duplicate helpers) with before/after reporting.
+- Updates `domain-modeling` to clarify that high line count alone never justifies an ADR.
+- Adds strictly informative `localToolsReport` (`browse` < 0.1.0 Rust upgrade hint and `everystate` availability) to `development-system doctor` without affecting `doctor.ok` or touching global binaries.
+
+Rollback: `development-system rollback` to 4.8.0.
+
+Everything else is 4.8.0.
+
+## 4.11.0: evidence from the request to the observed outcome
+
+Contract 4.11.0 (catalog 0.98.0). See docs/entrega.md in the package.
+Capture the original request time and targets when opening a card. Track the
+current set of receipts separately from closure, release readiness and adoption.
+Keep failed attempts, retired criteria, missing costs and post-close observations
+visible. Never infer an overall score. Compare like scopes before promoting a change.
+Roster audit distinguishes requested models from reports by the provider.
+Explicit gpt-6.3-astra sessions remain provisional. No routing defaults change.
+
+Use drive-development-flow for intent and coding-orchestration for execution.
+Read contexto for skill drift and T3 receipts. Compare the original map with
+cobertura before claiming coverage. Preserve product identity, capture real
+interactions once, reconcile uncertain writes, and separate visual judgment
+from navigation. Details in docs/entrega.md.
+
+Rollback: use the retained 4.9.0 package. Keep measurement cards private and read-only on older versions.
+
+## 4.12.0: after GO
+
+Contract 4.12.0 (catalog 0.99.0). Keep direct requests simple.
+Use in-your-own-words for the decision, grill-with-docs for open questions
+only. Drafts stay local until explicit submission. Keep the selected parent.
+Use ruta for tradeoffs, not dispatch. No automatic account changes, assumptions
+about Devin renewals or quota. Use retomar with revision and environment.
+See docs/entrega.md. Roll back with the retained 4.9.0 package; keep newer
+cards and questionnaire submissions private and read-only on older versions.
+
+## 4.13.0: one decision and attributable receipts
+
+Contract 4.13.0 (catalog 0.100.0). Answer a question directly
+and keep an agreed edit short. Preserve the explicit proposal pause and the
+approved outcome after GO. When a T3 thread is provided, contexto and retomar
+show the last run's duration and an attributable turn receipt when available.
+No network, dispatch or billing action. Catalog estimates never establish a
+charge. See docs/entrega.md. The last published rollback remains 4.9.0.
+
+## 4.14.0: recheck screens after a change
+
+Contract 4.14.0 (catalog 0.101.0). Match each captured screen
+and observed action to the requested revision and environment. Check the
+image digest before counting it. A historical map remains an inventory.
+Distinguish a local Pi guard from proof it ran. Keep browser ownership,
+navigation and visual judgment separate. See docs/entrega.md.
+The published rollback target remains 4.9.0.
+
+## 4.15.0: select the guide and the independent reader
+
+Contract 4.15.0 (catalog 0.102.0). Resolve the current guide from
+this package and its verified folder. Separate T3 absolute path requests
+from relative ones. For risk review use the writing model family, even in Pi.
+Never grant a route, restart work or infer approval from a catalog entry.
+See docs/entrega.md. The published rollback target remains 4.9.0.
+
+## Generated host role profiles
+
+## Tools and reads
+
+Missing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep the parent. No automatic provider switch. Confirm inclusion and runtime. Devin temporary only (18/30 Dec 2026; accounts unmapped). Pixel judges ONLY Opus 5.5 high (Neon high if Opus writes). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Large migrations: manual `large-migration` skill only. Audit: `roster-audit`; repeat mistake -> `mistake add`; friction -> `friction add`.
+
+## Codex host
+
+Use a fresh read-only child for each read (`gemini-4-neon` `high` if Codex/Astra writes). Send the exact diff, hash and question. In T3 use `delegate_task`. Never reuse the writer or change the parent.
+
+## Claude Code host
+
+For the independent read use `delegate_task` to `codex` / `gpt-6.3-astra` with reasoning `xhigh`, read-only, or `node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs`.
