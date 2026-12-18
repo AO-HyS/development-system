@@ -103,13 +103,15 @@ export function refusals(record, options = {}) {
     const seenFunctional = new Set();
     for (const item of funcionales) {
       if (!ID_ONLY.test(item.id)) problems.push(`--funcional id inválido "${item.id}"`);
+      if (needed.has(item.id)) problems.push(`el id ${item.id} no puede usarse a la vez en --necesario y --funcional`);
       if (!item.actor.trim() || /[|\n]|=>/.test(item.actor)) problems.push(`--funcional ${item.id || "(sin id)"} actor inválido`);
       if (!EVIDENCE.test(item.texto.trim())) problems.push(`--funcional ${item.id || "(sin id)"} debe usar "<qué se probó y rompió> => <qué se observó>"`);
       if (seenFunctional.has(item.id)) problems.push(`el id funcional ${item.id} se repite`);
       seenFunctional.add(item.id);
     }
   }
-  if (record.dispensaIds?.length) {
+  if (record.dispensaIds !== undefined) {
+    if (record.dispensaIds.length === 0) problems.push("--dispensa-id explícito no puede estar vacío");
     if (!record.dispensa) problems.push("--dispensa-id requiere --dispensa \"<palabras del dueño>\"");
     const waiveable = new Set([
       ...record.noAlcanzados.map((item) => item.id),
@@ -141,8 +143,8 @@ export function evaluateRegistro(record, options = {}) {
   const pasados = [];
   const funcionalesPasados = [];
   const noAlcanzados = [];
-  const scopedIds = record.dispensaIds?.length ? new Set(record.dispensaIds) : null;
-  const caseWaived = (/** @type {string} */ id) => Boolean(record.dispensa) && (scopedIds ? scopedIds.has(id) : true);
+  const scopedIds = record.dispensaIds !== undefined ? new Set(record.dispensaIds) : null;
+  const caseWaived = (/** @type {string} */ id) => Boolean(record.dispensa) && (scopedIds !== null ? scopedIds.has(id) : true);
   const functionalWaived = (/** @type {string} */ id) => Boolean(record.dispensa) && Boolean(scopedIds?.has(id));
   // A read that lists no case proves nothing was walked: the record needs at least one necessary case.
   if (record.necesarios.length === 0) faltas.push("caso necesario: la lectura no listó ninguno (--necesario \"N1: <caso>\")");
@@ -168,28 +170,38 @@ export function evaluateRegistro(record, options = {}) {
   return { completo: faltas.length === 0, faltas, pasados, funcionalesPasados, noAlcanzados, abiertos };
 }
 
+/** @param {string} actor */
+const normalizeActor = (actor) => actor.trim().toLowerCase().replace(/\s+/g, " ");
+
 /**
- * Evaluates the newest record on a PR together with prior valid records on the same PR so a newer record cannot
- * silently drop an affected actor's functional check that appeared in an earlier record.
+ * Evaluates the newest record on a PR together with prior semantically valid records on the same PR so a newer
+ * record cannot silently drop or substitute an affected actor's functional check from an earlier valid record.
  * @param {RegistroLeido[]} registros newest first @returns {Evaluacion}
  */
 export function evaluateRegistroHistory(registros) {
   const newest = registros[0];
   if (!newest?.registro) throw new Error("evaluateRegistroHistory requiere un registro más nuevo válido");
   const verdict = evaluateRegistro(newest.registro, { legacyAllowed: isLegacyRegistroAllowed(newest.at) });
-  const currentIds = new Set((newest.registro.funcionales ?? []).map((item) => item.id));
+  /** @type {Map<string, Funcional>} */
+  const currentById = new Map((newest.registro.funcionales ?? []).map((item) => [item.id, item]));
   /** @type {Map<string, string>} */
   const priorActors = new Map();
   for (const older of registros.slice(1)) {
     if (!older.registro) continue;
+    if (refusals(older.registro, { legacyAllowed: isLegacyRegistroAllowed(older.at) }).length > 0) continue;
     for (const item of older.registro.funcionales ?? []) {
       if (!priorActors.has(item.id)) priorActors.set(item.id, item.actor);
     }
   }
   const faltas = [...verdict.faltas];
   for (const [id, actor] of priorActors) {
-    if (!currentIds.has(id)) {
+    const current = currentById.get(id);
+    if (!current) {
       faltas.push(`funcional ${id} (${actor}) registrado antes en este PR falta en el registro actual`);
+      continue;
+    }
+    if (normalizeActor(current.actor) !== normalizeActor(actor)) {
+      faltas.push(`funcional ${id} cambió de actor (${actor} -> ${current.actor}): conserva el mismo actor o registra un id distinto`);
     }
   }
   return { ...verdict, faltas, completo: faltas.length === 0 };
@@ -285,7 +297,7 @@ export function parseRegistroComment(body) {
       sinFuncional: typeof raw.sinFuncional === "string" ? raw.sinFuncional : null,
     } : {}),
     dispensa: typeof raw.dispensa === "string" && raw.dispensa.trim() ? raw.dispensa : null,
-    ...(dispensaIds?.length ? { dispensaIds } : {}),
+    ...(dispensaIds !== undefined ? { dispensaIds } : {}),
     autor: typeof raw.autor === "string" && raw.autor.trim() ? raw.autor : null, ...(Array.isArray(raw.lote) ? { lote: raw.lote.map(String) } : {}), en: String(raw.en ?? ""),
   };
 }
@@ -387,7 +399,7 @@ export function buildRegistro(options, { pr, sha, lote, now = new Date() }) {
     vivos: options.vivo.map((value) => entry(value, "--vivo")), cerrados: options.cerrado.map((value) => entry(value, "--cerrado")), cubre: [...new Set(options.cubre)],
     necesarios: options.necesario.map((value) => entry(value, "--necesario")), casos: options.caso.map(caseOf), noAlcanzados: options.noAlcanzado.map((value) => entry(value, "--no-alcanzado")),
     funcionales: options.funcional.map(functionalOf), sinFuncional: options.sinFuncional !== undefined ? options.sinFuncional.trim() : null,
-    dispensa: options.dispensa?.trim() ? options.dispensa.trim() : null, ...(dispensaIds.length ? { dispensaIds } : {}), autor: options.autor?.trim() ? options.autor.trim() : null, ...(lote ? { lote } : {}), en: now.toISOString(),
+    dispensa: options.dispensa?.trim() ? options.dispensa.trim() : null, ...(options.dispensaId.length ? { dispensaIds } : {}), autor: options.autor?.trim() ? options.autor.trim() : null, ...(lote ? { lote } : {}), en: now.toISOString(),
   };
   const problems = refusals(record);
   if (problems.length) throw new Error(`registro rechazado: ${problems.join("; ")}`);
