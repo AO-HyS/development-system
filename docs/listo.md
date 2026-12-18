@@ -52,20 +52,24 @@ incorporan al cierre si el archivo existe localmente.
 
 ## `development-system registro`
 
-El registro de la lectura es un comentario del PR. Cuenta solo si lo escribe una cuenta del dueño, un miembro o un
+El registro de la lectura y la revisión funcional es un comentario del PR. Cuenta solo si lo escribe una cuenta del dueño, un miembro o un
 colaborador; el más nuevo gana.
 
 ```
 development-system registro AO-HyS/nutri-plan#772 --sha <punta> --entorno http://localhost:3000 \
   --lector "Astra 6.3 xhigh" --lectura <hilo de la lectura> --autor "Opus 5.5" --veredicto sin-vivos \
-  --necesario "N1: el rol negado no ve la nota" --caso "pass: N1 entré como recepción => 403 y nada escrito"
+  --necesario "N1: el rol negado no ve la nota" --caso "pass: N1 entré como recepción => 403 y nada escrito" \
+  --funcional "pass: F1 paciente | abrió enlace, recargó y reservó => cita guardada y correo recibido"
 ```
 
 Está **completo** cuando el veredicto es `sin-vivos` (o cada `--vivo` tiene su `--cerrado`), cada `--necesario` tiene
-un caso `pass`, ningún caso falló y cada `--no-alcanzado` está cubierto por `--dispensa "<palabras del dueño>"`. Un caso
-dispensado sigue diciendo «no alcanzado»: no es un pase ni una aprobación de producción. Se rechaza un lector igual al
-autor y un caso cuyo id no está en `--necesario`. Lectura por lote: `--lote <owner/repo> --prs 12,13,14` (un comentario
-por PR, cada uno en su punta). `--sin-publicar` imprime el comentario sin publicarlo.
+un caso `pass`, ningún caso falló, incluye evidencia funcional real (`--funcional` por involucrado y casos para romper el
+flujo/UI, o `--sin-funcional "<motivo>"` solo en cambios internos sin flujo observable) sin fallos, y cada `--no-alcanzado`
+(o funcional `no-alcanzado`) está cubierto por `--dispensa "<palabras del dueño>"`. Un caso dispensado sigue diciendo «no
+alcanzado»: no es un pase ni una aprobación de producción. Se rechaza un lector igual al autor, un caso cuyo id no está
+en `--necesario` y combinar `--funcional` con `--sin-funcional`. Lectura por lote: `--lote <owner/repo> --prs 12,13,14`
+(un comentario por PR, cada uno en su punta). `--sin-publicar` imprime el comentario sin publicarlo. Los comentarios
+históricos previos a 4.23.0 sin campo funcional siguen siendo compatibles.
 
 ## `development-system smoke`
 

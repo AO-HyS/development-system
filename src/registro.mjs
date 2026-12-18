@@ -15,12 +15,14 @@ import { parsePr } from "./pr-review-status.mjs";
 const MARKER = "ds-registro:v1";
 const ID = /^([A-Za-z][\w.-]*):\s*(\S[\s\S]*)$/;
 const CASE = /^(pass|fail):\s*([A-Za-z][\w.-]*)\s+(\S[\s\S]*?)\s*=>\s*(\S[\s\S]*)$/;
+const FUNCIONAL = /^(pass|fail|no-alcanzado):\s*([A-Za-z][\w.-]*)\s+([^|=>\n]+?)\s*\|\s*(\S[\s\S]*?)\s*=>\s*(\S[\s\S]*)$/;
 
 /**
  * @typedef {{id: string, texto: string}} Entrada
  * @typedef {{estado: "pass" | "fail", id: string, texto: string}} Caso
- * @typedef {{v: 1, pr: string, sha: string, entorno: string, lector: string, lectura: string, veredicto: "sin-vivos" | "vivos", vivos: Entrada[], cerrados: Entrada[], cubre: string[], necesarios: Entrada[], casos: Caso[], noAlcanzados: Entrada[], dispensa: string | null, autor: string | null, lote?: string[], en: string}} Registro
- * @typedef {{completo: boolean, faltas: string[], pasados: string[], noAlcanzados: string[], abiertos: string[]}} Evaluacion
+ * @typedef {{estado: "pass" | "fail" | "no-alcanzado", id: string, actor: string, texto: string}} Funcional
+ * @typedef {{v: 1, pr: string, sha: string, entorno: string, lector: string, lectura: string, veredicto: "sin-vivos" | "vivos", vivos: Entrada[], cerrados: Entrada[], cubre: string[], necesarios: Entrada[], casos: Caso[], noAlcanzados: Entrada[], funcionales?: Funcional[], sinFuncional?: string | null, dispensa: string | null, autor: string | null, lote?: string[], en: string}} Registro
+ * @typedef {{completo: boolean, faltas: string[], pasados: string[], funcionalesPasados: string[], noAlcanzados: string[], abiertos: string[]}} Evaluacion
  * @typedef {{registro: Registro | null, error?: string, at: string, autor: string, url: string}} RegistroLeido
  */
 
@@ -41,6 +43,13 @@ function caseOf(value) {
   const match = CASE.exec(value.trim());
   if (!match) throw new Error(`--caso "${value}": usa "pass|fail: <id> <qué se intentó> => <qué se observó>"`);
   return { estado: /** @type {"pass" | "fail"} */ (match[1]), id: match[2], texto: `${match[3].trim()} => ${match[4].trim()}` };
+}
+
+/** @param {string} value @returns {Funcional} */
+function functionalOf(value) {
+  const match = FUNCIONAL.exec(value.trim());
+  if (!match) throw new Error(`--funcional "${value}": usa "pass|fail|no-alcanzado: <id> <actor> | <qué se probó y rompió> => <qué se observó>"`);
+  return { estado: /** @type {"pass" | "fail" | "no-alcanzado"} */ (match[1]), id: match[2], actor: match[3].trim(), texto: `${match[4].trim()} => ${match[5].trim()}` };
 }
 
 /**
@@ -69,6 +78,20 @@ export function refusals(record) {
     const seen = new Set();
     for (const item of list) { if (seen.has(item.id)) problems.push(`el id ${item.id} se repite`); seen.add(item.id); }
   }
+  const hasFunctionalSection = record.funcionales !== undefined || record.sinFuncional !== undefined;
+  if (hasFunctionalSection) {
+    const funcionales = record.funcionales ?? [];
+    const reason = typeof record.sinFuncional === "string" ? record.sinFuncional.trim() : "";
+    if (record.sinFuncional !== undefined && record.sinFuncional !== null && !reason) problems.push("--sin-funcional necesita un motivo");
+    if (funcionales.length > 0 && reason) problems.push("no uses --funcional junto con --sin-funcional");
+    if (funcionales.length === 0 && !reason) problems.push('falta revisión funcional (--funcional "pass|fail|no-alcanzado: F1 <actor> | <flujo y ruptura> => <observado>" o --sin-funcional "<motivo>")');
+    const seenFunctional = new Set();
+    for (const item of funcionales) {
+      if (!item.id.trim() || !item.actor.trim() || !item.texto.trim()) problems.push(`--funcional ${item.id || "(sin id)"} incompleto: incluye id, actor y resultado`);
+      if (seenFunctional.has(item.id)) problems.push(`el id funcional ${item.id} se repite`);
+      seenFunctional.add(item.id);
+    }
+  }
   return problems;
 }
 
@@ -83,6 +106,7 @@ export function evaluateRegistro(record) {
   for (const open of abiertos) faltas.push(`hallazgo vivo abierto ${open}`);
   for (const failed of record.casos.filter((item) => item.estado === "fail")) faltas.push(`caso ${failed.id} falló: ${failed.texto}`);
   const pasados = [];
+  const funcionalesPasados = [];
   const noAlcanzados = [];
   // A read that lists no case proves nothing was walked: the record needs at least one necessary case.
   if (record.necesarios.length === 0) faltas.push("caso necesario: la lectura no listó ninguno (--necesario \"N1: <caso>\")");
@@ -97,7 +121,13 @@ export function evaluateRegistro(record) {
     }
     faltas.push(`caso necesario ${needed.id} sin «pass»: ${needed.texto}`);
   }
-  return { completo: faltas.length === 0, faltas, pasados, noAlcanzados, abiertos };
+  for (const item of record.funcionales ?? []) {
+    if (item.estado === "pass") { funcionalesPasados.push(item.id); continue; }
+    if (item.estado === "fail") { faltas.push(`funcional ${item.id} (${item.actor}) falló: ${item.texto}`); continue; }
+    noAlcanzados.push(`${item.id} (${item.actor}): ${item.texto}${record.dispensa ? " (dispensa del dueño)" : ""}`);
+    if (!record.dispensa) faltas.push(`funcional ${item.id} (${item.actor}) no alcanzado sin dispensa del dueño: ${item.texto}`);
+  }
+  return { completo: faltas.length === 0, faltas, pasados, funcionalesPasados, noAlcanzados, abiertos };
 }
 
 /** Text that cannot open or close an HTML comment or fake the record marker. @param {string} value */
@@ -128,6 +158,16 @@ export function formatRegistroComment(record) {
     for (const item of done) lines.push(`    - ${item.estado}: ${plain(item.texto)}`);
     if (unreached) lines.push(`    - no alcanzado: ${plain(unreached.texto)}`);
   }
+  if (record.funcionales !== undefined || record.sinFuncional !== undefined) {
+    if (record.sinFuncional) lines.push(`- Revisión funcional end-to-end: no aplica (${plain(record.sinFuncional)})`);
+    else {
+      lines.push(`- Revisión funcional end-to-end:${record.funcionales?.length ? "" : " ninguno"}`);
+      for (const item of record.funcionales ?? []) {
+        const label = item.estado === "pass" ? "pasó" : item.estado === "fail" ? "falló" : "no alcanzado";
+        lines.push(`  - ${plain(item.id)} ${label} (${plain(item.actor)}): ${plain(item.texto)}`);
+      }
+    }
+  }
   if (record.dispensa) lines.push(`- Dispensa del dueño para lo no alcanzado (no es un pase ni una aprobación de producción): «${plain(record.dispensa)}»`);
   if (record.lote?.length) lines.push(`- Lectura por lote: ${record.lote.join(", ")}`);
   lines.push(`- Estado: ${verdict.completo ? "completo" : `incompleto — ${plain(verdict.faltas.join("; "))}`}`);
@@ -145,12 +185,23 @@ export function parseRegistroComment(body) {
   if (raw?.v !== 1) throw new Error("versión de registro desconocida");
   /** @param {unknown} list */
   const entries = (list) => (Array.isArray(list) ? list.map((item) => ({ id: String(item?.id ?? ""), texto: String(item?.texto ?? "") })) : []);
+  const hasFunctionalSection = raw.funcionales !== undefined || raw.sinFuncional !== undefined;
   return {
     v: 1, pr: String(raw.pr ?? ""), sha: String(raw.sha ?? ""), entorno: String(raw.entorno ?? ""), lector: String(raw.lector ?? ""), lectura: String(raw.lectura ?? ""),
     veredicto: raw.veredicto, vivos: entries(raw.vivos), cerrados: entries(raw.cerrados), cubre: Array.isArray(raw.cubre) ? raw.cubre.map(String) : [],
     necesarios: entries(raw.necesarios),
     casos: Array.isArray(raw.casos) ? raw.casos.map((/** @type {any} */ item) => ({ estado: item?.estado === "pass" ? "pass" : "fail", id: String(item?.id ?? ""), texto: String(item?.texto ?? "") })) : [],
-    noAlcanzados: entries(raw.noAlcanzados), dispensa: typeof raw.dispensa === "string" && raw.dispensa.trim() ? raw.dispensa : null,
+    noAlcanzados: entries(raw.noAlcanzados),
+    ...(hasFunctionalSection ? {
+      funcionales: Array.isArray(raw.funcionales) ? raw.funcionales.map((/** @type {any} */ item) => ({
+        estado: /** @type {"pass" | "fail" | "no-alcanzado"} */ (item?.estado === "pass" ? "pass" : item?.estado === "no-alcanzado" ? "no-alcanzado" : "fail"),
+        id: String(item?.id ?? ""),
+        actor: String(item?.actor ?? ""),
+        texto: String(item?.texto ?? ""),
+      })) : [],
+      sinFuncional: typeof raw.sinFuncional === "string" ? raw.sinFuncional : null,
+    } : {}),
+    dispensa: typeof raw.dispensa === "string" && raw.dispensa.trim() ? raw.dispensa : null,
     autor: typeof raw.autor === "string" && raw.autor.trim() ? raw.autor : null, ...(Array.isArray(raw.lote) ? { lote: raw.lote.map(String) } : {}), en: String(raw.en ?? ""),
   };
 }
@@ -202,15 +253,15 @@ export function recordSha(pull, given) {
 }
 
 /**
- * @typedef {{pr?: string, lote?: string, prs: number[], sha?: string, entorno?: string, lector?: string, lectura?: string, veredicto?: string, vivo: string[], cerrado: string[], cubre: string[], necesario: string[], caso: string[], noAlcanzado: string[], dispensa?: string, autor?: string, sinPublicar: boolean, json: boolean}} RegistroOptions
+ * @typedef {{pr?: string, lote?: string, prs: number[], sha?: string, entorno?: string, lector?: string, lectura?: string, veredicto?: string, vivo: string[], cerrado: string[], cubre: string[], necesario: string[], caso: string[], noAlcanzado: string[], funcional: string[], sinFuncional?: string, dispensa?: string, autor?: string, sinPublicar: boolean, json: boolean}} RegistroOptions
  */
 
 /** @param {string[]} argv arguments after `registro` @returns {RegistroOptions} */
 export function parseRegistroArgs(argv) {
   /** @type {RegistroOptions} */
-  const options = { prs: [], vivo: [], cerrado: [], cubre: [], necesario: [], caso: [], noAlcanzado: [], sinPublicar: false, json: false };
-  const single = /** @type {const} */ ({ "--lote": "lote", "--sha": "sha", "--entorno": "entorno", "--lector": "lector", "--lectura": "lectura", "--veredicto": "veredicto", "--dispensa": "dispensa", "--autor": "autor" });
-  const many = /** @type {const} */ ({ "--vivo": "vivo", "--cerrado": "cerrado", "--cubre": "cubre", "--necesario": "necesario", "--caso": "caso", "--no-alcanzado": "noAlcanzado" });
+  const options = { prs: [], vivo: [], cerrado: [], cubre: [], necesario: [], caso: [], noAlcanzado: [], funcional: [], sinPublicar: false, json: false };
+  const single = /** @type {const} */ ({ "--lote": "lote", "--sha": "sha", "--entorno": "entorno", "--lector": "lector", "--lectura": "lectura", "--veredicto": "veredicto", "--sin-funcional": "sinFuncional", "--dispensa": "dispensa", "--autor": "autor" });
+  const many = /** @type {const} */ ({ "--vivo": "vivo", "--cerrado": "cerrado", "--cubre": "cubre", "--necesario": "necesario", "--caso": "caso", "--no-alcanzado": "noAlcanzado", "--funcional": "funcional" });
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") { options.json = true; continue; }
@@ -250,6 +301,7 @@ export function buildRegistro(options, { pr, sha, lote, now = new Date() }) {
     v: 1, pr, sha, entorno: options.entorno ?? "", lector: options.lector ?? "", lectura: options.lectura ?? "", veredicto,
     vivos: options.vivo.map((value) => entry(value, "--vivo")), cerrados: options.cerrado.map((value) => entry(value, "--cerrado")), cubre: [...new Set(options.cubre)],
     necesarios: options.necesario.map((value) => entry(value, "--necesario")), casos: options.caso.map(caseOf), noAlcanzados: options.noAlcanzado.map((value) => entry(value, "--no-alcanzado")),
+    funcionales: options.funcional.map(functionalOf), sinFuncional: options.sinFuncional !== undefined ? options.sinFuncional.trim() : null,
     dispensa: options.dispensa?.trim() ? options.dispensa.trim() : null, autor: options.autor?.trim() ? options.autor.trim() : null, ...(lote ? { lote } : {}), en: now.toISOString(),
   };
   const problems = refusals(record);
