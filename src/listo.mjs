@@ -16,7 +16,7 @@ import { changedFile, parsePrReference } from "./evidence.mjs";
 import { classifyFiles, firstMatch, formatMotivos, loadNiveles, namesOf, raise } from "./niveles.mjs";
 import { ancestorOrEqual, coverage, parsePr } from "./pr-review-status.mjs";
 /** @typedef {import("./generados.mjs").GeneradosContext} GeneradosContext */
-import { evaluateRegistro, registrosOf } from "./registro.mjs";
+import { evaluateRegistroHistory, registrosOf } from "./registro.mjs";
 import { SMOKE_CONTEXT } from "./smoke.mjs";
 
 export const LISTO_CONTEXT = "listo para fusionar";
@@ -266,9 +266,14 @@ function recordPart({ registros, head, merge, cover }) {
     if (!covered.covered) return { linea: `el registro más nuevo es de ${short(sha)} y la punta ${short(head)} no está cubierta (${covered.reason})`, faltas: [`el registro es de ${short(sha)}, no de la punta ${short(head)}: lee lo nuevo y registra para la punta`] };
     where = `de ${short(sha)}, punta cubierta`;
   } else return { linea: `el registro más nuevo nombra ${record.sha}, que no es un SHA completo`, faltas: ["registra de nuevo con --sha de la punta"] };
-  const verdict = evaluateRegistro(record);
+  const verdict = evaluateRegistroHistory(registros);
+  const functionalSummary = record.sinFuncional
+    ? `; sin funcional (${record.sinFuncional})`
+    : record.funcionales !== undefined
+      ? `; funcional: ${verdict.funcionalesPasados.join(", ") || "ninguno"}`
+      : "";
   const extra = verdict.noAlcanzados.length ? `; no alcanzado: ${verdict.noAlcanzados.join("; ")}` : "";
-  return { linea: `${verdict.completo ? "completo" : "incompleto"} ${where} (lector ${record.lector}; pasaron ${verdict.pasados.join(", ") || "ninguno"}${extra})`, faltas: verdict.faltas, registro: record };
+  return { linea: `${verdict.completo ? "completo" : "incompleto"} ${where} (lector ${record.lector}; pasaron ${verdict.pasados.join(", ") || "ninguno"}${functionalSummary}${extra})`, faltas: verdict.faltas, registro: record };
 }
 
 /** The merge method the repository allows, preferring a merge commit. @param {string} owner @param {string} repo */
@@ -401,7 +406,7 @@ export function listo(options) {
   /** @type {ReturnType<typeof recordPart> | null} */
   let record = null;
   const mergeSha = merged ? String(pull.merge_commit_sha ?? "") : "";
-  const registroCommand = `development-system registro ${prKey} --sha ${head} --entorno <url|local> --lector <modelo> --lectura <hilo de la lectura> --veredicto sin-vivos|vivos --necesario "N1: <caso>" --caso "pass: N1 <qué se intentó> => <qué se observó>" --autor <modelo que escribió el cambio>`;
+  const registroCommand = `development-system registro ${prKey} --sha ${head} --entorno <url|local> --lector <modelo> --lectura <hilo de la lectura> --veredicto sin-vivos|vivos --necesario "N1: <caso>" --caso "pass: N1 <qué se intentó> => <qué se observó>" --funcional "pass: F1 <actor> | <flujo y ruptura> => <qué se observó>" --autor <modelo que escribió el cambio>`;
   if (nivel === "crítico") {
     const registros = registrosOf(ghList(`${base}/issues/${number}/comments?per_page=100`));
     let checkedCoverage = false;
@@ -539,7 +544,8 @@ export function listoProduccion(options) {
     /** @type {string[]} */
     const pendiente = [];
     if (nivel !== "mecánico") {
-      const newest = readRegistrosFor(owner, repo, pull.number)[0];
+      const registros = readRegistrosFor(owner, repo, pull.number);
+      const newest = registros[0];
       if (!newest) pendiente.push("sin lectura registrada");
       else if (!newest.registro) pendiente.push("registro ilegible");
       else {
@@ -553,9 +559,10 @@ export function listoProduccion(options) {
         };
         if (!atHead && !coveredByHead()) pendiente.push(`registro de otro commit (${short(sha)})`);
         else {
-          const verdict = evaluateRegistro(newest.registro);
+          const verdict = evaluateRegistroHistory(registros);
           if (verdict.abiertos.length) pendiente.push("hallazgo vivo abierto");
           if (verdict.faltas.some((text) => /^caso/.test(text))) pendiente.push("caso necesario sin pasar ni dispensa");
+          if (verdict.faltas.some((text) => /^(?:funcional|falta revisión funcional)/.test(text))) pendiente.push("revisión funcional sin pasar ni dispensa");
           if (!verdict.completo && pendiente.length === 0) pendiente.push("registro incompleto");
         }
       }
@@ -582,7 +589,7 @@ export function listoProduccion(options) {
     estadoGithub = `«${PRODUCCION_CONTEXT}» = ${pending ? "failure" : "success"} en ${short(headSha)}`;
   }
   const unread = rows.filter((row) => row.pendiente.length > 0 && row.nivel !== "mecánico").map((row) => row.pr);
-  const readStep = unread.length ? `una lectura por lote de lo pendiente, sus casos recorridos y: development-system registro --lote ${owner}/${repo} --prs ${unread.join(",")} --entorno <url|local> --lector <modelo> --lectura <hilo> --veredicto sin-vivos|vivos --necesario "N1: <caso>" --caso "pass: N1 … => …" --autor <modelo>` : "";
+  const readStep = unread.length ? `una lectura por lote de lo pendiente, su revisión funcional real por involucrado y: development-system registro --lote ${owner}/${repo} --prs ${unread.join(",")} --entorno <url|local> --lector <modelo> --lectura <hilo> --veredicto sin-vivos|vivos --necesario "N1: <caso>" --caso "pass: N1 … => …" --funcional "pass: F1 <actor> | <flujo y ruptura> => <observado>" --autor <modelo>` : "";
   const smokeStep = smokeMissing ? `development-system smoke --repo <checkout limpio en ${short(headSha)}> --base <url>` : "";
   const siguiente = !pending ? `pasa a producción con la aprobación del dueño (${baseBranch} ← ${headBranch} en ${short(headSha)})` : [sinPr ? `abre un PR de ${headBranch} a ${baseBranch}` : "", readStep, smokeStep].filter(Boolean).join("; y ");
   const lines = [`Producción ${owner}/${repo}: ${baseBranch}...${headBranch} (punta ${short(headSha)}), ${desdeText}: ${rows.length} PRs [${loaded.fuente}]`];
