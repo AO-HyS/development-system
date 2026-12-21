@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+  "path": "skills/break-ui",
+  "localName": "break-ui",
+  "license": "MIT",
+  "syncedAt": "2026-12-21",
+  "files": {
+    "CATALOG.md": "c1781f8966a05438e8923b589db5818fe78686ac9f6a01cda470466394da17bf",
+    "SKILL.md": "350dec2a6b65dfa36d247e2d7091cb8a9fd121254b0a9a6f11f54c04f3de0683"
+  }
+}

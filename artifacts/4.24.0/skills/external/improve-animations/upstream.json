@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+  "path": "skills/improve-animations",
+  "localName": "improve-animations",
+  "license": "MIT",
+  "syncedAt": "2026-12-21",
+  "files": {
+    "AUDIT.md": "90312d201cd8ce7dc8add4147570cd47cdb6c901e9980951d9f7b4851b738524",
+    "PLAN-TEMPLATE.md": "971f98370af32932e93fac489e0b7a504dc7a95b82280c70c8327d7108485fbf",
+    "SKILL.md": "d85710d9046371d32fe11f7694ddea7f28d3af92bccf50dd0bb13f11626befb4"
+  }
+}
