@@ -30,16 +30,16 @@ for (const slot of riskReviewSlots) {
   }
 }
 
-// Pixel/visual judges: ONLY claude-opus-5-5 high (default) and independent gemini-4-neon high (when Opus is author).
+// Pixel/visual judges: ONLY claude-opus-5-5 / claude-opus-5-6 (high) and independent gemini-4-neon high (when Opus is author).
 const visualRoute = routes.find((entry) => entry.routeSlot === "visual-review");
 if (!visualRoute) {
   validation.errors.push("Missing visual-review route");
   validation.valid = false;
 } else {
-  const allowedPixelModels = new Set(["claude-opus-5-5", "gemini-4-neon"]);
+  const allowedPixelModels = new Set(["claude-opus-5-5", "claude-opus-5-6", "gemini-4-neon"]);
   for (const candidate of visualRoute.candidates) {
     if (!allowedPixelModels.has(candidate.model) || candidate.reasoning !== "high") {
-      validation.errors.push(`Visual judge candidate ${candidate.id} must be claude-opus-5-5 or gemini-4-neon at high effort`);
+      validation.errors.push(`Visual judge candidate ${candidate.id} must be claude-opus-5-5, claude-opus-5-6, or gemini-4-neon at high effort`);
       validation.valid = false;
     }
   }

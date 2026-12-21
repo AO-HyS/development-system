@@ -11,17 +11,41 @@
 import { execFileSync } from "node:child_process";
 import { mayAnswer } from "./codex-threads.mjs";
 import { parsePr } from "./pr-review-status.mjs";
+import { checkVideo } from "./video-check.mjs";
 
 const MARKER = "ds-registro:v1";
 const ID = /^([A-Za-z][\w.-]*):\s*(\S[\s\S]*)$/;
+const ID_ONLY = /^[A-Za-z][\w.-]*$/;
 const CASE = /^(pass|fail):\s*([A-Za-z][\w.-]*)\s+(\S[\s\S]*?)\s*=>\s*(\S[\s\S]*)$/;
+const FUNCIONAL = /^(pass|fail|no-alcanzado):\s*([A-Za-z][\w.-]*)\s+([^|=>\n]+?)\s*\|\s*(\S[\s\S]*?)\s*=>\s*(\S[\s\S]*)$/;
+const EVIDENCE = /^\S[\s\S]*?\s*=>\s*\S[\s\S]*$/;
+export const FUNCTIONAL_CUTOFF_ISO = "2026-12-18T17:30:00Z";
+
+/**
+ * Legacy pre-4.23.0 records without functional fields are accepted only when GitHub's authoritative
+ * `comment.created_at` (and `comment.updated_at` when present) strictly predate the 4.23.0 cutoff.
+ * Missing or invalid timestamps fail closed.
+ * @param {string | undefined} commentAt @param {string | undefined} [commentUpdatedAt]
+ */
+export function isLegacyRegistroAllowed(commentAt, commentUpdatedAt) {
+  if (typeof commentAt !== "string") return false;
+  const parsed = Date.parse(commentAt);
+  const cutoff = Date.parse(FUNCTIONAL_CUTOFF_ISO);
+  if (!Number.isFinite(parsed) || parsed >= cutoff) return false;
+  if (commentUpdatedAt === undefined) return true;
+  if (typeof commentUpdatedAt !== "string") return false;
+  const updated = Date.parse(commentUpdatedAt);
+  return Number.isFinite(updated) && updated < cutoff;
+}
 
 /**
  * @typedef {{id: string, texto: string}} Entrada
  * @typedef {{estado: "pass" | "fail", id: string, texto: string}} Caso
- * @typedef {{v: 1, pr: string, sha: string, entorno: string, lector: string, lectura: string, veredicto: "sin-vivos" | "vivos", vivos: Entrada[], cerrados: Entrada[], cubre: string[], necesarios: Entrada[], casos: Caso[], noAlcanzados: Entrada[], dispensa: string | null, autor: string | null, lote?: string[], en: string}} Registro
- * @typedef {{completo: boolean, faltas: string[], pasados: string[], noAlcanzados: string[], abiertos: string[]}} Evaluacion
- * @typedef {{registro: Registro | null, error?: string, at: string, autor: string, url: string}} RegistroLeido
+ * @typedef {{estado: "pass" | "fail" | "no-alcanzado", id: string, actor: string, texto: string}} Funcional
+ * @typedef {{path: string, durationSec: number, width: number, height: number, fps: number, hasAudio: boolean, faststart: boolean, embed: string}} VideoRegistro
+ * @typedef {{v: 1, pr: string, sha: string, entorno: string, lector: string, lectura: string, veredicto: "sin-vivos" | "vivos", vivos: Entrada[], cerrados: Entrada[], cubre: string[], necesarios: Entrada[], casos: Caso[], noAlcanzados: Entrada[], funcionales?: Funcional[], sinFuncional?: string | null, videos?: VideoRegistro[], dispensa: string | null, dispensaIds?: string[], autor: string | null, lote?: string[], en: string}} Registro
+ * @typedef {{completo: boolean, faltas: string[], pasados: string[], funcionalesPasados: string[], noAlcanzados: string[], abiertos: string[]}} Evaluacion
+ * @typedef {{registro: Registro | null, error?: string, at: string, updatedAt?: string, autor: string, url: string}} RegistroLeido
  */
 
 /** @param {string[]} args */
@@ -43,12 +67,20 @@ function caseOf(value) {
   return { estado: /** @type {"pass" | "fail"} */ (match[1]), id: match[2], texto: `${match[3].trim()} => ${match[4].trim()}` };
 }
 
+/** @param {string} value @returns {Funcional} */
+function functionalOf(value) {
+  const match = FUNCIONAL.exec(value.trim());
+  if (!match) throw new Error(`--funcional "${value}": usa "pass|fail|no-alcanzado: <id> <actor> | <qué se probó y rompió> => <qué se observó>"`);
+  return { estado: /** @type {"pass" | "fail" | "no-alcanzado"} */ (match[1]), id: match[2], actor: match[3].trim(), texto: `${match[4].trim()} => ${match[5].trim()}` };
+}
+
 /**
  * The refusals that make a record meaningless, as Spanish sentences; empty when the record holds together. The same
  * checks run when a record is read back, so a comment written by hand cannot skip them.
- * @param {Registro} record @returns {string[]}
+ * @param {Registro} record @param {{legacyAllowed?: boolean}} [options] @returns {string[]}
  */
-export function refusals(record) {
+export function refusals(record, options = {}) {
+  const legacyAllowed = options.legacyAllowed === true;
   /** @type {string[]} */
   const problems = [];
   for (const key of /** @type {const} */ (["sha", "entorno", "lector", "lectura"])) if (!String(record[key] ?? "").trim()) problems.push(`falta --${key}`);
@@ -69,21 +101,72 @@ export function refusals(record) {
     const seen = new Set();
     for (const item of list) { if (seen.has(item.id)) problems.push(`el id ${item.id} se repite`); seen.add(item.id); }
   }
+  const hasFunctionalSection = record.funcionales !== undefined || record.sinFuncional !== undefined;
+  if (!legacyAllowed || hasFunctionalSection) {
+    const funcionales = record.funcionales ?? [];
+    const reason = typeof record.sinFuncional === "string" ? record.sinFuncional.trim() : "";
+    if (record.sinFuncional !== undefined && record.sinFuncional !== null && !reason) problems.push("--sin-funcional necesita un motivo");
+    if (funcionales.length > 0 && reason) problems.push("no uses --funcional junto con --sin-funcional");
+    if (funcionales.length === 0 && !reason) problems.push('falta revisión funcional (--funcional "pass|fail|no-alcanzado: F1 <actor> | <flujo y ruptura> => <observado>" o --sin-funcional "<motivo>")');
+    const seenFunctional = new Set();
+    for (const item of funcionales) {
+      if (!ID_ONLY.test(item.id)) problems.push(`--funcional id inválido "${item.id}"`);
+      if (needed.has(item.id)) problems.push(`el id ${item.id} no puede usarse a la vez en --necesario y --funcional`);
+      if (!item.actor.trim() || /[|\n]|=>/.test(item.actor)) problems.push(`--funcional ${item.id || "(sin id)"} actor inválido`);
+      if (!EVIDENCE.test(item.texto.trim())) problems.push(`--funcional ${item.id || "(sin id)"} debe usar "<qué se probó y rompió> => <qué se observó>"`);
+      if (seenFunctional.has(item.id)) problems.push(`el id funcional ${item.id} se repite`);
+      seenFunctional.add(item.id);
+    }
+  }
+  if (record.videos !== undefined) {
+    for (const item of record.videos) {
+      if (!item.path.trim()) problems.push("--video sin ruta");
+      if (!(item.durationSec > 0) || !(item.width > 0) || !(item.height > 0) || !(item.fps > 0) || item.fps > 120) {
+        problems.push(`--video ${item.path || "(vacío)"} tiene metadatos fuera de rango`);
+      }
+      if (!item.hasAudio) problems.push(`--video ${item.path || "(vacío)"} sin pista de audio AAC`);
+      if (!item.faststart) problems.push(`--video ${item.path || "(vacío)"} sin faststart`);
+      if (!item.embed.startsWith("![") || item.embed.includes("file://")) {
+        problems.push(`--video ${item.path || "(vacío)"} embed inválido (usa ![etiqueta](/ruta/abs.mp4), nunca file://)`);
+      }
+    }
+  }
+  if (record.dispensaIds !== undefined) {
+    if (record.dispensaIds.length === 0) problems.push("--dispensa-id explícito no puede estar vacío");
+    if (!record.dispensa) problems.push("--dispensa-id requiere --dispensa \"<palabras del dueño>\"");
+    const waiveable = new Set([
+      ...record.noAlcanzados.map((item) => item.id),
+      ...(record.funcionales ?? []).filter((item) => item.estado === "no-alcanzado").map((item) => item.id),
+    ]);
+    const seenDispensa = new Set();
+    for (const id of record.dispensaIds) {
+      if (!ID_ONLY.test(id)) problems.push(`--dispensa-id inválido "${id}"`);
+      else if (!waiveable.has(id)) problems.push(`--dispensa-id ${id} no corresponde a ningún caso ni funcional «no alcanzado»`);
+      if (seenDispensa.has(id)) problems.push(`--dispensa-id ${id} se repite`);
+      seenDispensa.add(id);
+    }
+  }
   return problems;
 }
 
 /**
  * Whether a record is complete, and what is missing, in Spanish. A waived case is listed as «no alcanzado».
- * @param {Registro} record @returns {Evaluacion}
+ * Functional `no-alcanzado` entries require explicit ID scoping via `--dispensa-id`; a waiver for a read case
+ * never silently clears an unrelated functional check.
+ * @param {Registro} record @param {{legacyAllowed?: boolean}} [options] @returns {Evaluacion}
  */
-export function evaluateRegistro(record) {
-  const faltas = refusals(record);
+export function evaluateRegistro(record, options = {}) {
+  const faltas = refusals(record, options);
   const closed = new Set(record.cerrados.map((item) => item.id));
   const abiertos = record.vivos.filter((item) => !closed.has(item.id)).map((item) => `${item.id}: ${item.texto}`);
   for (const open of abiertos) faltas.push(`hallazgo vivo abierto ${open}`);
   for (const failed of record.casos.filter((item) => item.estado === "fail")) faltas.push(`caso ${failed.id} falló: ${failed.texto}`);
   const pasados = [];
+  const funcionalesPasados = [];
   const noAlcanzados = [];
+  const scopedIds = record.dispensaIds !== undefined ? new Set(record.dispensaIds) : null;
+  const caseWaived = (/** @type {string} */ id) => Boolean(record.dispensa) && (scopedIds !== null ? scopedIds.has(id) : true);
+  const functionalWaived = (/** @type {string} */ id) => Boolean(record.dispensa) && Boolean(scopedIds?.has(id));
   // A read that lists no case proves nothing was walked: the record needs at least one necessary case.
   if (record.necesarios.length === 0) faltas.push("caso necesario: la lectura no listó ninguno (--necesario \"N1: <caso>\")");
   for (const needed of record.necesarios) {
@@ -91,13 +174,59 @@ export function evaluateRegistro(record) {
     if (record.casos.some((item) => item.id === needed.id && item.estado === "fail")) continue;
     const unreached = record.noAlcanzados.find((item) => item.id === needed.id);
     if (unreached) {
-      noAlcanzados.push(`${needed.id}: ${unreached.texto}${record.dispensa ? " (dispensa del dueño)" : ""}`);
-      if (!record.dispensa) faltas.push(`caso ${needed.id} no alcanzado sin dispensa del dueño: ${unreached.texto}`);
+      const waived = caseWaived(needed.id);
+      noAlcanzados.push(`${needed.id}: ${unreached.texto}${waived ? " (dispensa del dueño)" : ""}`);
+      if (!waived) faltas.push(`caso ${needed.id} no alcanzado sin dispensa del dueño: ${unreached.texto}`);
       continue;
     }
     faltas.push(`caso necesario ${needed.id} sin «pass»: ${needed.texto}`);
   }
-  return { completo: faltas.length === 0, faltas, pasados, noAlcanzados, abiertos };
+  for (const item of record.funcionales ?? []) {
+    if (item.estado === "pass") { funcionalesPasados.push(item.id); continue; }
+    if (item.estado === "fail") { faltas.push(`funcional ${item.id} (${item.actor}) falló: ${item.texto}`); continue; }
+    const waived = functionalWaived(item.id);
+    noAlcanzados.push(`${item.id} (${item.actor}): ${item.texto}${waived ? " (dispensa del dueño)" : ""}`);
+    if (!waived) faltas.push(`funcional ${item.id} (${item.actor}) no alcanzado sin dispensa específica (--dispensa-id ${item.id}): ${item.texto}`);
+  }
+  return { completo: faltas.length === 0, faltas, pasados, funcionalesPasados, noAlcanzados, abiertos };
+}
+
+/** @param {string} actor */
+const normalizeActor = (actor) => actor.trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * Evaluates the newest record on a PR together with prior semantically valid records on the same PR so a newer
+ * record cannot silently drop or substitute an affected actor's functional check from an earlier valid record.
+ * @param {RegistroLeido[]} registros newest first @returns {Evaluacion}
+ */
+export function evaluateRegistroHistory(registros) {
+  const newest = registros[0];
+  if (!newest?.registro) throw new Error("evaluateRegistroHistory requiere un registro más nuevo válido");
+  const verdict = evaluateRegistro(newest.registro, { legacyAllowed: isLegacyRegistroAllowed(newest.at, newest.updatedAt) });
+  /** @type {Map<string, Funcional>} */
+  const currentById = new Map((newest.registro.funcionales ?? []).map((item) => [item.id, item]));
+  /** @type {Map<string, string>} */
+  const priorActors = new Map();
+  // Walk oldest-first so the earliest valid record defining an ID pins its actor and double-posting cannot launder a swap.
+  for (const older of [...registros.slice(1)].reverse()) {
+    if (!older.registro) continue;
+    if (refusals(older.registro, { legacyAllowed: isLegacyRegistroAllowed(older.at, older.updatedAt) }).length > 0) continue;
+    for (const item of older.registro.funcionales ?? []) {
+      if (!priorActors.has(item.id)) priorActors.set(item.id, item.actor);
+    }
+  }
+  const faltas = [...verdict.faltas];
+  for (const [id, actor] of priorActors) {
+    const current = currentById.get(id);
+    if (!current) {
+      faltas.push(`funcional ${id} (${actor}) registrado antes en este PR falta en el registro actual`);
+      continue;
+    }
+    if (normalizeActor(current.actor) !== normalizeActor(actor)) {
+      faltas.push(`funcional ${id} cambió de actor (${actor} -> ${current.actor}): conserva el mismo actor o registra un id distinto`);
+    }
+  }
+  return { ...verdict, faltas, completo: faltas.length === 0 };
 }
 
 /** Text that cannot open or close an HTML comment or fake the record marker. @param {string} value */
@@ -128,7 +257,23 @@ export function formatRegistroComment(record) {
     for (const item of done) lines.push(`    - ${item.estado}: ${plain(item.texto)}`);
     if (unreached) lines.push(`    - no alcanzado: ${plain(unreached.texto)}`);
   }
-  if (record.dispensa) lines.push(`- Dispensa del dueño para lo no alcanzado (no es un pase ni una aprobación de producción): «${plain(record.dispensa)}»`);
+  if (record.funcionales !== undefined || record.sinFuncional !== undefined) {
+    if (record.sinFuncional) lines.push(`- Revisión funcional end-to-end: no aplica (${plain(record.sinFuncional)})`);
+    else {
+      lines.push(`- Revisión funcional end-to-end:${record.funcionales?.length ? "" : " ninguno"}`);
+      for (const item of record.funcionales ?? []) {
+        const label = item.estado === "pass" ? "pasó" : item.estado === "fail" ? "falló" : "no alcanzado";
+        lines.push(`  - ${plain(item.id)} ${label} (${plain(item.actor)}): ${plain(item.texto)}`);
+      }
+    }
+  }
+  if (record.videos?.length) {
+    lines.push("- Videos validados (`video-check`):");
+    for (const item of record.videos) {
+      lines.push(`  - ${plain(item.path)} (${item.width}x${item.height} @ ${item.fps} fps, ${item.durationSec}s, AAC, faststart)`);
+    }
+  }
+  if (record.dispensa) lines.push(`- Dispensa del dueño para lo no alcanzado${record.dispensaIds?.length ? ` (${record.dispensaIds.join(", ")})` : ""} (no es un pase ni una aprobación de producción): «${plain(record.dispensa)}»`);
   if (record.lote?.length) lines.push(`- Lectura por lote: ${record.lote.join(", ")}`);
   lines.push(`- Estado: ${verdict.completo ? "completo" : `incompleto — ${plain(verdict.faltas.join("; "))}`}`);
   const json = JSON.stringify(record).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -136,21 +281,76 @@ export function formatRegistroComment(record) {
   return lines.join("\n");
 }
 
+const MARKER_OPEN = /<!-- ds-registro:v1\b/g;
+
+/** Index of the last `<!-- ds-registro:v1` opening tag, or -1 when absent. @param {string} text */
+function lastRegistroMarkerOpen(text) {
+  let last = -1;
+  for (const match of text.matchAll(MARKER_OPEN)) last = match.index;
+  return last;
+}
+
 /** The record a comment body carries (its last marker), or null when it has none; throws when the marker is unreadable. @param {string} body @returns {Registro | null} */
 export function parseRegistroComment(body) {
-  const matches = [...String(body).matchAll(/<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/g)];
-  const last = matches.at(-1);
-  if (!last) return null;
-  const raw = JSON.parse(last[1]);
+  const text = String(body);
+  const lastOpen = lastRegistroMarkerOpen(text);
+  if (lastOpen < 0) return null;
+  const match = /^<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/.exec(text.slice(lastOpen));
+  if (!match) throw new Error("marcador ds-registro:v1 truncado o malformado");
+  const raw = JSON.parse(match[1]);
   if (raw?.v !== 1) throw new Error("versión de registro desconocida");
   /** @param {unknown} list */
   const entries = (list) => (Array.isArray(list) ? list.map((item) => ({ id: String(item?.id ?? ""), texto: String(item?.texto ?? "") })) : []);
+  const hasFunctionalSection = raw.funcionales !== undefined || raw.sinFuncional !== undefined;
+  /** @type {Funcional[] | undefined} */
+  let funcionales;
+  if (raw.funcionales !== undefined) {
+    if (!Array.isArray(raw.funcionales)) throw new Error("funcionales debe ser una lista");
+    funcionales = raw.funcionales.map((/** @type {unknown} */ item) => {
+      if (item === null || typeof item !== "object" || Array.isArray(item)) throw new Error("entrada funcional malformada");
+      const row = /** @type {Record<string, unknown>} */ (item);
+      if (row.estado !== "pass" && row.estado !== "fail" && row.estado !== "no-alcanzado") throw new Error("estado funcional inválido");
+      if (typeof row.id !== "string" || typeof row.actor !== "string" || typeof row.texto !== "string") throw new Error("campos funcionales deben ser texto");
+      return { estado: row.estado, id: row.id, actor: row.actor, texto: row.texto };
+    });
+  }
+  if (raw.sinFuncional !== undefined && raw.sinFuncional !== null && typeof raw.sinFuncional !== "string") {
+    throw new Error("sinFuncional debe ser texto");
+  }
+  /** @type {string[] | undefined} */
+  let dispensaIds;
+  if (raw.dispensaIds !== undefined) {
+    if (!Array.isArray(raw.dispensaIds) || raw.dispensaIds.some((/** @type {unknown} */ id) => typeof id !== "string")) {
+      throw new Error("dispensaIds debe ser una lista de texto");
+    }
+    dispensaIds = raw.dispensaIds.map((/** @type {string} */ id) => id.trim());
+  }
+  /** @type {VideoRegistro[] | undefined} */
+  let videos;
+  if (raw.videos !== undefined) {
+    if (!Array.isArray(raw.videos)) throw new Error("videos debe ser una lista");
+    videos = raw.videos.map((/** @type {unknown} */ item) => {
+      if (item === null || typeof item !== "object" || Array.isArray(item)) throw new Error("entrada de video malformada");
+      const row = /** @type {Record<string, unknown>} */ (item);
+      if (typeof row.path !== "string" || typeof row.embed !== "string") throw new Error("campos de video deben ser texto");
+      if (typeof row.durationSec !== "number" || typeof row.width !== "number" || typeof row.height !== "number" || typeof row.fps !== "number") throw new Error("métricas de video deben ser números");
+      if (typeof row.hasAudio !== "boolean" || typeof row.faststart !== "boolean") throw new Error("banderas de video deben ser booleanas");
+      return { path: row.path, durationSec: row.durationSec, width: row.width, height: row.height, fps: row.fps, hasAudio: row.hasAudio, faststart: row.faststart, embed: row.embed };
+    });
+  }
   return {
     v: 1, pr: String(raw.pr ?? ""), sha: String(raw.sha ?? ""), entorno: String(raw.entorno ?? ""), lector: String(raw.lector ?? ""), lectura: String(raw.lectura ?? ""),
     veredicto: raw.veredicto, vivos: entries(raw.vivos), cerrados: entries(raw.cerrados), cubre: Array.isArray(raw.cubre) ? raw.cubre.map(String) : [],
     necesarios: entries(raw.necesarios),
     casos: Array.isArray(raw.casos) ? raw.casos.map((/** @type {any} */ item) => ({ estado: item?.estado === "pass" ? "pass" : "fail", id: String(item?.id ?? ""), texto: String(item?.texto ?? "") })) : [],
-    noAlcanzados: entries(raw.noAlcanzados), dispensa: typeof raw.dispensa === "string" && raw.dispensa.trim() ? raw.dispensa : null,
+    noAlcanzados: entries(raw.noAlcanzados),
+    ...(hasFunctionalSection ? {
+      funcionales: funcionales ?? [],
+      sinFuncional: typeof raw.sinFuncional === "string" ? raw.sinFuncional : null,
+    } : {}),
+    ...(videos !== undefined ? { videos } : {}),
+    dispensa: typeof raw.dispensa === "string" && raw.dispensa.trim() ? raw.dispensa : null,
+    ...(dispensaIds !== undefined ? { dispensaIds } : {}),
     autor: typeof raw.autor === "string" && raw.autor.trim() ? raw.autor : null, ...(Array.isArray(raw.lote) ? { lote: raw.lote.map(String) } : {}), en: String(raw.en ?? ""),
   };
 }
@@ -163,17 +363,24 @@ export function parseRegistroComment(body) {
  */
 export function registrosOf(comments) {
   return comments
-    .filter((comment) => String(comment.body ?? "").includes(`<!-- ${MARKER} `))
+    .filter((comment) => lastRegistroMarkerOpen(String(comment.body ?? "")) >= 0)
     .filter((comment) => mayAnswer({ author: { __typename: comment.user?.type, login: comment.user?.login }, authorAssociation: comment.author_association }))
     .map((comment) => {
-      const base = { at: String(comment.created_at), autor: String(comment.user?.login ?? ""), url: String(comment.html_url ?? "") };
+      const base = {
+        at: String(comment.created_at),
+        ...(comment.updated_at !== undefined ? { updatedAt: String(comment.updated_at) } : {}),
+        autor: String(comment.user?.login ?? ""),
+        url: String(comment.html_url ?? ""),
+      };
       /** @type {RegistroLeido} */
       let read;
       try { read = { ...base, registro: parseRegistroComment(String(comment.body)) }; } catch (error) { read = { ...base, registro: null, error: `registro ilegible: ${error instanceof Error ? error.message : error}` }; }
-      return read;
+      const id = Number(comment.id);
+      return { read, id: Number.isFinite(id) ? id : null };
     })
-    .filter((entry) => entry.registro !== null || entry.error)
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    .filter(({ read }) => read.registro !== null || read.error)
+    .sort((a, b) => (Date.parse(b.read.at) - Date.parse(a.read.at)) || (a.id !== null && b.id !== null ? b.id - a.id : 0))
+    .map(({ read }) => read);
 }
 
 /** @param {string} path @returns {any[]} */
@@ -202,15 +409,15 @@ export function recordSha(pull, given) {
 }
 
 /**
- * @typedef {{pr?: string, lote?: string, prs: number[], sha?: string, entorno?: string, lector?: string, lectura?: string, veredicto?: string, vivo: string[], cerrado: string[], cubre: string[], necesario: string[], caso: string[], noAlcanzado: string[], dispensa?: string, autor?: string, sinPublicar: boolean, json: boolean}} RegistroOptions
+ * @typedef {{pr?: string, lote?: string, prs: number[], sha?: string, entorno?: string, lector?: string, lectura?: string, veredicto?: string, vivo: string[], cerrado: string[], cubre: string[], necesario: string[], caso: string[], noAlcanzado: string[], funcional: string[], sinFuncional?: string, video: string[], dispensa?: string, dispensaId: string[], autor?: string, sinPublicar: boolean, json: boolean}} RegistroOptions
  */
 
 /** @param {string[]} argv arguments after `registro` @returns {RegistroOptions} */
 export function parseRegistroArgs(argv) {
   /** @type {RegistroOptions} */
-  const options = { prs: [], vivo: [], cerrado: [], cubre: [], necesario: [], caso: [], noAlcanzado: [], sinPublicar: false, json: false };
-  const single = /** @type {const} */ ({ "--lote": "lote", "--sha": "sha", "--entorno": "entorno", "--lector": "lector", "--lectura": "lectura", "--veredicto": "veredicto", "--dispensa": "dispensa", "--autor": "autor" });
-  const many = /** @type {const} */ ({ "--vivo": "vivo", "--cerrado": "cerrado", "--cubre": "cubre", "--necesario": "necesario", "--caso": "caso", "--no-alcanzado": "noAlcanzado" });
+  const options = { prs: [], vivo: [], cerrado: [], cubre: [], necesario: [], caso: [], noAlcanzado: [], funcional: [], video: [], dispensaId: [], sinPublicar: false, json: false };
+  const single = /** @type {const} */ ({ "--lote": "lote", "--sha": "sha", "--entorno": "entorno", "--lector": "lector", "--lectura": "lectura", "--veredicto": "veredicto", "--sin-funcional": "sinFuncional", "--dispensa": "dispensa", "--autor": "autor" });
+  const many = /** @type {const} */ ({ "--vivo": "vivo", "--cerrado": "cerrado", "--cubre": "cubre", "--necesario": "necesario", "--caso": "caso", "--no-alcanzado": "noAlcanzado", "--funcional": "funcional", "--video": "video", "--dispensa-id": "dispensaId" });
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") { options.json = true; continue; }
@@ -245,12 +452,35 @@ export function parseRegistroArgs(argv) {
  */
 export function buildRegistro(options, { pr, sha, lote, now = new Date() }) {
   const veredicto = /** @type {"sin-vivos" | "vivos"} */ (options.veredicto ?? "");
+  const dispensaIds = options.dispensaId.flatMap((value) => value.split(",").map((item) => item.trim()).filter(Boolean));
+  /** @type {VideoRegistro[] | undefined} */
+  let videos;
+  if (options.video.length > 0) {
+    videos = options.video.map((videoPath) => {
+      const checked = checkVideo(videoPath);
+      if (!checked.ok || !checked.markdownEmbed) {
+        throw new Error(`--video "${videoPath}" rechazado por video-check: ${checked.problems.join("; ")}`);
+      }
+      return {
+        path: checked.path,
+        durationSec: checked.durationSec,
+        width: checked.width,
+        height: checked.height,
+        fps: checked.fps,
+        hasAudio: checked.hasAudio,
+        faststart: checked.faststart,
+        embed: checked.markdownEmbed,
+      };
+    });
+  }
   /** @type {Registro} */
   const record = {
     v: 1, pr, sha, entorno: options.entorno ?? "", lector: options.lector ?? "", lectura: options.lectura ?? "", veredicto,
     vivos: options.vivo.map((value) => entry(value, "--vivo")), cerrados: options.cerrado.map((value) => entry(value, "--cerrado")), cubre: [...new Set(options.cubre)],
     necesarios: options.necesario.map((value) => entry(value, "--necesario")), casos: options.caso.map(caseOf), noAlcanzados: options.noAlcanzado.map((value) => entry(value, "--no-alcanzado")),
-    dispensa: options.dispensa?.trim() ? options.dispensa.trim() : null, autor: options.autor?.trim() ? options.autor.trim() : null, ...(lote ? { lote } : {}), en: now.toISOString(),
+    funcionales: options.funcional.map(functionalOf), sinFuncional: options.sinFuncional !== undefined ? options.sinFuncional.trim() : null,
+    ...(videos !== undefined ? { videos } : {}),
+    dispensa: options.dispensa?.trim() ? options.dispensa.trim() : null, ...(options.dispensaId.length ? { dispensaIds } : {}), autor: options.autor?.trim() ? options.autor.trim() : null, ...(lote ? { lote } : {}), en: now.toISOString(),
   };
   const problems = refusals(record);
   if (problems.length) throw new Error(`registro rechazado: ${problems.join("; ")}`);

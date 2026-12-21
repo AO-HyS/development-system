@@ -1,23 +1,21 @@
 ---
 trigger: always_on
-description: "Antigravity orchestration (DS 4.22.0): plain voice, fast delegation (DeepSeek Flash Fast), codemods/Code Mode, two-lane browser, visual judges, self-cleanup."
+description: "Antigravity orchestration (DS 4.24.0): Helium lanes, Neon orchestrator, opt-in multihilo, verify-before-review, video-on-demand."
 ---
 
 # Antigravity host orchestration (generated from config/agent-roster.json)
 
-Shared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical only; `low` bounded read-only tracing, never `xhigh`).
+Shared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical; `low` risky trace, never `xhigh`).
 
-## Voice and clarity (middle ground)
+## Voice and clarity
 
-- Every fact needed to decide, in 2-3 line blocks and plain owner language: zero jargon, repetition, filler, or prose tables.
-- Use `html_preview` + `html_render` only when numbers, lists, or comparisons read faster visually.
+- 2–3 line blocks, plain owner language (`memo-editorial`); no jargon, repetition, or prose tables. Use `html_preview` + `html_render` for charts/comparisons.
 
-## Routing, delegation, and tools (4.22.0 — quality first)
+## Pipeline, multihilo, and tools (4.24.0)
 
-1. Follow `in-your-own-words`, `memo-editorial`, 4 defences (lint, types, 1 P0/P1 read + max 1 fix re-check, `verificar`), `listo`, 5 stops. One repo and bounded goal per thread.
-2. Delegate only for net benefit or independence. Confirm quota/inclusion; no auto provider switch. Go DeepSeek V4.1 Flash Fast (`low` maps code, `high` bounded mechanical edits; ~5x Go quota). Hydrogen low maps code; Neon low traces risky paths; Terra low drives browser/CU (T3 preview local; Browse MCP external); Go GLM Flash high handles massive 1x batches. Devin is temporary (18/30 Dec 2026), not a fallback.
-3. **Codemods & Code Mode**: prefer deterministic AST/script codemods for repetitive edits, and `executor:execute` (Code Mode, `mcp_config.json`) to batch MCP/tool calls.
-4. **Logic & Reviews**: logic uses `antigravity/gemini-4-neon`, `gemini-4-hydrogen` (`high`), `opus-5-5` (`medium`), or `codex/gpt-6.1-terra` (0 Go in critical logic). P0/P1 reads (concrete harm, + max 1 re-check): `codex/gpt-6.3-astra` `xhigh` (`neon` `high` if Codex/Astra writes). **Pixel judges**: ONLY `opus-5-5` `high` (`neon` `high` if Opus writes); never replace an approved direction for a score.
-5. **Large migrations**: NEVER auto-launch multi-lane/heartbeat coordinators; invoke `large-migration` only when asked.
-6. **Self-cleanup**: stop own servers/watchers/MCPs by PID (`hygiene --prune-orphans --owned <file>`), remove own temp/worktrees, disable finished heartbeats, run `hygiene` (never kill unowned MCPs).
-7. **Banned**: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Never merge via MCP: run `development-system listo` + `gh pr merge --match-head-commit <sha>`.
+1. **Order & DoD**: `in-your-own-words` sets «Terminado» -> build + lint/types + `tla` (`npx tla` on critical state/concurrency/money) -> **real functional `verificar` across all actors BEFORE P0/P1 read** -> 1 cross-family P0/P1 read + adjudicate each finding (1-sentence harm) -> close. Never say «Ya terminé» with unverified lines. Normal PRs merge fast to `develop`.
+2. **Multihilo (opt-in)**: keep normal tasks lean. ONLY when owner asks for «multihilo» / «formato multihilo», run `large-migration` (coordinator + N worktree lanes + 30-min `pulso` with auto-disable and cleanup).
+3. **Shift left**: on corrections or «shift left», move the guard earliest (`correct`: architecture -> types -> lint/hook -> `TLA-ts` -> `verificar`/`video-check`) and prune prose.
+4. **Video on demand**: record ONLY when asked («hazme un video»). Run `video-check`, pass `gemini-helium medium` multimodal cross-review (frames + audio), embed inline `![label](/abs/path.mp4)` (never `file://`).
+5. **Routing**: confirm quota; no auto provider switch. Orchestrator: `gemini-4-neon` (`medium`/`high`). Workers: `gemini-helium` (`low` map, `medium` video QA/read, `high` mech 3x, `xhigh` logic 9/10); `neon low` risky trace; `codex/gpt-6.1-terra low` browser/CU (2.5x; T3 preview local, Browse MCP external); Go GLM Flash `high` 1x batches (0 Go in critical logic). P0/P1: `codex/gpt-6.3-astra xhigh` (`neon high` if Codex writes). Pixel judge: `opus-5-5 high` (Antigravity) or `factory/claude-opus-5-6 high` (provisional; `neon high` if Opus writes).
+6. **Cleanup & banned**: stop own PIDs/worktrees/MCPs (`hygiene`). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Merge only after `listo` via `gh pr merge --match-head-commit <sha>`.
