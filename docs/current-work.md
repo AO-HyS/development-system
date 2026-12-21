@@ -1,5 +1,15 @@
 # Current work
 
+## 21 dic 2026 · DS 4.24.0 (catálogo 0.109.0): nueva skill `ui-research` y sincronía Emil (`82d613b2`)
+
+Rama `feat/emil-ui-research-4240` desde `origin/develop` (`8a887335`, tras 4.23.0).
+Autorizada explícitamente por el dueño en la retro semanal del 21 dic:
+incorpora `ui-research` y sincroniza `ask-emil`, `break-ui` e `improve-animations`
+al commit `82d613b20ae1ef6e8c1951232d8f8edabf784f95` de `emilkowalski/skills`
+(incluye endurecimiento Snyk contra inyección de instrucciones). Verificado en
+`--home` aislado y con lectura independiente Codex Astra 6.3 `xhigh`; sin merge
+a `main` ni instalación global hasta autorización explícita de producción.
+
 ## 14 dic 2026 · Controles por producto en la revisión semanal
 
 Tarjeta `ds-cierre-20261214`, rama `fix/controles-del-informe-semanal-1214`.
