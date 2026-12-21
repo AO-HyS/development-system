@@ -281,11 +281,19 @@ export function formatRegistroComment(record) {
   return lines.join("\n");
 }
 
+const MARKER_OPEN = /<!-- ds-registro:v1\b/g;
+
+/** Index of the last `<!-- ds-registro:v1` opening tag, or -1 when absent. @param {string} text */
+function lastRegistroMarkerOpen(text) {
+  let last = -1;
+  for (const match of text.matchAll(MARKER_OPEN)) last = match.index;
+  return last;
+}
+
 /** The record a comment body carries (its last marker), or null when it has none; throws when the marker is unreadable. @param {string} body @returns {Registro | null} */
 export function parseRegistroComment(body) {
   const text = String(body);
-  const openTag = `<!-- ${MARKER} `;
-  const lastOpen = text.lastIndexOf(openTag);
+  const lastOpen = lastRegistroMarkerOpen(text);
   if (lastOpen < 0) return null;
   const match = /^<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/.exec(text.slice(lastOpen));
   if (!match) throw new Error("marcador ds-registro:v1 truncado o malformado");
@@ -355,7 +363,7 @@ export function parseRegistroComment(body) {
  */
 export function registrosOf(comments) {
   return comments
-    .filter((comment) => String(comment.body ?? "").includes(`<!-- ${MARKER} `))
+    .filter((comment) => lastRegistroMarkerOpen(String(comment.body ?? "")) >= 0)
     .filter((comment) => mayAnswer({ author: { __typename: comment.user?.type, login: comment.user?.login }, authorAssociation: comment.author_association }))
     .map((comment) => {
       const base = {
