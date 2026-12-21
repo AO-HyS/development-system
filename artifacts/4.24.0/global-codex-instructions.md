@@ -10,12 +10,14 @@ Standing decisions:
 - No automated tests or evals anywhere: never create or run them
   (`development-system allow-tests` is his). QuickE2E flows live in
   `~/.development-system/private/quicke2e-flows/`, never in a repo.
-- **Modo multihilo (auto):** split asks with 2+ disjoint fronts automatically via
-  `delegate_task` (`isolation:"worktree"` for disjoint writers; read-only in
-  parallel for scouts/benchmarks) without waiting to be asked. Never open
-  top-level threads or `large-migration` heartbeats unless asked. Before closing,
-  stop own servers/watchers/MCPs by PID (`hygiene --prune-orphans --owned <file>`),
-  remove own temp/worktrees, disable finished heartbeats and run `hygiene`.
+- Delegate only for net benefit or independence; respect RAM/CPU. **«Multihilo»
+  (explicit opt-in ONLY):** NEVER auto-launch multi-lane campaigns on normal
+  tasks. ONLY when the owner explicitly asks for «multihilo» / «formato
+  multihilo», invoke `large-migration` (coordinator + N disjoint worktree
+  lanes—typically 3 or as needed—+ 30-min `pulso` heartbeat that auto-disables
+  when done). Before closing, stop own servers/watchers/MCPs by PID (`hygiene
+  --prune-orphans --owned <file>`), remove temp worktrees/files, disable
+  finished heartbeats and run `hygiene`.
 - Prefer AST codemods for 5+ repetitive edits and Code Mode (`executor:execute`)
   to batch MCP calls.
 - Secrets never go in chat: `request_secret`, once per task. Never read
@@ -25,7 +27,7 @@ Standing decisions:
 
 ## Tools and reads
 
-Missing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep the parent. No automatic provider switch. Confirm inclusion and runtime. Devin temporary only (18/30 Dec 2026; accounts unmapped). Pixel judges ONLY Opus 5.5 high (Neon high if Opus writes). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Large migrations: manual `large-migration` skill only. Audit: `roster-audit`; repeat mistake -> `mistake add`; friction -> `friction add`.
+Missing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep parent (`neon` orchestrator; `gemini-helium` map/mech/logic/video-QA workers). No auto provider switch. Confirm inclusion/runtime. Devin temp only (18/30 Dec 2026). Pixel judges: `opus-5-5` high (Antigravity) or `factory/claude-opus-5-6` high (provisional); `neon` high if Opus writes. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. «Multihilo»/migrations: manual `large-migration` only. Audit: `roster-audit`; repeat -> `mistake add`; friction -> `friction add`.
 
 ## Codex host
 
@@ -41,7 +43,8 @@ For the independent read use `delegate_task` to `codex` / `gpt-6.3-astra` with r
    `in-your-own-words` (dynamic actors + break-it cases in `Terminado.` as
    executable Definition of Done; uncapped senior `Mejoraría.`) and its wait
    rule; Grill Me (`grill-with-docs`) only on request. One repo per thread.
-2. **Build + `shift left`.** Load `coding-orchestration` (auto-multihilo). Run
+2. **Build + `shift left`.** Load `coding-orchestration` for nontrivial work
+   (invoke `large-migration` ONLY if the owner asks for «multihilo»). Run
    edit-time lint, types and `check-no-tests`. For critical state, concurrency,
    money or retries, run `tla` (`npx tla`) first. On any correction or «shift
    left», move the guard earliest (`correct`: architecture -> types -> lint/hook

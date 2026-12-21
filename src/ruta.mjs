@@ -29,12 +29,12 @@ export function runRutaCommand(args) {
   if (v.riesgo && tarea !== 'explorar') throw new Error('usa --riesgo solo al explorar un camino delicado en modo lectura');
   const autor = v.autor?.[0] ?? null;
   if (v.autor) {
-    const validRevision = tarea === 'revision' && v.autor.length === 1 && !!autor && ['codex', 'astra', 'neon', 'claude'].includes(autor);
-    const validVisual = tarea === 'visual' && v.autor.length === 1 && !!autor && ['opus', 'claude', 'neon', 'codex', 'astra'].includes(autor);
+    const validRevision = tarea === 'revision' && v.autor.length === 1 && !!autor && ['codex', 'astra', 'neon', 'helium', 'claude'].includes(autor);
+    const validVisual = tarea === 'visual' && v.autor.length === 1 && !!autor && ['opus', 'claude', 'neon', 'helium', 'codex', 'astra'].includes(autor);
     if (!validRevision && !validVisual) {
       throw new Error(tarea === 'visual'
-        ? 'usa --tarea visual con un solo --autor opus|claude|neon|codex|astra'
-        : 'usa --tarea revision con un solo --autor codex|astra|neon|claude');
+        ? 'usa --tarea visual con un solo --autor opus|claude|neon|helium|codex|astra'
+        : 'usa --tarea revision con un solo --autor codex|astra|neon|helium|claude');
     }
   }
   if (v.paralelo && !v.separable) throw new Error('varios frentes requieren --separable y responsables distintos');
@@ -59,11 +59,11 @@ export function runRutaCommand(args) {
   const seleccion = !autor || v.interrumpido ? null :
     tarea === 'visual'
       ? (['opus', 'claude'].includes(autor)
-        ? { lector: 'gemini-4-neon', esfuerzo: 'high', harness: null }
-        : { lector: 'claude-opus-5-5', esfuerzo: 'high', harness: null })
+        ? { lector: 'gemini-4-neon', lectores: ['gemini-4-neon'], esfuerzo: 'high', harness: null }
+        : { lector: 'claude-opus-5-5', lectores: ['claude-opus-5-5', 'claude-opus-5-6'], esfuerzo: 'high', harness: null })
       : (['codex', 'astra'].includes(autor)
-        ? { lector: 'gemini-4-neon', esfuerzo: 'high', harness: null }
-        : { lector: 'gpt-6.3-astra', esfuerzo: 'xhigh', harness: 'codex' });
+        ? { lector: 'gemini-4-neon', lectores: ['gemini-4-neon'], esfuerzo: 'high', harness: null }
+        : { lector: 'gpt-6.3-astra', lectores: ['gpt-6.3-astra'], esfuerzo: 'xhigh', harness: 'codex' });
   const lector = seleccion?.lector ?? null;
   const esfuerzo = seleccion?.esfuerzo ?? null;
   const opciones = ['directo', 'reconciliar'].includes(modo) ? [] : rosterChain(slot)
@@ -71,7 +71,7 @@ export function runRutaCommand(args) {
       c.harness === 'antigravity' && c.model === 'gemini-4-neon' && c.reasoning === 'low' :
       c.model !== 'gemini-4-neon'))
     .filter(c => !seleccion || (
-      c.model === seleccion.lector &&
+      seleccion.lectores.includes(String(c.model)) &&
       c.reasoning === seleccion.esfuerzo &&
       (!seleccion.harness || c.harness === seleccion.harness) &&
       !(tarea === 'revision' && ['codex', 'astra'].includes(autor ?? '') && c.harness === 'codex')
@@ -93,11 +93,12 @@ export function runRutaCommand(args) {
       'Google AI Ultra · Revalidar vigencia del piloto y capacidad de la cuenta antes de usar Pi u OpenCode.' :
       'Google AI Ultra · Piloto de Gemini 4 en Pi y OpenCode con cuota mensual separada de Antigravity. Confirmar inclusión y saldo. Revalidar el 9 de enero de 2027 UTC.' };
   const navegacion = tarea === 'navegar' && !v.interrumpido ?
-    'Menú móvil de NutriPlan en T3 Preview · Medianas de tres recorridos por ruta, Terra 45.66 s y Go GLM-5.3-Flash 104.33 s. Ambas detectaron los dos fallos. Solo navegación comparable, sin juicio visual.' : null;
+    'T3 Preview · Terra Low 16.7 s vs Helium Low 42.8 s (4/4 PASS, 0 reintentos; 2.5× más rápido Terra); NutriPlan móvil Terra 45.66 s vs Go GLM-5.3-Flash 104.33 s. Solo navegación comparable, sin juicio visual.' : null;
   const alcance = v.interrumpido ? null : tarea === 'explorar' ?
     (v.riesgo ? 'Trazar permisos, dinero o una escritura incierta en solo lectura con Neon Low. La revisión P0/P1 sigue siendo independiente.' :
-      'Hydrogen Low para localizar archivos y la condición decisiva en modo lectura. Usa --riesgo para permisos, dinero o una escritura incierta.') :
-    tarea === 'mecanico' ? 'GLM Flash en OpenCode Go para cambios independientes. Conserva aquí un cambio obvio. No delegues lógica crítica por esta vía.' : null;
+      'Helium Low (22.0 s) para localizar archivos y Helium Medium (26.1 s) para QA multimodal de video o lectura profunda. Usa --riesgo para permisos, dinero o una escritura incierta.') :
+    tarea === 'mecanico' ? 'Helium High (44.5 s, 9/10 ciego; 3.0× más rápido que DeepSeek) para paquetes mecánicos acotados, o Go GLM Flash High (1×) en lotes masivos. Conserva aquí un cambio obvio. No delegues lógica crítica a Go.' :
+    tarea === 'logica' ? 'Neon Medium es el orquestador normal; delega lógica difícil o caza de bugs acotada a Helium XHigh (9/10 ciego vs 8/10 Neon). Nunca delegues lógica crítica a OpenCode Go.' : null;
   const result = { operation: 'ruta', ok: true, en, tarea, modo, motivo, tiempos, temporal, ultra, navegacion, alcance, opciones, autor, lector, esfuerzo, revision,
     disponible: null, cuota: null, coste: null, despacho: false,
     limite: 'Conservar el agente elegido. Opciones de catálogo, no permisos ni sustituciones. Confirmar capacidad, gasto y reglas del repositorio. Mantener la revisión independiente.' };

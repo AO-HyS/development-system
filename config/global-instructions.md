@@ -10,12 +10,14 @@ Standing decisions:
 - No automated tests or evals anywhere: never create or run them
   (`development-system allow-tests` is his). QuickE2E flows live in
   `~/.development-system/private/quicke2e-flows/`, never in a repo.
-- **Modo multihilo (auto):** split asks with 2+ disjoint fronts automatically via
-  `delegate_task` (`isolation:"worktree"` for disjoint writers; read-only in
-  parallel for scouts/benchmarks) without waiting to be asked. Never open
-  top-level threads or `large-migration` heartbeats unless asked. Before closing,
-  stop own servers/watchers/MCPs by PID (`hygiene --prune-orphans --owned <file>`),
-  remove own temp/worktrees, disable finished heartbeats and run `hygiene`.
+- Delegate only for net benefit or independence; respect RAM/CPU. **«Multihilo»
+  (explicit opt-in ONLY):** NEVER auto-launch multi-lane campaigns on normal
+  tasks. ONLY when the owner explicitly asks for «multihilo» / «formato
+  multihilo», invoke `large-migration` (coordinator + N disjoint worktree
+  lanes—typically 3 or as needed—+ 30-min `pulso` heartbeat that auto-disables
+  when done). Before closing, stop own servers/watchers/MCPs by PID (`hygiene
+  --prune-orphans --owned <file>`), remove temp worktrees/files, disable
+  finished heartbeats and run `hygiene`.
 - Prefer AST codemods for 5+ repetitive edits and Code Mode (`executor:execute`)
   to batch MCP calls.
 - Secrets never go in chat: `request_secret`, once per task. Never read
@@ -35,7 +37,8 @@ Standing decisions:
    `in-your-own-words` (dynamic actors + break-it cases in `Terminado.` as
    executable Definition of Done; uncapped senior `Mejoraría.`) and its wait
    rule; Grill Me (`grill-with-docs`) only on request. One repo per thread.
-2. **Build + `shift left`.** Load `coding-orchestration` (auto-multihilo). Run
+2. **Build + `shift left`.** Load `coding-orchestration` for nontrivial work
+   (invoke `large-migration` ONLY if the owner asks for «multihilo»). Run
    edit-time lint, types and `check-no-tests`. For critical state, concurrency,
    money or retries, run `tla` (`npx tla`) first. On any correction or «shift
    left», move the guard earliest (`correct`: architecture -> types -> lint/hook

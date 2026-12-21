@@ -19,15 +19,24 @@ Use the global development-system installation for agent work, reports and skill
 
 Historical release narratives are superseded; consult immutable contract 1.41.0 for history. The current skill catalog is 0.109.0. Use the installed report helper with passed/failed/not reached and Verification scope in Detail. Keep stable review task IDs, complete receipt validation for declared fallback and one source writer per surface. Record correction root causes with development-system mistake add; repeated incidents propose a code or guard control. The steward records collection separately from recommendation resolution, deduplicates repository plus stable changeId across revisions, and admits at most one useful reviewed PR per repository only with an explicit clean revision and no active writer. Use one scheduler; preserve private history. No automatic merge, release, deployment, product writes, automated tests or evals.
 
-## 4.24.0: Auto-multihilo, verify-before-review pipeline, video-check + multimodal review, TLA-ts, shift-left, /doctor trims, and registro/listo P0/P1 fixes
+## 4.24.0: Helium roster promotion, opt-in multihilo (large-migration), verify-before-review, video-check + multimodal review, TLA-ts, shift-left, /doctor trims, and registro/listo P0/P1 fixes
 
 Contract 4.24.0 (catalog 0.109.0):
 
-- **Modo multihilo by default**: automatically parallelizes tasks with 2+
-  independent disjoint fronts via `delegate_task` (`isolation: "worktree"`
-  for disjoint writers, read-only in parallel for scouts/benchmarks) without
-  waiting for the owner to ask, while keeping top-level threads and
-  `large-migration` heartbeats opt-in only.
+- **`gemini-helium` roster promotion & `Opus 5.6` provisional visual route**:
+  promotes `antigravity/gemini-helium` across the 4 measured benchmark lanes
+  (`low` code mapping 22.0s, `medium` multimodal video QA 26.1s 5/5 defects,
+  `high` mechanical execution 44.5s 9/10 blind — 3.0× faster than DeepSeek
+  Flash Fast, `xhigh` hard logic 9/10 blind vs 8/10 Neon), keeps
+  `antigravity/gemini-4-neon` (`medium` daily / `high` architecture) as the
+  normal orchestrator and `codex/gpt-6.1-terra low` as primary browser/CU
+  (16.7s, 2.5× faster than Helium), and adds `factory/claude-opus-5-6`
+  (`high` visual / `medium` implementation) as provisional runtime-observed
+  route on Factory Droid Team (not yet available in Antigravity).
+- **Modo multihilo (explicit opt-in via `large-migration`)**: keeps normal
+  tasks lean and direct; ONLY when the owner explicitly asks for «multihilo» /
+  «formato multihilo», triggers `large-migration` (coordinator + N disjoint
+  worktree lanes + 30-min `pulso` heartbeat with auto-disable and cleanup).
 - **Verify-before-review pipeline & Definition of Done**: runs real live
   functional verification (`verificar`) across all derived actors BEFORE
   spending the independent P0/P1 read, adds Paweł Huryn's finding adjudication
@@ -39,8 +48,8 @@ Contract 4.24.0 (catalog 0.109.0):
   `development-system video-check <mp4>` (validating `h264`, `yuv420p`,
   `faststart`, `fps <= 120`, `aac` audio, and inline T3 embed
   `![label](/abs/path.mp4)` without `file://`), optional validated
-  `--video` support in `registro`, and mandatory fast multimodal video
-  cross-review (frames + audio) before handoff.
+  `--video` support in `registro`, and mandatory multimodal video
+  cross-review (`gemini-helium medium`, frames + audio) before handoff.
 - **`shift left` + `tla` (`tla-ts`) + `/doctor` trims & curated bookmarks**:
   adds `tla` (TypeScript → TLA+ formal model checking on critical
   state/concurrency paths without automated tests) and `ui-research`; wires
@@ -48,13 +57,14 @@ Contract 4.24.0 (catalog 0.109.0):
   `verificar`, `interactive-widget=resizes-content` into `mobile-native`,
   `@view-transition` into `good-css`, theoretical-max & benchmark audit into
   `benchmark-checklist`; fixes stale `Sol 6.1` refs in `flow-code-review`
-  and `behavioral-evidence`; retires banned `agent-browser`; and trims ~40 KB
+  and `behavioral-evidence`; retires banned `agent-browser`; and trims ~56 KB
   of redundant prose across 12 core skills.
 - **`registro` & `listo` P0/P1 hardening**: fixes actor-swap laundering in
   `evaluateRegistroHistory` (oldest-first pinning), same-second timestamp tie
   order in `registrosOf` (`comment.id` tie-breaker), pre-cutoff comment edit
-  bypass (`updated_at` check), and hotfix `config/niveles.json` trust
-  boundary in `listoProduccion` (reads from trusted `baseBranch`).
+  bypass (`updated_at` check), trailing truncated `ds-registro:v1` marker
+  handling, and hotfix `config/niveles.json` trust boundary in
+  `listoProduccion` (reads from trusted `baseBranch`).
 
 ## Historical notes through 4.23.0 (superseded where the current contract differs)
 
@@ -434,7 +444,7 @@ See docs/entrega.md. The published rollback target remains 4.9.0.
 
 ## Tools and reads
 
-Missing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep the parent. No automatic provider switch. Confirm inclusion and runtime. Devin temporary only (18/30 Dec 2026; accounts unmapped). Pixel judges ONLY Opus 5.5 high (Neon high if Opus writes). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Large migrations: manual `large-migration` skill only. Audit: `roster-audit`; repeat mistake -> `mistake add`; friction -> `friction add`.
+Missing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep parent (`neon` orchestrator; `gemini-helium` map/mech/logic/video-QA workers). No auto provider switch. Confirm inclusion/runtime. Devin temp only (18/30 Dec 2026). Pixel judges: `opus-5-5` high (Antigravity) or `factory/claude-opus-5-6` high (provisional); `neon` high if Opus writes. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. «Multihilo»/migrations: manual `large-migration` only. Audit: `roster-audit`; repeat -> `mistake add`; friction -> `friction add`.
 
 ## Codex host
 

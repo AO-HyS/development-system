@@ -30,7 +30,7 @@
       "sourcePath": "artifacts/4.24.0/contract.md",
       "destination": ".codex/development-system/contract.md",
       "harness": "codex",
-      "sha256": "92e427ddd4017d73bc25ae77487bf00dddcae60e631bb97bac744e731ef59f0e",
+      "sha256": "f4e393dc5f284af0ded8b2384ed740fa81fd1fd6d20fcb625f069f2859614b63",
       "expectedMirrorOf": null
     },
     {
@@ -57,7 +57,7 @@
       "sourcePath": "artifacts/4.24.0/agent-roster.json",
       "destination": ".codex/development-system/agent-roster.json",
       "harness": "codex",
-      "sha256": "4515b2692c1e704e44d616b96623eb98976ced16e97e3df70228a34a60c58d75",
+      "sha256": "acd6df55c987512f6ae0e101db25ade48abcb8b3fbeb9ac070fa2babff7d7c0b",
       "expectedMirrorOf": null
     },
     {
@@ -75,7 +75,7 @@
       "sourcePath": "catalog/0.109.0.json",
       "destination": ".codex/development-system/skills.json",
       "harness": "codex",
-      "sha256": "a4984620c0d759b79eeb3ad7d7d1766af7c566ba24301f1140949d53a3f04aa1",
+      "sha256": "cb670da0472a795bd71ea5d5fa2b0d380424324bd950eedec816d7430336b065",
       "expectedMirrorOf": null
     },
     {
@@ -255,7 +255,7 @@
       "sourcePath": "artifacts/4.24.0/model-routing.md",
       "destination": ".codex/development-system/model-routing.md",
       "harness": "codex",
-      "sha256": "9b90972a6867055795986b6cbbfe8908c6e0db21387b40c6fa1c6e6722fb91cc",
+      "sha256": "1275b9602e9d1f95da58fd064da168b74325f3e8b43c528449f1c06f36863b97",
       "expectedMirrorOf": null
     },
     {
@@ -291,7 +291,7 @@
       "sourcePath": "artifacts/4.24.0/global-codex-instructions.md",
       "destination": ".codex/AGENTS.md",
       "harness": "codex",
-      "sha256": "0e38b2a1fdfabc8ce9e59547eac72a3ef5d49722d0de6a6fae8eb2b34ce47cf1",
+      "sha256": "4e87491eee56506592d4ff6a931c22aeb182ac99e632a659404a79fb749b82b8",
       "expectedMirrorOf": null
     },
     {
@@ -300,7 +300,7 @@
       "sourcePath": "artifacts/4.24.0/orchestration-contract.md",
       "destination": ".codex/development-system/orchestration-contract.md",
       "harness": "codex",
-      "sha256": "bbb5ec5e440a65c9ec1fba511bd83e6972073fd4886fcfe6ba5c0070c20ce9b3",
+      "sha256": "81dee5bb88fb0506a369eb80dbb3d08368128c533d7b0839829b0cefefd5bd6a",
       "expectedMirrorOf": null
     },
     {
@@ -912,7 +912,7 @@
       "sourcePath": "artifacts/4.24.0/global-codex-instructions.md",
       "destination": ".gemini/config/AGENTS.md",
       "harness": "antigravity",
-      "sha256": "0e38b2a1fdfabc8ce9e59547eac72a3ef5d49722d0de6a6fae8eb2b34ce47cf1",
+      "sha256": "4e87491eee56506592d4ff6a931c22aeb182ac99e632a659404a79fb749b82b8",
       "expectedMirrorOf": "personal-codex-instructions.codex"
     },
     {
@@ -921,7 +921,7 @@
       "sourcePath": "artifacts/4.24.0/antigravity/rules/orchestration.md",
       "destination": ".gemini/config/rules/orchestration.md",
       "harness": "antigravity",
-      "sha256": "6952e3dc134d84adaf0ae236064f93b3091c5e2df376d06459ab8f06ea2c9ba7",
+      "sha256": "73a5f80de33082533fc090479139d4ae2ff9d1209f87211d8202f45c5dc3936b",
       "expectedMirrorOf": null
     }
   ],

@@ -9,7 +9,7 @@ In Claude Code, read [forma-af.md](references/forma-af.md) before the first `Age
 
 ## 1. Frame & decompose
 
-For non-trivial work, align on the goal and «Terminado» (explicit `in-your-own-words` pauses for owner GO; settled asks proceed directly). Use **modo multihilo** automatically when the ask splits into 2+ disjoint independent fronts (`delegate_task` with `isolation: "worktree"` for disjoint writers, parallel read-only scouts for discovery).
+For non-trivial work, align on the goal and «Terminado» (explicit `in-your-own-words` pauses for owner GO; settled asks proceed directly). Keep normal tasks lean and direct; invoke `large-migration` (coordinator + N disjoint worktree lanes + 30-min `pulso` heartbeat) **only** when the owner explicitly asks for «multihilo» / «formato multihilo».
 
 ## 2. Build & preserve state owners
 

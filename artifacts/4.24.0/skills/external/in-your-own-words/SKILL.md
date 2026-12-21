@@ -27,7 +27,7 @@ Termina siempre con **«Espero tu revisión»** sin añadir un segundo resumen. 
 
 ## Después del GO
 
-Ejecuta lo aprobado sin volver a pedirlo. Para trabajo no trivial usa `coding-orchestration` (con modo multihilo automático si hay ≥2 frentes independientes). No rebajes criterios de «Terminado». Antes de decir «Ya terminé», comprueba cada línea funcional en vivo con su recibo (`verificar`) e informa qué pasó, falló o quedó no alcanzado.
+Ejecuta lo aprobado sin volver a pedirlo. Para trabajo no trivial usa `coding-orchestration` (y activa `large-migration` solo si el dueño pidió «multihilo»). No rebajes criterios de «Terminado». Antes de decir «Ya terminé», comprueba cada línea funcional en vivo con su recibo (`verificar`) e informa qué pasó, falló o quedó no alcanzado.
 
 ## Grabación opcional en T3
 

@@ -1329,7 +1329,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.24.0/skills/internal/flow-implement",
           "destination": ".agents/skills/flow-implement",
-          "folderSha256": "19ef75572dd713d711a79f94defe90069131b94e7c98b3e38b2bd7c910457099",
+          "folderSha256": "5d79464450a392503382820c3dfd174afef2e8546992da8f3b256aea7be14f15",
           "expectedMirrorOf": null
         },
         {
@@ -1337,7 +1337,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.24.0/skills/internal/flow-implement",
           "destination": ".claude/skills/flow-implement",
-          "folderSha256": "19ef75572dd713d711a79f94defe90069131b94e7c98b3e38b2bd7c910457099",
+          "folderSha256": "5d79464450a392503382820c3dfd174afef2e8546992da8f3b256aea7be14f15",
           "expectedMirrorOf": "flow-implement.codex",
           "install": "symlink"
         },
@@ -1346,7 +1346,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.24.0/skills/internal/flow-implement",
           "destination": ".gemini/config/skills/flow-implement",
-          "folderSha256": "19ef75572dd713d711a79f94defe90069131b94e7c98b3e38b2bd7c910457099",
+          "folderSha256": "5d79464450a392503382820c3dfd174afef2e8546992da8f3b256aea7be14f15",
           "expectedMirrorOf": "flow-implement.codex",
           "install": "symlink"
         }
@@ -1503,7 +1503,7 @@
           "destination": ".codex/skills/coding-orchestration",
           "expectedMirrorOf": null,
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "6881fc2f248ad954d7b8b5a1cc600f59cc0e4ccf060aabb3e696ca8a08ebfbaa"
+          "folderSha256": "8f39c8dee1e21de9425df221b5faee4be306732fda5923b69ae7f7ad68ac3eb1"
         },
         {
           "id": "coding-orchestration.agents",
@@ -1512,7 +1512,7 @@
           "destination": ".agents/skills/coding-orchestration",
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "6881fc2f248ad954d7b8b5a1cc600f59cc0e4ccf060aabb3e696ca8a08ebfbaa"
+          "folderSha256": "8f39c8dee1e21de9425df221b5faee4be306732fda5923b69ae7f7ad68ac3eb1"
         },
         {
           "id": "coding-orchestration.claude",
@@ -1522,14 +1522,14 @@
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "install": "symlink",
           "adapterContract": "authorized-initiative-orchestration-v2",
-          "folderSha256": "6881fc2f248ad954d7b8b5a1cc600f59cc0e4ccf060aabb3e696ca8a08ebfbaa"
+          "folderSha256": "8f39c8dee1e21de9425df221b5faee4be306732fda5923b69ae7f7ad68ac3eb1"
         },
         {
           "id": "coding-orchestration.antigravity",
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.24.0/skills/internal/coding-orchestration",
           "destination": ".gemini/config/skills/coding-orchestration",
-          "folderSha256": "6881fc2f248ad954d7b8b5a1cc600f59cc0e4ccf060aabb3e696ca8a08ebfbaa",
+          "folderSha256": "8f39c8dee1e21de9425df221b5faee4be306732fda5923b69ae7f7ad68ac3eb1",
           "expectedMirrorOf": "coding-orchestration.codex-adapter",
           "install": "symlink"
         }
@@ -2858,14 +2858,14 @@
           "sourceDirectory": "artifacts/4.24.0/skills/internal/evidence-capture",
           "destination": ".agents/skills/evidence-capture",
           "expectedMirrorOf": null,
-          "folderSha256": "f9c9c51911a69c673ba5055a8c6c4bf25420ff0aabdba5846d7416b822b589e9"
+          "folderSha256": "7a046b59a42bd376f2158f60a940e76357f739e170bdca3a1372eb08fe9e5010"
         },
         {
           "id": "evidence-capture.claude",
           "harness": "claude",
           "sourceDirectory": "artifacts/4.24.0/skills/internal/evidence-capture",
           "destination": ".claude/skills/evidence-capture",
-          "folderSha256": "f9c9c51911a69c673ba5055a8c6c4bf25420ff0aabdba5846d7416b822b589e9",
+          "folderSha256": "7a046b59a42bd376f2158f60a940e76357f739e170bdca3a1372eb08fe9e5010",
           "expectedMirrorOf": "evidence-capture.codex",
           "install": "symlink"
         },
@@ -2874,7 +2874,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.24.0/skills/internal/evidence-capture",
           "destination": ".gemini/config/skills/evidence-capture",
-          "folderSha256": "f9c9c51911a69c673ba5055a8c6c4bf25420ff0aabdba5846d7416b822b589e9",
+          "folderSha256": "7a046b59a42bd376f2158f60a940e76357f739e170bdca3a1372eb08fe9e5010",
           "expectedMirrorOf": "evidence-capture.codex",
           "install": "symlink"
         }
@@ -4081,7 +4081,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.24.0/skills/external/in-your-own-words",
           "destination": ".agents/skills/in-your-own-words",
-          "folderSha256": "5fba0b86c759bd47999d28d0324081c3abc72175d2ef691773867be66527c713",
+          "folderSha256": "eeffe9d5e1ebdaae2ab0e56e0ab1adec96f537d625311f80853ef921888fa997",
           "expectedMirrorOf": null
         },
         {
@@ -4089,7 +4089,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.24.0/skills/external/in-your-own-words",
           "destination": ".claude/skills/in-your-own-words",
-          "folderSha256": "5fba0b86c759bd47999d28d0324081c3abc72175d2ef691773867be66527c713",
+          "folderSha256": "eeffe9d5e1ebdaae2ab0e56e0ab1adec96f537d625311f80853ef921888fa997",
           "expectedMirrorOf": "in-your-own-words.codex",
           "install": "symlink"
         },
@@ -4098,7 +4098,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.24.0/skills/external/in-your-own-words",
           "destination": ".gemini/config/skills/in-your-own-words",
-          "folderSha256": "5fba0b86c759bd47999d28d0324081c3abc72175d2ef691773867be66527c713",
+          "folderSha256": "eeffe9d5e1ebdaae2ab0e56e0ab1adec96f537d625311f80853ef921888fa997",
           "expectedMirrorOf": "in-your-own-words.codex",
           "install": "symlink"
         }
@@ -5013,32 +5013,32 @@
       "source": {
         "repository": "https://github.com/AO-HyS/development-system",
         "commit": "$INSTALL_COMMIT",
-        "path": "artifacts/4.8.0/skills/internal/large-migration"
+        "path": "artifacts/4.24.0/skills/internal/large-migration"
       },
       "variants": [
         {
           "id": "large-migration.codex",
           "harness": "codex",
-          "sourceDirectory": "artifacts/4.8.0/skills/internal/large-migration",
+          "sourceDirectory": "artifacts/4.24.0/skills/internal/large-migration",
           "destination": ".agents/skills/large-migration",
-          "folderSha256": "9b071ac866d04c96b44432bdda26e43b049317509c0447605253febf0796460a",
+          "folderSha256": "5b9aabf0fbb6162d81e061955ddeb176c5ea051bd8bcfd94bcfd2824f9aaa900",
           "expectedMirrorOf": null
         },
         {
           "id": "large-migration.claude",
           "harness": "claude",
-          "sourceDirectory": "artifacts/4.8.0/skills/internal/large-migration",
+          "sourceDirectory": "artifacts/4.24.0/skills/internal/large-migration",
           "destination": ".claude/skills/large-migration",
-          "folderSha256": "9b071ac866d04c96b44432bdda26e43b049317509c0447605253febf0796460a",
+          "folderSha256": "5b9aabf0fbb6162d81e061955ddeb176c5ea051bd8bcfd94bcfd2824f9aaa900",
           "expectedMirrorOf": "large-migration.codex",
           "install": "symlink"
         },
         {
           "id": "large-migration.antigravity",
           "harness": "antigravity",
-          "sourceDirectory": "artifacts/4.8.0/skills/internal/large-migration",
+          "sourceDirectory": "artifacts/4.24.0/skills/internal/large-migration",
           "destination": ".gemini/config/skills/large-migration",
-          "folderSha256": "9b071ac866d04c96b44432bdda26e43b049317509c0447605253febf0796460a",
+          "folderSha256": "5b9aabf0fbb6162d81e061955ddeb176c5ea051bd8bcfd94bcfd2824f9aaa900",
           "expectedMirrorOf": "large-migration.codex",
           "install": "symlink"
         }
