@@ -235,10 +235,10 @@ const plain = (value) => value.replace(/<!--|-->/g, (match) => (match === "<!--"
 /**
  * The comment: a short Spanish summary, then the record as JSON in a hidden marker (`<` and `>` escaped so the JSON
  * can never close the comment).
- * @param {Registro} record @returns {string}
+ * @param {Registro} record @param {Evaluacion} [evaluated] @returns {string}
  */
-export function formatRegistroComment(record) {
-  const verdict = evaluateRegistro(record);
+export function formatRegistroComment(record, evaluated) {
+  const verdict = evaluated ?? evaluateRegistro(record);
   const lines = [`**Registro de lectura** (Development System) de \`${record.sha.slice(0, 12)}\``, ""];
   lines.push(`- Lector: ${plain(record.lector)}${record.autor ? ` · autor del cambio: ${plain(record.autor)}` : ""} · lectura: ${plain(record.lectura)}`);
   lines.push(`- Entorno: ${plain(record.entorno)}`);
@@ -502,15 +502,26 @@ export function runRegistroCommand(argv) {
     targets = options.prs.map((number) => ({ owner: match[1], repo: match[2], number }));
   } else targets = [parsePr(/** @type {string} */ (options.pr))];
   const lote = options.lote ? targets.map((target) => `#${target.number}`) : undefined;
-  // Every PR is validated before anything is posted, so a batch is never half written.
+  // Every PR is validated (including prior functional history) before anything is posted, so a batch is never half written.
   const records = targets.map((target) => {
     const pull = JSON.parse(gh(["api", `repos/${target.owner}/${target.repo}/pulls/${target.number}`]));
     const sha = recordSha(pull, options.sha);
-    return { target, record: buildRegistro(options, { pr: `${target.owner}/${target.repo}#${target.number}`, sha, lote }) };
+    const pr = `${target.owner}/${target.repo}#${target.number}`;
+    const record = buildRegistro(options, { pr, sha, lote });
+    const prior = registrosOf(ghList(`repos/${target.owner}/${target.repo}/issues/${target.number}/comments?per_page=100`));
+    const single = evaluateRegistro(record);
+    const verdict = evaluateRegistroHistory([{ at: record.en, autor: "", url: "", registro: record }, ...prior]);
+    const singleFaults = new Set(single.faltas);
+    const historyConflicts = verdict.faltas.filter((fault) => !singleFaults.has(fault));
+    return { target, record, verdict, historyConflicts };
   });
-  const posted = records.map(({ target, record }) => {
-    const body = formatRegistroComment(record);
-    const verdict = evaluateRegistro(record);
+  const incompatible = records.filter((entry) => entry.historyConflicts.length > 0);
+  if (incompatible.length > 0) {
+    const details = incompatible.map((entry) => `${entry.record.pr}: ${entry.historyConflicts.join("; ")}`).join(" | ");
+    throw new Error(`registro incompatible con el historial previo: ${details}`);
+  }
+  const posted = records.map(({ target, record, verdict }) => {
+    const body = formatRegistroComment(record, verdict);
     if (options.sinPublicar) return { pr: record.pr, sha: record.sha, completo: verdict.completo, faltas: verdict.faltas, body, url: "" };
     const comment = JSON.parse(gh(["api", `repos/${target.owner}/${target.repo}/issues/${target.number}/comments`, "-f", `body=${body}`]));
     return { pr: record.pr, sha: record.sha, completo: verdict.completo, faltas: verdict.faltas, body, url: String(comment.html_url ?? "") };

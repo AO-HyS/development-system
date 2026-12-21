@@ -60,7 +60,7 @@ export function runRutaCommand(args) {
     tarea === 'visual'
       ? (['opus', 'claude'].includes(autor)
         ? { lector: 'gemini-4-neon', lectores: ['gemini-4-neon'], esfuerzo: 'high', harness: null }
-        : { lector: 'claude-opus-5-5', lectores: ['claude-opus-5-5', 'claude-opus-5-6'], esfuerzo: 'high', harness: null })
+        : { lector: 'claude-opus-5-6', lectores: ['claude-opus-5-6', 'claude-opus-5-5'], esfuerzo: 'high', harness: null })
       : (['codex', 'astra'].includes(autor)
         ? { lector: 'gemini-4-neon', lectores: ['gemini-4-neon'], esfuerzo: 'high', harness: null }
         : { lector: 'gpt-6.3-astra', lectores: ['gpt-6.3-astra'], esfuerzo: 'xhigh', harness: 'codex' });

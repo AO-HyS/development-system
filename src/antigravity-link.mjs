@@ -510,6 +510,32 @@ export async function unlinkAntigravityProfile(options) {
 }
 
 /**
+ * T3 Code Antigravity ACP rewrites `<profile>/config/skills.json` on launch to inherit
+ * `<home>/.gemini/config/skills.json` via `{"inherits":[{"path":"..."}], ...}`.
+ * Accept that representation ONLY when a valid `inherits` entry resolves to `sourceReal`.
+ * @param {string} targetReal @param {string} sourceReal
+ */
+async function skillsJsonInheritsSource(targetReal, sourceReal) {
+  try {
+    const parsed = JSON.parse(await readFile(targetReal, "utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !Array.isArray(parsed.inherits)) {
+      return false;
+    }
+    for (const entry of parsed.inherits) {
+      if (!entry || typeof entry !== "object" || typeof entry.path !== "string" || !entry.path.trim()) continue;
+      try {
+        if ((await realpath(entry.path)) === sourceReal) return true;
+      } catch {
+        continue;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Audit T3 Antigravity ACP profiles against `<home>/.gemini/config/`.
  * Reports degraded (`ok: false`) if `pending.json` exists or any active ACP profile is missing
  * or out-of-sync for any of the 4 DS artifacts (`AGENTS.md`, `rules`, `hooks.json`, `skills.json`).
@@ -542,9 +568,10 @@ export async function auditAntigravityLink({ home }) {
         const [sourceReal, targetReal] = await Promise.all([realpath(sourcePath), realpath(targetPath)]);
         if (sourceReal === targetReal) continue;
         // Also accept byte-identical copies if a profile copied instead of symlinked.
-        if ((await integrity(sourceReal)) !== (await integrity(targetReal))) {
-          missingOrDrifted.push(name);
-        }
+        if ((await integrity(sourceReal)) === (await integrity(targetReal))) continue;
+        // T3 ACP rewrites skills.json on startup using `inherits` pointing at canonical ~/.gemini/config/skills.json.
+        if (name === "skills.json" && (await skillsJsonInheritsSource(targetReal, sourceReal))) continue;
+        missingOrDrifted.push(name);
       } catch {
         missingOrDrifted.push(name);
       }

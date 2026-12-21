@@ -334,6 +334,7 @@ export function parseListoArgs(argv) {
   if (options.produccion && options.subir) throw new Error("--subir va con un PR, no con --produccion");
   if (options.subir !== undefined && options.subir !== "critico") throw new Error(`--subir ${options.subir}: el único valor es critico`);
   if (options.niveles && !options.sinEstado) throw new Error("--niveles (un borrador) solo va con --sin-estado: el estado publicado se decide con config/niveles.json de la rama base");
+  if (options.produccion && options.base !== undefined && options.base !== "main" && !options.sinEstado) throw new Error("--base distinto de main solo va con --sin-estado: el estado de producción solo se publica comparando contra main");
   return options;
 }
 
@@ -399,9 +400,14 @@ export function listo(options) {
   const checks = checksPart({ config: loaded.config, owner, repo, head, rulesFrom, home, checkout, prKey });
   parts.push({ parte: "Comprobaciones", linea: checks.linea });
   faltas.push(...checks.faltas);
-  // 4. Smoke, informative only.
+  // 4. Smoke, informative only (never blocks develop even on transient GitHub API failure).
   const smokeFiles = loaded.config ? files.filter((file) => namesOf(file).some((name) => firstMatch(/** @type {Niveles} */ (loaded.config).smoke.rutas, name))) : [];
-  parts.push({ parte: "Smoke", linea: smokeFiles.length ? `${smokeStatus(owner, repo, head)} en ${short(head)} (informativo; no frena develop)` : "no aplica (ningún archivo en smoke.rutas)" });
+  let smokeLine = "no aplica (ningún archivo en smoke.rutas)";
+  if (smokeFiles.length) {
+    try { smokeLine = `${smokeStatus(owner, repo, head)} en ${short(head)} (informativo; no frena develop)`; }
+    catch (error) { smokeLine = `no consultable en ${short(head)} (informativo; no frena develop: ${errorText(error)})`; }
+  }
+  parts.push({ parte: "Smoke", linea: smokeLine });
   // 5. Crítico: a complete record; normal: pending the batch read; mecánico: no read.
   /** @type {ReturnType<typeof recordPart> | null} */
   let record = null;
@@ -434,7 +440,9 @@ export function listo(options) {
   const resultado = faltas.length ? "falta" : "listo";
   const first = faltas[0]?.texto ?? "listo";
   let estadoGithub = "no publicado (--sin-estado)";
-  if (!options.sinEstado) {
+  if (!options.sinEstado && baseRef !== "develop") {
+    estadoGithub = `no publicado (la base es ${baseRef}, no develop)`;
+  } else if (!options.sinEstado) {
     const ghState = resultado === "listo" ? "success" : "failure";
     gh(["api", `${base}/statuses/${head}`, "-f", `state=${ghState}`, "-f", `context=${LISTO_CONTEXT}`, "-f", `description=${`${nivel}: ${first}`.slice(0, 140)}`]);
     estadoGithub = `«${LISTO_CONTEXT}» = ${ghState} en ${short(head)}`;
@@ -448,7 +456,7 @@ export function listo(options) {
     startedAt: now,
     now: options.now ?? Date.now(),
     ready: resultado === "listo",
-    persist: !options.sinEstado,
+    persist: !options.sinEstado && baseRef === "develop",
   });
   const merge = resultado === "listo" && pull.state === "open" ? `gh pr merge ${number} --repo ${owner}/${repo} ${mergeMethod(owner, repo)} --match-head-commit ${head}` : "";
   const siguiente = resultado === "listo" ? (merge ? `fusiona: ${merge}` : "nada: el PR ya no está abierto") : faltas[0].comando;
