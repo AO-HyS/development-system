@@ -265,14 +265,24 @@
           "harness": "codex",
           "model": "gpt-6.3-astra",
           "reasoning": "xhigh",
-          "evidenceStatus": "provisional",
-          "mappingStatus": "runtime-required",
-          "independenceBoundary": "fresh read-only 1-pass P0/P1 review with concrete harm (+ max 1 fix re-check), distinct model family from author (non-Codex/Astra authors including Neon and Claude)",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "fresh read-only 1-pass functional P0/P1 review with concrete harm (75.8s, 2 functional P1s, 0 FP), distinct model family from author (non-Codex/Astra authors)",
           "serviceTier": {
             "tier": "default",
             "label": "normal",
             "status": "runtime-required"
           }
+        },
+        {
+          "id": "factory-opus56-adversarial-review",
+          "harness": "factory",
+          "model": "claude-opus-5-6",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured fresh read-only deep gate-bypass & security P0/P1 review on Factory Droid Team (139.5s, 2 P0 + 1 P1, 0 FP — 1.83x vs Helium xhigh); distinct from Claude/Opus authors",
+          "requiresVerifiedRuntimeAvailability": true
         },
         {
           "id": "antigravity-neon-adversarial-review",
@@ -363,14 +373,24 @@
           "harness": "codex",
           "model": "gpt-6.3-astra",
           "reasoning": "xhigh",
-          "evidenceStatus": "provisional",
-          "mappingStatus": "runtime-required",
-          "independenceBoundary": "fresh read-only P0/P1 security review with concrete harm, distinct model family from author",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "fresh read-only P0/P1 review with concrete harm, distinct model family from author",
           "serviceTier": {
             "tier": "default",
             "label": "normal",
             "status": "runtime-required"
           }
+        },
+        {
+          "id": "factory-opus56-security-review",
+          "harness": "factory",
+          "model": "claude-opus-5-6",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured fresh read-only security & gate-bypass P0/P1 review on Factory Droid Team (139.5s, 2 P0 + 1 P1, 0 FP; distinct from Claude/Opus authors)",
+          "requiresVerifiedRuntimeAvailability": true
         },
         {
           "id": "antigravity-neon-security-review",
@@ -509,8 +529,18 @@
         "juzgar calidad visual",
         "revisar interacciones y responsive"
       ],
-      "when": "Pixel and visual judges (ONLY visual-capable models; never Sol, Hydrogen, Terra, Fable 5.2, or OpenCode Go): 1st antigravity|acpRegistry_factory_droid/claude-opus-5-5 (high, measured) or acpRegistry_factory_droid/claude-opus-5-6 (high, provisional — live on Factory Droid, not yet in Antigravity), 2nd (independent when Opus is author) antigravity/gemini-4-neon (high). Never replace an approved visual direction for a numeric score.",
+      "when": "Pixel and visual judges (ONLY visual-capable models; never Sol, Hydrogen, Terra, Fable 5.2, or OpenCode Go): 1st acpRegistry_factory_droid/claude-opus-5-6 (high, measured #1: 22.6s, 7/7 defects, 0 FP — 1.46x vs Opus 5.5, 2.37x vs Neon high), 2nd antigravity|acpRegistry_factory_droid/claude-opus-5-5 (high, measured), 3rd (mandatory when Opus is author) antigravity/gemini-4-neon (high, measured). Never replace an approved visual direction for a numeric score.",
       "candidates": [
+        {
+          "id": "factory-opus56-visual-review",
+          "harness": "factory",
+          "model": "claude-opus-5-6",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured #1 fresh independent pixel/visual judge on Factory Droid Team (acpRegistry_factory_droid, high; 22.6s, 7/7 defects, 0 FP — 1.46x vs Opus 5.5, 2.37x vs Neon); read-only, when Opus is not author",
+          "requiresVerifiedRuntimeAvailability": true
+        },
         {
           "id": "antigravity-opus-visual-review",
           "harness": "antigravity",
@@ -522,23 +552,13 @@
           "requiresVerifiedRuntimeAvailability": true
         },
         {
-          "id": "factory-opus56-visual-review",
-          "harness": "factory",
-          "model": "claude-opus-5-6",
-          "reasoning": "high",
-          "evidenceStatus": "provisional",
-          "mappingStatus": "runtime-observed",
-          "independenceBoundary": "provisional fresh independent pixel/visual judge on Factory Droid Team (acpRegistry_factory_droid, high; live on Factory, not yet in Antigravity); read-only, when Opus is not author",
-          "requiresVerifiedRuntimeAvailability": true
-        },
-        {
           "id": "factory-opus-visual-review",
           "harness": "factory",
           "model": "claude-opus-5-5",
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "fresh independent pixel/visual judge on Factory Droid Team (acpRegistry_factory_droid, high); read-only, when Opus is not author",
+          "independenceBoundary": "fresh independent pixel/visual judge on Factory Droid Team (acpRegistry_factory_droid, high; 32.9s, 7/7); read-only, when Opus is not author",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -548,7 +568,7 @@
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "fresh independent multimodal pixel/visual judge (high) when Opus is author; read-only",
+          "independenceBoundary": "fresh independent multimodal pixel/visual judge (high; 53.6s, 7/7) when Opus is author; read-only",
           "requiresVerifiedRuntimeAvailability": true
         }
       ]
@@ -767,11 +787,11 @@
   "hostProfiles": {
     "schemaVersion": 1,
     "instructions": {
-      "shared": "## Tools and reads\n\nMissing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep parent (`neon` orchestrator; `gemini-helium` map/mech/logic/video-QA workers). No auto provider switch. Confirm inclusion/runtime. Devin temp only (18/30 Dec 2026). Pixel judges: `opus-5-5` high (Antigravity) or `factory/claude-opus-5-6` high (provisional); `neon` high if Opus writes. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. «Multihilo»/migrations: manual `large-migration` only. Audit: `roster-audit`; repeat -> `mistake add`; friction -> `friction add`.\n",
+      "shared": "## Tools and reads\n\nMissing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (or `factory/claude-opus-5-6` `high` for gate/security; `gemini-4-neon` `high` if Codex/Astra writes). Keep parent (`neon` orchestrator; `gemini-helium` map/mech/logic/video-QA workers). No auto provider switch. Confirm inclusion/runtime. Devin temp only (18/30 Dec 2026). Pixel judges: `factory/claude-opus-5-6` high (#1 measured) or `opus-5-5` high; `neon` high if Opus writes. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. «Multihilo»/migrations: manual `large-migration` only. Audit: `roster-audit`; repeat -> `mistake add`; friction -> `friction add`.\n",
       "codex": "## Codex host\n\nUse a fresh read-only child for each read (`gemini-4-neon` `high` if Codex/Astra writes). Send the exact diff, hash and question. In T3 use `delegate_task`. Never reuse the writer or change the parent.\n",
       "claude": "## Claude Code host\n\nFor the independent read use `delegate_task` to `codex` / `gpt-6.3-astra` with reasoning `xhigh`, read-only, or `node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs`.\n",
       "claudeRule": "# Claude Code orchestration (generated from config/agent-roster.json)\n\nThe shared host rules and the Claude Code host section live in ~/.claude/CLAUDE.md. This file adds the AF way for the parent of a product ask in Claude Code; a subagent ignores it. Codex does not read it.\n\n## AF: the parent manages, `escritor-rapido` writes product code\n\n0. In your second message load in one call only the deferred tools you will use: `select:SendMessage`, plus the Linear tools for the close when the ask names a ticket. Then load nothing else: completion notices wake you, never poll.\n1. Read `~/.claude/skills/flow-implement/references/forma-af.md` before the first Agent; it holds the full recipe.\n2. First reply: the short parts of `in-your-own-words`; keep its yes/pause rule.\n3. Start the writer as soon as that rule permits: Agent, `escritor-rapido`, no model override. The guard admits only its typed packet, one short line each: Objective, Root (this cwd), Revision (40-char SHA), Owned paths, Settled decisions, Actions (files, decision, done lines), Authorization, Checks (lint/type commands), Stop conditions, Evidence receipt, Done when: <command> -> <observation>.\n4. Meanwhile check entries, load/save errors, retry, double click and navigation failure apart from saving; keep scope closed and record unrelated defects.\n5. Seed exact records by script before proof. One fresh `verificador-pantalla` via Agent, one round, five minutes, receipt per screen line; run server/rule lines alongside. No extra model read or visual council in AF.\n6. Send each NO PASA to the same writer with SendMessage, or record «Rechazado: motivo» with its real verdict. Recheck affected lines after a fix; the third NO PASA is diagnosed and left failed. Commit with hooks.\n\nIntegration reads, `listo`, the smoke, the five stops and the close stay as the page says.\n",
-      "antigravityRule": "---\ntrigger: always_on\ndescription: \"Antigravity orchestration (DS 4.24.0): Helium lanes, Neon orchestrator, opt-in multihilo, verify-before-review, video-on-demand.\"\n---\n\n# Antigravity host orchestration (generated from config/agent-roster.json)\n\nShared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical; `low` risky trace, never `xhigh`).\n\n## Voice and clarity\n\n- 2–3 line blocks, plain owner language (`memo-editorial`); no jargon, repetition, or prose tables. Use `html_preview` + `html_render` for charts/comparisons.\n\n## Pipeline, multihilo, and tools (4.24.0)\n\n1. **Order & DoD**: `in-your-own-words` sets «Terminado» -> build + lint/types + `tla` (`npx tla` on critical state/concurrency/money) -> **real functional `verificar` across all actors BEFORE P0/P1 read** -> 1 cross-family P0/P1 read + adjudicate each finding (1-sentence harm) -> close. Never say «Ya terminé» with unverified lines. Normal PRs merge fast to `develop`.\n2. **Multihilo (opt-in)**: keep normal tasks lean. ONLY when owner asks for «multihilo» / «formato multihilo», run `large-migration` (coordinator + N worktree lanes + 30-min `pulso` with auto-disable and cleanup).\n3. **Shift left**: on corrections or «shift left», move the guard earliest (`correct`: architecture -> types -> lint/hook -> `TLA-ts` -> `verificar`/`video-check`) and prune prose.\n4. **Video on demand**: record ONLY when asked («hazme un video»). Run `video-check`, pass `gemini-helium medium` multimodal cross-review (frames + audio), embed inline `![label](/abs/path.mp4)` (never `file://`).\n5. **Routing**: confirm quota; no auto provider switch. Orchestrator: `gemini-4-neon` (`medium`/`high`). Workers: `gemini-helium` (`low` map, `medium` video QA/read, `high` mech 3x, `xhigh` logic 9/10); `neon low` risky trace; `codex/gpt-6.1-terra low` browser/CU (2.5x; T3 preview local, Browse MCP external); Go GLM Flash `high` 1x batches (0 Go in critical logic). P0/P1: `codex/gpt-6.3-astra xhigh` (`neon high` if Codex writes). Pixel judge: `opus-5-5 high` (Antigravity) or `factory/claude-opus-5-6 high` (provisional; `neon high` if Opus writes).\n6. **Cleanup & banned**: stop own PIDs/worktrees/MCPs (`hygiene`). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Merge only after `listo` via `gh pr merge --match-head-commit <sha>`.\n"
+      "antigravityRule": "---\ntrigger: always_on\ndescription: \"Antigravity orchestration (DS 4.25.0): Helium lanes, Opus 5.6 visual/security, Neon orchestrator, opt-in multihilo, verify-before-review.\"\n---\n\n# Antigravity host orchestration (generated from config/agent-roster.json)\n\nShared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical; `low` risky trace, never `xhigh`).\n\n## Voice and clarity\n\n- 2–3 line blocks, plain owner language (`memo-editorial`); no jargon, repetition, or prose tables. Use `html_preview` + `html_render` for charts/comparisons.\n\n## Pipeline, multihilo, and tools (4.25.0)\n\n1. **Order & DoD**: `in-your-own-words` sets «Terminado» -> build + lint/types + `tla` (`npx tla` on critical state/concurrency/money) -> **real functional `verificar` across all actors BEFORE P0/P1 read** -> 1 cross-family P0/P1 read + adjudicate each finding (1-sentence harm) -> close. Never say «Ya terminé» with unverified lines. Normal PRs merge fast to `develop`.\n2. **Multihilo (opt-in)**: keep normal tasks lean. ONLY when owner asks for «multihilo» / «formato multihilo», run `large-migration` (coordinator + N worktree lanes + 30-min `pulso` with auto-disable and cleanup).\n3. **Shift left**: on corrections or «shift left», move the guard earliest (`correct`: architecture -> types -> lint/hook -> `TLA-ts` -> `verificar`/`video-check`) and prune prose.\n4. **Video on demand**: record ONLY when asked («hazme un video»). Run `video-check`, pass `gemini-helium medium` multimodal cross-review (frames + audio), embed inline `![label](/abs/path.mp4)` (never `file://`).\n5. **Routing**: confirm quota; no auto provider switch. Orchestrator: `gemini-4-neon` (`medium`/`high`). Workers: `gemini-helium` (`low` map, `medium` video QA/read, `high` mech 3x, `xhigh` logic 9/10); `neon low` risky trace; `codex/gpt-6.1-terra low` browser/CU (2.5x; T3 preview local, Browse MCP external); Go GLM Flash `high` 1x batches (0 Go in critical logic). P0/P1: `codex/gpt-6.3-astra xhigh` (functional) / `factory/claude-opus-5-6 high` (gate/security; `neon high` if Codex writes). Pixel judge: `factory/claude-opus-5-6 high` (#1 measured) or `opus-5-5 high` (`neon high` if Opus writes).\n6. **Cleanup & banned**: stop own PIDs/worktrees/MCPs (`hygiene`). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Merge only after `listo` via `gh pr merge --match-head-commit <sha>`.\n"
     },
     "codex": {
       "roles": {
@@ -1180,7 +1200,7 @@
         }
       },
       "visualCritic": {
-        "model": "claude-opus-5-5",
+        "model": "claude-opus-5-6",
         "reasoning": "high",
         "independent": true,
         "whenAuthorIsOpus": {

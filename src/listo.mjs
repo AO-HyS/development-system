@@ -112,6 +112,23 @@ function pullFiles(owner, repo, pull) {
 }
 
 /**
+ * For an open PR with a pinned base commit, read the changed files directly from `compare/{baseSha}...{head}` so a
+ * mid-run PR base retargeting (even an ABA `develop -> other -> develop` toggle) cannot swap the classified diff.
+ * Falls back to paginated `pullFiles` when GitHub's 300-file compare cap is reached or when evaluating a draft/closed PR.
+ * @param {string} owner @param {string} repo @param {string} baseSha @param {string} head @param {any} pull
+ * @returns {ReturnType<typeof pullFiles>}
+ */
+function pinnedPullFiles(owner, repo, baseSha, head, pull) {
+  if (pull.state === "open" && /^[0-9a-f]{40}$/.test(baseSha) && /^[0-9a-f]{40}$/.test(head)) {
+    const compare = ghJson(`repos/${owner}/${repo}/compare/${baseSha}...${head}`);
+    if (Array.isArray(compare.files) && compare.files.length < 300) {
+      return compare.files.map(changedFile);
+    }
+  }
+  return pullFiles(owner, repo, pull);
+}
+
+/**
  * Computes and optionally persists PR-to-merge cycle timestamps for one pull request.
  * When `persist` is false (`--sin-estado`), reads any existing record and computes in memory without writing to disk.
  * @param {{home: string, owner: string, repo: string, number: number, prCreado: string | null, startedAt: number, now: number, ready: boolean, persist: boolean}} input
@@ -334,6 +351,7 @@ export function parseListoArgs(argv) {
   if (options.produccion && options.subir) throw new Error("--subir va con un PR, no con --produccion");
   if (options.subir !== undefined && options.subir !== "critico") throw new Error(`--subir ${options.subir}: el único valor es critico`);
   if (options.niveles && !options.sinEstado) throw new Error("--niveles (un borrador) solo va con --sin-estado: el estado publicado se decide con config/niveles.json de la rama base");
+  if (options.produccion && options.base !== undefined && options.base !== "main" && !options.sinEstado) throw new Error("--base distinto de main solo va con --sin-estado: el estado de producción solo se publica comparando contra main");
   return options;
 }
 
@@ -369,7 +387,7 @@ export function listo(options) {
   const rulesFrom = draft ? `borrador:${createHash("sha256").update(readFileSync(draft)).digest("hex")}` : baseSha;
   // Rules, base-merge membership and checks all judge against that one commit; `pinnedBase` stands for the branch.
   const pinnedBase = baseSha || baseRef;
-  const files = pullFiles(owner, repo, pull);
+  const files = pinnedPullFiles(owner, repo, baseSha, head, pull);
   /** @type {{pr: number, archivos: string[]}[]} */
   let choqueFormal = [];
   let avisoChoqueFormal = "";
@@ -399,9 +417,14 @@ export function listo(options) {
   const checks = checksPart({ config: loaded.config, owner, repo, head, rulesFrom, home, checkout, prKey });
   parts.push({ parte: "Comprobaciones", linea: checks.linea });
   faltas.push(...checks.faltas);
-  // 4. Smoke, informative only.
+  // 4. Smoke, informative only (never blocks develop even on transient GitHub API failure).
   const smokeFiles = loaded.config ? files.filter((file) => namesOf(file).some((name) => firstMatch(/** @type {Niveles} */ (loaded.config).smoke.rutas, name))) : [];
-  parts.push({ parte: "Smoke", linea: smokeFiles.length ? `${smokeStatus(owner, repo, head)} en ${short(head)} (informativo; no frena develop)` : "no aplica (ningún archivo en smoke.rutas)" });
+  let smokeLine = "no aplica (ningún archivo en smoke.rutas)";
+  if (smokeFiles.length) {
+    try { smokeLine = `${smokeStatus(owner, repo, head)} en ${short(head)} (informativo; no frena develop)`; }
+    catch (error) { smokeLine = `no consultable en ${short(head)} (informativo; no frena develop: ${errorText(error)})`; }
+  }
+  parts.push({ parte: "Smoke", linea: smokeLine });
   // 5. Crítico: a complete record; normal: pending the batch read; mecánico: no read.
   /** @type {ReturnType<typeof recordPart> | null} */
   let record = null;
@@ -425,16 +448,32 @@ export function listo(options) {
     for (const texto of record.faltas) faltas.push({ texto, comando: registroCommand });
   } else if (nivel === "normal") parts.push({ parte: "Lectura", linea: "queda sin verificar hasta la lectura por lote (antes de pasar a main)" });
   else parts.push({ parte: "Lectura", linea: "mecánico: sin lectura" });
-  // A base that moved while listo ran may carry other rules or checks: judge again, never publish the old verdict.
+  // A base or PR metadata (base ref, head SHA, open state) that changed while listo ran invalidates the evaluated
+  // diff: refuse to publish any status or persist cycle metrics.
+  let prChangedMidRun = false;
   if (baseSha) {
     const currentBaseSha = String(ghJson(`${base}/commits/${encodeURIComponent(baseRef)}`).sha ?? "");
     if (currentBaseSha !== baseSha) faltas.push({ texto: `${baseRef} avanzó de ${short(baseSha)} a ${currentBaseSha ? short(currentBaseSha) : "?"} mientras listo corría`, comando: `development-system listo ${prKey}` });
+  }
+  if (pull.state === "open") {
+    const latestPull = ghJson(`${base}/pulls/${number}`);
+    const latestBase = String(latestPull.base?.ref ?? "");
+    const latestHead = String(latestPull.head?.sha ?? "");
+    const latestState = String(latestPull.state ?? "");
+    if (latestBase !== baseRef || latestHead !== head || latestState !== pull.state) {
+      prChangedMidRun = true;
+      faltas.push({ texto: `${prKey} cambió mientras listo corría (base ${baseRef} -> ${latestBase}, punta ${short(head)} -> ${short(latestHead)}, estado ${pull.state} -> ${latestState})`, comando: `development-system listo ${prKey}` });
+    }
   }
   /** @type {"listo" | "falta"} */
   const resultado = faltas.length ? "falta" : "listo";
   const first = faltas[0]?.texto ?? "listo";
   let estadoGithub = "no publicado (--sin-estado)";
-  if (!options.sinEstado) {
+  if (!options.sinEstado && prChangedMidRun) {
+    estadoGithub = "no publicado (el PR cambió durante la comprobación)";
+  } else if (!options.sinEstado && baseRef !== "develop") {
+    estadoGithub = `no publicado (la base es ${baseRef}, no develop)`;
+  } else if (!options.sinEstado) {
     const ghState = resultado === "listo" ? "success" : "failure";
     gh(["api", `${base}/statuses/${head}`, "-f", `state=${ghState}`, "-f", `context=${LISTO_CONTEXT}`, "-f", `description=${`${nivel}: ${first}`.slice(0, 140)}`]);
     estadoGithub = `«${LISTO_CONTEXT}» = ${ghState} en ${short(head)}`;
@@ -448,7 +487,7 @@ export function listo(options) {
     startedAt: now,
     now: options.now ?? Date.now(),
     ready: resultado === "listo",
-    persist: !options.sinEstado,
+    persist: !options.sinEstado && !prChangedMidRun && baseRef === "develop",
   });
   const merge = resultado === "listo" && pull.state === "open" ? `gh pr merge ${number} --repo ${owner}/${repo} ${mergeMethod(owner, repo)} --match-head-commit ${head}` : "";
   const siguiente = resultado === "listo" ? (merge ? `fusiona: ${merge}` : "nada: el PR ya no está abierto") : faltas[0].comando;
