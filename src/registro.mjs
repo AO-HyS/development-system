@@ -11,6 +11,7 @@
 import { execFileSync } from "node:child_process";
 import { mayAnswer } from "./codex-threads.mjs";
 import { parsePr } from "./pr-review-status.mjs";
+import { checkVideo } from "./video-check.mjs";
 
 const MARKER = "ds-registro:v1";
 const ID = /^([A-Za-z][\w.-]*):\s*(\S[\s\S]*)$/;
@@ -22,22 +23,29 @@ export const FUNCTIONAL_CUTOFF_ISO = "2026-12-18T17:30:00Z";
 
 /**
  * Legacy pre-4.23.0 records without functional fields are accepted only when GitHub's authoritative
- * `comment.created_at` strictly predates the 4.23.0 cutoff. Missing or invalid timestamps fail closed.
- * @param {string | undefined} commentAt
+ * `comment.created_at` (and `comment.updated_at` when present) strictly predate the 4.23.0 cutoff.
+ * Missing or invalid timestamps fail closed.
+ * @param {string | undefined} commentAt @param {string | undefined} [commentUpdatedAt]
  */
-export function isLegacyRegistroAllowed(commentAt) {
+export function isLegacyRegistroAllowed(commentAt, commentUpdatedAt) {
   if (typeof commentAt !== "string") return false;
   const parsed = Date.parse(commentAt);
-  return Number.isFinite(parsed) && parsed < Date.parse(FUNCTIONAL_CUTOFF_ISO);
+  const cutoff = Date.parse(FUNCTIONAL_CUTOFF_ISO);
+  if (!Number.isFinite(parsed) || parsed >= cutoff) return false;
+  if (commentUpdatedAt === undefined) return true;
+  if (typeof commentUpdatedAt !== "string") return false;
+  const updated = Date.parse(commentUpdatedAt);
+  return Number.isFinite(updated) && updated < cutoff;
 }
 
 /**
  * @typedef {{id: string, texto: string}} Entrada
  * @typedef {{estado: "pass" | "fail", id: string, texto: string}} Caso
  * @typedef {{estado: "pass" | "fail" | "no-alcanzado", id: string, actor: string, texto: string}} Funcional
- * @typedef {{v: 1, pr: string, sha: string, entorno: string, lector: string, lectura: string, veredicto: "sin-vivos" | "vivos", vivos: Entrada[], cerrados: Entrada[], cubre: string[], necesarios: Entrada[], casos: Caso[], noAlcanzados: Entrada[], funcionales?: Funcional[], sinFuncional?: string | null, dispensa: string | null, dispensaIds?: string[], autor: string | null, lote?: string[], en: string}} Registro
+ * @typedef {{path: string, durationSec: number, width: number, height: number, fps: number, hasAudio: boolean, faststart: boolean, embed: string}} VideoRegistro
+ * @typedef {{v: 1, pr: string, sha: string, entorno: string, lector: string, lectura: string, veredicto: "sin-vivos" | "vivos", vivos: Entrada[], cerrados: Entrada[], cubre: string[], necesarios: Entrada[], casos: Caso[], noAlcanzados: Entrada[], funcionales?: Funcional[], sinFuncional?: string | null, videos?: VideoRegistro[], dispensa: string | null, dispensaIds?: string[], autor: string | null, lote?: string[], en: string}} Registro
  * @typedef {{completo: boolean, faltas: string[], pasados: string[], funcionalesPasados: string[], noAlcanzados: string[], abiertos: string[]}} Evaluacion
- * @typedef {{registro: Registro | null, error?: string, at: string, autor: string, url: string}} RegistroLeido
+ * @typedef {{registro: Registro | null, error?: string, at: string, updatedAt?: string, autor: string, url: string}} RegistroLeido
  */
 
 /** @param {string[]} args */
@@ -108,6 +116,19 @@ export function refusals(record, options = {}) {
       if (!EVIDENCE.test(item.texto.trim())) problems.push(`--funcional ${item.id || "(sin id)"} debe usar "<qué se probó y rompió> => <qué se observó>"`);
       if (seenFunctional.has(item.id)) problems.push(`el id funcional ${item.id} se repite`);
       seenFunctional.add(item.id);
+    }
+  }
+  if (record.videos !== undefined) {
+    for (const item of record.videos) {
+      if (!item.path.trim()) problems.push("--video sin ruta");
+      if (!(item.durationSec > 0) || !(item.width > 0) || !(item.height > 0) || !(item.fps > 0) || item.fps > 120) {
+        problems.push(`--video ${item.path || "(vacío)"} tiene metadatos fuera de rango`);
+      }
+      if (!item.hasAudio) problems.push(`--video ${item.path || "(vacío)"} sin pista de audio AAC`);
+      if (!item.faststart) problems.push(`--video ${item.path || "(vacío)"} sin faststart`);
+      if (!item.embed.startsWith("![") || item.embed.includes("file://")) {
+        problems.push(`--video ${item.path || "(vacío)"} embed inválido (usa ![etiqueta](/ruta/abs.mp4), nunca file://)`);
+      }
     }
   }
   if (record.dispensaIds !== undefined) {
@@ -181,14 +202,15 @@ const normalizeActor = (actor) => actor.trim().toLowerCase().replace(/\s+/g, " "
 export function evaluateRegistroHistory(registros) {
   const newest = registros[0];
   if (!newest?.registro) throw new Error("evaluateRegistroHistory requiere un registro más nuevo válido");
-  const verdict = evaluateRegistro(newest.registro, { legacyAllowed: isLegacyRegistroAllowed(newest.at) });
+  const verdict = evaluateRegistro(newest.registro, { legacyAllowed: isLegacyRegistroAllowed(newest.at, newest.updatedAt) });
   /** @type {Map<string, Funcional>} */
   const currentById = new Map((newest.registro.funcionales ?? []).map((item) => [item.id, item]));
   /** @type {Map<string, string>} */
   const priorActors = new Map();
-  for (const older of registros.slice(1)) {
+  // Walk oldest-first so the earliest valid record defining an ID pins its actor and double-posting cannot launder a swap.
+  for (const older of [...registros.slice(1)].reverse()) {
     if (!older.registro) continue;
-    if (refusals(older.registro, { legacyAllowed: isLegacyRegistroAllowed(older.at) }).length > 0) continue;
+    if (refusals(older.registro, { legacyAllowed: isLegacyRegistroAllowed(older.at, older.updatedAt) }).length > 0) continue;
     for (const item of older.registro.funcionales ?? []) {
       if (!priorActors.has(item.id)) priorActors.set(item.id, item.actor);
     }
@@ -245,6 +267,12 @@ export function formatRegistroComment(record) {
       }
     }
   }
+  if (record.videos?.length) {
+    lines.push("- Videos validados (`video-check`):");
+    for (const item of record.videos) {
+      lines.push(`  - ${plain(item.path)} (${item.width}x${item.height} @ ${item.fps} fps, ${item.durationSec}s, AAC, faststart)`);
+    }
+  }
   if (record.dispensa) lines.push(`- Dispensa del dueño para lo no alcanzado${record.dispensaIds?.length ? ` (${record.dispensaIds.join(", ")})` : ""} (no es un pase ni una aprobación de producción): «${plain(record.dispensa)}»`);
   if (record.lote?.length) lines.push(`- Lectura por lote: ${record.lote.join(", ")}`);
   lines.push(`- Estado: ${verdict.completo ? "completo" : `incompleto — ${plain(verdict.faltas.join("; "))}`}`);
@@ -253,12 +281,23 @@ export function formatRegistroComment(record) {
   return lines.join("\n");
 }
 
+const MARKER_OPEN = /<!-- ds-registro:v1\b/g;
+
+/** Index of the last `<!-- ds-registro:v1` opening tag, or -1 when absent. @param {string} text */
+function lastRegistroMarkerOpen(text) {
+  let last = -1;
+  for (const match of text.matchAll(MARKER_OPEN)) last = match.index;
+  return last;
+}
+
 /** The record a comment body carries (its last marker), or null when it has none; throws when the marker is unreadable. @param {string} body @returns {Registro | null} */
 export function parseRegistroComment(body) {
-  const matches = [...String(body).matchAll(/<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/g)];
-  const last = matches.at(-1);
-  if (!last) return null;
-  const raw = JSON.parse(last[1]);
+  const text = String(body);
+  const lastOpen = lastRegistroMarkerOpen(text);
+  if (lastOpen < 0) return null;
+  const match = /^<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/.exec(text.slice(lastOpen));
+  if (!match) throw new Error("marcador ds-registro:v1 truncado o malformado");
+  const raw = JSON.parse(match[1]);
   if (raw?.v !== 1) throw new Error("versión de registro desconocida");
   /** @param {unknown} list */
   const entries = (list) => (Array.isArray(list) ? list.map((item) => ({ id: String(item?.id ?? ""), texto: String(item?.texto ?? "") })) : []);
@@ -286,6 +325,19 @@ export function parseRegistroComment(body) {
     }
     dispensaIds = raw.dispensaIds.map((/** @type {string} */ id) => id.trim());
   }
+  /** @type {VideoRegistro[] | undefined} */
+  let videos;
+  if (raw.videos !== undefined) {
+    if (!Array.isArray(raw.videos)) throw new Error("videos debe ser una lista");
+    videos = raw.videos.map((/** @type {unknown} */ item) => {
+      if (item === null || typeof item !== "object" || Array.isArray(item)) throw new Error("entrada de video malformada");
+      const row = /** @type {Record<string, unknown>} */ (item);
+      if (typeof row.path !== "string" || typeof row.embed !== "string") throw new Error("campos de video deben ser texto");
+      if (typeof row.durationSec !== "number" || typeof row.width !== "number" || typeof row.height !== "number" || typeof row.fps !== "number") throw new Error("métricas de video deben ser números");
+      if (typeof row.hasAudio !== "boolean" || typeof row.faststart !== "boolean") throw new Error("banderas de video deben ser booleanas");
+      return { path: row.path, durationSec: row.durationSec, width: row.width, height: row.height, fps: row.fps, hasAudio: row.hasAudio, faststart: row.faststart, embed: row.embed };
+    });
+  }
   return {
     v: 1, pr: String(raw.pr ?? ""), sha: String(raw.sha ?? ""), entorno: String(raw.entorno ?? ""), lector: String(raw.lector ?? ""), lectura: String(raw.lectura ?? ""),
     veredicto: raw.veredicto, vivos: entries(raw.vivos), cerrados: entries(raw.cerrados), cubre: Array.isArray(raw.cubre) ? raw.cubre.map(String) : [],
@@ -296,6 +348,7 @@ export function parseRegistroComment(body) {
       funcionales: funcionales ?? [],
       sinFuncional: typeof raw.sinFuncional === "string" ? raw.sinFuncional : null,
     } : {}),
+    ...(videos !== undefined ? { videos } : {}),
     dispensa: typeof raw.dispensa === "string" && raw.dispensa.trim() ? raw.dispensa : null,
     ...(dispensaIds !== undefined ? { dispensaIds } : {}),
     autor: typeof raw.autor === "string" && raw.autor.trim() ? raw.autor : null, ...(Array.isArray(raw.lote) ? { lote: raw.lote.map(String) } : {}), en: String(raw.en ?? ""),
@@ -310,17 +363,24 @@ export function parseRegistroComment(body) {
  */
 export function registrosOf(comments) {
   return comments
-    .filter((comment) => String(comment.body ?? "").includes(`<!-- ${MARKER} `))
+    .filter((comment) => lastRegistroMarkerOpen(String(comment.body ?? "")) >= 0)
     .filter((comment) => mayAnswer({ author: { __typename: comment.user?.type, login: comment.user?.login }, authorAssociation: comment.author_association }))
     .map((comment) => {
-      const base = { at: String(comment.created_at), autor: String(comment.user?.login ?? ""), url: String(comment.html_url ?? "") };
+      const base = {
+        at: String(comment.created_at),
+        ...(comment.updated_at !== undefined ? { updatedAt: String(comment.updated_at) } : {}),
+        autor: String(comment.user?.login ?? ""),
+        url: String(comment.html_url ?? ""),
+      };
       /** @type {RegistroLeido} */
       let read;
       try { read = { ...base, registro: parseRegistroComment(String(comment.body)) }; } catch (error) { read = { ...base, registro: null, error: `registro ilegible: ${error instanceof Error ? error.message : error}` }; }
-      return read;
+      const id = Number(comment.id);
+      return { read, id: Number.isFinite(id) ? id : null };
     })
-    .filter((entry) => entry.registro !== null || entry.error)
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    .filter(({ read }) => read.registro !== null || read.error)
+    .sort((a, b) => (Date.parse(b.read.at) - Date.parse(a.read.at)) || (a.id !== null && b.id !== null ? b.id - a.id : 0))
+    .map(({ read }) => read);
 }
 
 /** @param {string} path @returns {any[]} */
@@ -349,15 +409,15 @@ export function recordSha(pull, given) {
 }
 
 /**
- * @typedef {{pr?: string, lote?: string, prs: number[], sha?: string, entorno?: string, lector?: string, lectura?: string, veredicto?: string, vivo: string[], cerrado: string[], cubre: string[], necesario: string[], caso: string[], noAlcanzado: string[], funcional: string[], sinFuncional?: string, dispensa?: string, dispensaId: string[], autor?: string, sinPublicar: boolean, json: boolean}} RegistroOptions
+ * @typedef {{pr?: string, lote?: string, prs: number[], sha?: string, entorno?: string, lector?: string, lectura?: string, veredicto?: string, vivo: string[], cerrado: string[], cubre: string[], necesario: string[], caso: string[], noAlcanzado: string[], funcional: string[], sinFuncional?: string, video: string[], dispensa?: string, dispensaId: string[], autor?: string, sinPublicar: boolean, json: boolean}} RegistroOptions
  */
 
 /** @param {string[]} argv arguments after `registro` @returns {RegistroOptions} */
 export function parseRegistroArgs(argv) {
   /** @type {RegistroOptions} */
-  const options = { prs: [], vivo: [], cerrado: [], cubre: [], necesario: [], caso: [], noAlcanzado: [], funcional: [], dispensaId: [], sinPublicar: false, json: false };
+  const options = { prs: [], vivo: [], cerrado: [], cubre: [], necesario: [], caso: [], noAlcanzado: [], funcional: [], video: [], dispensaId: [], sinPublicar: false, json: false };
   const single = /** @type {const} */ ({ "--lote": "lote", "--sha": "sha", "--entorno": "entorno", "--lector": "lector", "--lectura": "lectura", "--veredicto": "veredicto", "--sin-funcional": "sinFuncional", "--dispensa": "dispensa", "--autor": "autor" });
-  const many = /** @type {const} */ ({ "--vivo": "vivo", "--cerrado": "cerrado", "--cubre": "cubre", "--necesario": "necesario", "--caso": "caso", "--no-alcanzado": "noAlcanzado", "--funcional": "funcional", "--dispensa-id": "dispensaId" });
+  const many = /** @type {const} */ ({ "--vivo": "vivo", "--cerrado": "cerrado", "--cubre": "cubre", "--necesario": "necesario", "--caso": "caso", "--no-alcanzado": "noAlcanzado", "--funcional": "funcional", "--video": "video", "--dispensa-id": "dispensaId" });
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") { options.json = true; continue; }
@@ -393,12 +453,33 @@ export function parseRegistroArgs(argv) {
 export function buildRegistro(options, { pr, sha, lote, now = new Date() }) {
   const veredicto = /** @type {"sin-vivos" | "vivos"} */ (options.veredicto ?? "");
   const dispensaIds = options.dispensaId.flatMap((value) => value.split(",").map((item) => item.trim()).filter(Boolean));
+  /** @type {VideoRegistro[] | undefined} */
+  let videos;
+  if (options.video.length > 0) {
+    videos = options.video.map((videoPath) => {
+      const checked = checkVideo(videoPath);
+      if (!checked.ok || !checked.markdownEmbed) {
+        throw new Error(`--video "${videoPath}" rechazado por video-check: ${checked.problems.join("; ")}`);
+      }
+      return {
+        path: checked.path,
+        durationSec: checked.durationSec,
+        width: checked.width,
+        height: checked.height,
+        fps: checked.fps,
+        hasAudio: checked.hasAudio,
+        faststart: checked.faststart,
+        embed: checked.markdownEmbed,
+      };
+    });
+  }
   /** @type {Registro} */
   const record = {
     v: 1, pr, sha, entorno: options.entorno ?? "", lector: options.lector ?? "", lectura: options.lectura ?? "", veredicto,
     vivos: options.vivo.map((value) => entry(value, "--vivo")), cerrados: options.cerrado.map((value) => entry(value, "--cerrado")), cubre: [...new Set(options.cubre)],
     necesarios: options.necesario.map((value) => entry(value, "--necesario")), casos: options.caso.map(caseOf), noAlcanzados: options.noAlcanzado.map((value) => entry(value, "--no-alcanzado")),
     funcionales: options.funcional.map(functionalOf), sinFuncional: options.sinFuncional !== undefined ? options.sinFuncional.trim() : null,
+    ...(videos !== undefined ? { videos } : {}),
     dispensa: options.dispensa?.trim() ? options.dispensa.trim() : null, ...(options.dispensaId.length ? { dispensaIds } : {}), autor: options.autor?.trim() ? options.autor.trim() : null, ...(lote ? { lote } : {}), en: now.toISOString(),
   };
   const problems = refusals(record);

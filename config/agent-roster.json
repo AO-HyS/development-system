@@ -60,8 +60,18 @@
         "ejecutar paquetes acotados",
         "corregir codigo y verificacion real dentro del ownership asignado"
       ],
-      "when": "Parent owns coupled logic. Confirm runtime and inclusion; never use Go for critical logic.",
+      "when": "Parent owns coupled logic (Neon medium daily orchestrator). For bounded logic/hard bug-hunting workers, prefer antigravity/gemini-helium (xhigh, measured 9/10 blind vs 8/10 Neon). Confirm runtime and inclusion; never use Go for critical logic.",
       "candidates": [
+        {
+          "id": "antigravity-helium-implementation",
+          "harness": "antigravity",
+          "model": "gemini-helium",
+          "reasoning": "xhigh",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured T3 worker for hard logic and bug-hunting (9/10 blind vs 8/10 Neon medium, 3 live-reproduced P1s, 0 false positives); Neon stays normal orchestrator",
+          "requiresVerifiedRuntimeAvailability": true
+        },
         {
           "id": "antigravity-neon-implementation",
           "harness": "antigravity",
@@ -69,7 +79,7 @@
           "reasoning": "medium",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "measured T3 source writer daily default (medium; high only for critical risk; never low/xhigh)",
+          "independenceBoundary": "measured T3 source writer and normal orchestrator default (medium; high only for critical risk; never low/xhigh)",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -80,6 +90,16 @@
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
           "independenceBoundary": "measured T3 source writer for bounded fast logic packets",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "factory-opus56-implementation",
+          "harness": "factory",
+          "model": "claude-opus-5-6",
+          "reasoning": "medium",
+          "evidenceStatus": "provisional",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "provisional escalation or complex UI implementation on Factory Droid Team (acpRegistry_factory_droid, medium; not yet in Antigravity)",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -133,16 +153,26 @@
         "generar y editar codigo",
         "aplicar correcciones"
       ],
-      "when": "Tiny change already in context: stay local. Independent mechanical edits: prefer Go DeepSeek V4.1 Flash Fast (high, ~5x Go quota) for bounded speed-sensitive packets, or Go GLM-5.3-Flash (high, 1x Go quota) for massive batches.",
+      "when": "Tiny change already in context: stay local. Independent mechanical edits: prefer antigravity/gemini-helium (high, measured 44.5s and 9/10 blind — 3.0x faster than DeepSeek Flash Fast 135.5s 7/10), or Go GLM-5.3-Flash (high, 1x Go quota) for massive batches.",
       "candidates": [
         {
-          "id": "opencode-go-fast-deepseek",
-          "harness": "opencode",
-          "model": "opencode-go/deepseek-v4.1-flash-fast",
+          "id": "antigravity-helium-fast",
+          "harness": "antigravity",
+          "model": "gemini-helium",
           "reasoning": "high",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "measured T3 source writer for bounded fast mechanical/codemod/UI-token packets (6.8s vs 13.9s Hydrogen, 38.7s GLM; ~5x Go quota — keep batches bounded; never critical logic)",
+          "independenceBoundary": "measured T3 source writer for bounded mechanical/codemod/CLI/UI-token packets (44.5s active, 9/10 blind vs 135.5s 7/10 DeepSeek Flash Fast; 3.0x faster)",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "antigravity-helium-fast-medium",
+          "harness": "antigravity",
+          "model": "gemini-helium",
+          "reasoning": "medium",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured T3 fast bounded execution and multimodal video cross-review on Antigravity (medium)",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -153,6 +183,16 @@
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
           "independenceBoundary": "measured T3 source writer for massive 1x-quota mechanical/codemod/UI-token batches (never critical logic)",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "opencode-go-fast-deepseek",
+          "harness": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash-fast",
+          "reasoning": "high",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured OpenCode Go writer for bounded mechanical packets (135.5s, 7/10 blind vs 44.5s 9/10 Helium high; ~5x Go quota — never critical logic)",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -469,7 +509,7 @@
         "juzgar calidad visual",
         "revisar interacciones y responsive"
       ],
-      "when": "Pixel and visual judges (ONLY visual-capable models; never Sol, Hydrogen, Terra, Fable 5.2, or OpenCode Go): 1st antigravity|acpRegistry_factory_droid/claude-opus-5-5 (high), 2nd (independent when Opus is author) antigravity/gemini-4-neon (high). Never replace an approved visual direction for a numeric score.",
+      "when": "Pixel and visual judges (ONLY visual-capable models; never Sol, Hydrogen, Terra, Fable 5.2, or OpenCode Go): 1st antigravity|acpRegistry_factory_droid/claude-opus-5-5 (high, measured) or acpRegistry_factory_droid/claude-opus-5-6 (high, provisional — live on Factory Droid, not yet in Antigravity), 2nd (independent when Opus is author) antigravity/gemini-4-neon (high). Never replace an approved visual direction for a numeric score.",
       "candidates": [
         {
           "id": "antigravity-opus-visual-review",
@@ -479,6 +519,16 @@
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
           "independenceBoundary": "fresh independent pixel/visual judge on Antigravity Ultra (high); read-only, when Opus is not author",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "factory-opus56-visual-review",
+          "harness": "factory",
+          "model": "claude-opus-5-6",
+          "reasoning": "high",
+          "evidenceStatus": "provisional",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "provisional fresh independent pixel/visual judge on Factory Droid Team (acpRegistry_factory_droid, high; live on Factory, not yet in Antigravity); read-only, when Opus is not author",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -514,16 +564,36 @@
         "mapear APIs y versiones",
         "entregar evidencia sin editar producto"
       ],
-      "when": "Map a code path with DeepSeek V4.1 Flash Fast Low (5.3s measured, ~5x Go quota) or Hydrogen Low (9.8s). Prefer Neon Low for the read-only trace of permissions, money or a recovery decision. Confirm inclusion first.",
+      "when": "Map a code path with Gemini Helium Low (22.0s measured, 7 items — beats Hydrogen 24.4s and DeepSeek 25.3s) or Helium Medium (26.1s multimodal video QA & deeper read-only exploration). Prefer Neon Low for the read-only trace of permissions, money or a recovery decision. Confirm inclusion first.",
       "candidates": [
         {
-          "id": "opencode-go-map-deepseek-fast",
-          "harness": "opencode",
-          "model": "opencode-go/deepseek-v4.1-flash-fast",
+          "id": "antigravity-helium-map",
+          "harness": "antigravity",
+          "model": "gemini-helium",
           "reasoning": "low",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "Fast parallel read-only code mapping (5.3s vs 9.8s Hydrogen, 17.5s GLM; ~5x Go quota — keep context bounded); no source writes",
+          "independenceBoundary": "Fast parallel read-only code mapping (22.0s, 7 items vs 24.4s Hydrogen low, 25.3s DeepSeek low); no source writes",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "antigravity-helium-research",
+          "harness": "antigravity",
+          "model": "gemini-helium",
+          "reasoning": "medium",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "Measured bounded read-only exploration and multimodal video cross-review (26.1s, 5/5 defects caught vs 29.5s 4/5 Neon low); no source writes",
+          "requiresVerifiedRuntimeAvailability": true
+        },
+        {
+          "id": "antigravity-neon-map",
+          "harness": "antigravity",
+          "model": "gemini-4-neon",
+          "reasoning": "low",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "Read-only tracing of permissions, money or uncertain writes. Never a substitute for the independent High risk review.",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -537,13 +607,13 @@
           "requiresVerifiedRuntimeAvailability": true
         },
         {
-          "id": "antigravity-neon-map",
-          "harness": "antigravity",
-          "model": "gemini-4-neon",
+          "id": "opencode-go-map-deepseek-fast",
+          "harness": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash-fast",
           "reasoning": "low",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "Read-only tracing of permissions, money or uncertain writes. Never a substitute for the independent High risk review.",
+          "independenceBoundary": "OpenCode Go read-only code mapping (25.3s vs 22.0s Helium low; ~5x Go quota — keep context bounded); no source writes",
           "requiresVerifiedRuntimeAvailability": true
         },
         {
@@ -592,7 +662,7 @@
         "capturar evidencia neutral",
         "detenerse al salir del alcance"
       ],
-      "when": "DOM/browser navigation within host policy (T3 preview for local/own previews; OpenCode Browse MCP for external/signed-in dashboards). Primary codex/gpt-6.1-terra low (measured 45.7s vs 104.3s GLM); never substitute for visual judgment.",
+      "when": "DOM/browser navigation within host policy (T3 preview for local/own previews; OpenCode Browse MCP for external/signed-in dashboards). Primary codex/gpt-6.1-terra low (measured 16.7s on T3 preview, 2.5x faster than Helium low 42.8s); antigravity/gemini-helium low as measured Antigravity option; never substitute for visual judgment.",
       "candidates": [
         {
           "id": "codex-terra-computer-use",
@@ -601,12 +671,22 @@
           "reasoning": "low",
           "evidenceStatus": "measured",
           "mappingStatus": "runtime-observed",
-          "independenceBoundary": "fast accessible-ref navigation (45.7s median on T3 preview, 38.6s on OpenCode Browse), not visual acceptance",
+          "independenceBoundary": "fast accessible-ref navigation (16.7s vs 42.8s Helium low on T3 preview; 38.6s on OpenCode Browse), not visual acceptance",
           "serviceTier": {
             "tier": "default",
             "label": "normal",
             "status": "runtime-required"
           }
+        },
+        {
+          "id": "antigravity-helium-computer-use",
+          "harness": "antigravity",
+          "model": "gemini-helium",
+          "reasoning": "low",
+          "evidenceStatus": "measured",
+          "mappingStatus": "runtime-observed",
+          "independenceBoundary": "measured Antigravity DOM/browser navigation option (42.8s, 4/4 PASS, 0 retries on T3 preview vs 16.7s Terra low), not visual acceptance",
+          "requiresVerifiedRuntimeAvailability": true
         },
         {
           "id": "opencode-go-computer-use-glm",
@@ -687,11 +767,11 @@
   "hostProfiles": {
     "schemaVersion": 1,
     "instructions": {
-      "shared": "## Tools and reads\n\nMissing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep the parent. No automatic provider switch. Confirm inclusion and runtime. Devin temporary only (18/30 Dec 2026; accounts unmapped). Pixel judges ONLY Opus 5.5 high (Neon high if Opus writes). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Large migrations: manual `large-migration` skill only. Audit: `roster-audit`; repeat mistake -> `mistake add`; friction -> `friction add`.\n",
+      "shared": "## Tools and reads\n\nMissing tool/skill/agent: report gap, never block. Independent read: 1 fresh P0/P1 pass (concrete harm, + max 1 re-check), `codex/gpt-6.3-astra` `xhigh` (`gemini-4-neon` `high` if Codex/Astra writes, even in Pi). Keep parent (`neon` orchestrator; `gemini-helium` map/mech/logic/video-QA workers). No auto provider switch. Confirm inclusion/runtime. Devin temp only (18/30 Dec 2026). Pixel judges: `opus-5-5` high (Antigravity) or `factory/claude-opus-5-6` high (provisional); `neon` high if Opus writes. Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. «Multihilo»/migrations: manual `large-migration` only. Audit: `roster-audit`; repeat -> `mistake add`; friction -> `friction add`.\n",
       "codex": "## Codex host\n\nUse a fresh read-only child for each read (`gemini-4-neon` `high` if Codex/Astra writes). Send the exact diff, hash and question. In T3 use `delegate_task`. Never reuse the writer or change the parent.\n",
       "claude": "## Claude Code host\n\nFor the independent read use `delegate_task` to `codex` / `gpt-6.3-astra` with reasoning `xhigh`, read-only, or `node ~/.codex/development-system/runtime/claude-orchestration/codex-review.mjs`.\n",
       "claudeRule": "# Claude Code orchestration (generated from config/agent-roster.json)\n\nThe shared host rules and the Claude Code host section live in ~/.claude/CLAUDE.md. This file adds the AF way for the parent of a product ask in Claude Code; a subagent ignores it. Codex does not read it.\n\n## AF: the parent manages, `escritor-rapido` writes product code\n\n0. In your second message load in one call only the deferred tools you will use: `select:SendMessage`, plus the Linear tools for the close when the ask names a ticket. Then load nothing else: completion notices wake you, never poll.\n1. Read `~/.claude/skills/flow-implement/references/forma-af.md` before the first Agent; it holds the full recipe.\n2. First reply: the short parts of `in-your-own-words`; keep its yes/pause rule.\n3. Start the writer as soon as that rule permits: Agent, `escritor-rapido`, no model override. The guard admits only its typed packet, one short line each: Objective, Root (this cwd), Revision (40-char SHA), Owned paths, Settled decisions, Actions (files, decision, done lines), Authorization, Checks (lint/type commands), Stop conditions, Evidence receipt, Done when: <command> -> <observation>.\n4. Meanwhile check entries, load/save errors, retry, double click and navigation failure apart from saving; keep scope closed and record unrelated defects.\n5. Seed exact records by script before proof. One fresh `verificador-pantalla` via Agent, one round, five minutes, receipt per screen line; run server/rule lines alongside. No extra model read or visual council in AF.\n6. Send each NO PASA to the same writer with SendMessage, or record «Rechazado: motivo» with its real verdict. Recheck affected lines after a fix; the third NO PASA is diagnosed and left failed. Commit with hooks.\n\nIntegration reads, `listo`, the smoke, the five stops and the close stay as the page says.\n",
-      "antigravityRule": "---\ntrigger: always_on\ndescription: \"Antigravity orchestration (DS 4.23.0): plain voice, fast delegation (DeepSeek Flash Fast), codemods/Code Mode, two-lane browser, visual judges, self-cleanup.\"\n---\n\n# Antigravity host orchestration (generated from config/agent-roster.json)\n\nShared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical only; `low` bounded read-only tracing, never `xhigh`).\n\n## Voice and clarity (middle ground)\n\n- Every fact needed to decide, in 2-3 line blocks and plain owner language: zero jargon, repetition, filler, or prose tables.\n- Use `html_preview` + `html_render` only when numbers, lists, or comparisons read faster visually.\n\n## Routing, delegation, and tools (4.23.0 — quality first)\n\n1. Follow `in-your-own-words`, `memo-editorial`, 4 defences (lint, types, 1 P0/P1 read + max 1 fix re-check, `verificar`), `listo`, 5 stops. One repo and bounded goal per thread.\n2. Delegate only for net benefit or independence. Confirm quota/inclusion; no auto provider switch. Go DeepSeek V4.1 Flash Fast (`low` maps code, `high` bounded mechanical edits; ~5x Go quota). Hydrogen low maps code; Neon low traces risky paths; Terra low drives browser/CU (T3 preview local; Browse MCP external); Go GLM Flash high handles massive 1x batches. Devin is temporary (18/30 Dec 2026), not a fallback.\n3. **Codemods & Code Mode**: prefer deterministic AST/script codemods for repetitive edits, and `executor:execute` (Code Mode, `mcp_config.json`) to batch MCP/tool calls.\n4. **Logic & Reviews**: logic uses `antigravity/gemini-4-neon`, `gemini-4-hydrogen` (`high`), `opus-5-5` (`medium`), or `codex/gpt-6.1-terra` (0 Go in critical logic). P0/P1 reads (concrete harm, + max 1 re-check): `codex/gpt-6.3-astra` `xhigh` (`neon` `high` if Codex/Astra writes). **Pixel judges**: ONLY `opus-5-5` `high` (`neon` `high` if Opus writes); never replace an approved direction for a score.\n5. **Large migrations**: NEVER auto-launch multi-lane/heartbeat coordinators; invoke `large-migration` only when asked.\n6. **Self-cleanup**: stop own servers/watchers/MCPs by PID (`hygiene --prune-orphans --owned <file>`), remove own temp/worktrees, disable finished heartbeats, run `hygiene` (never kill unowned MCPs).\n7. **Banned**: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Never merge via MCP: run `development-system listo` + `gh pr merge --match-head-commit <sha>`.\n"
+      "antigravityRule": "---\ntrigger: always_on\ndescription: \"Antigravity orchestration (DS 4.24.0): Helium lanes, Neon orchestrator, opt-in multihilo, verify-before-review, video-on-demand.\"\n---\n\n# Antigravity host orchestration (generated from config/agent-roster.json)\n\nShared page: `~/.gemini/config/AGENTS.md`. Applies in Antigravity (`gemini-4-neon` `medium` daily; `high` architecture/critical; `low` risky trace, never `xhigh`).\n\n## Voice and clarity\n\n- 2–3 line blocks, plain owner language (`memo-editorial`); no jargon, repetition, or prose tables. Use `html_preview` + `html_render` for charts/comparisons.\n\n## Pipeline, multihilo, and tools (4.24.0)\n\n1. **Order & DoD**: `in-your-own-words` sets «Terminado» -> build + lint/types + `tla` (`npx tla` on critical state/concurrency/money) -> **real functional `verificar` across all actors BEFORE P0/P1 read** -> 1 cross-family P0/P1 read + adjudicate each finding (1-sentence harm) -> close. Never say «Ya terminé» with unverified lines. Normal PRs merge fast to `develop`.\n2. **Multihilo (opt-in)**: keep normal tasks lean. ONLY when owner asks for «multihilo» / «formato multihilo», run `large-migration` (coordinator + N worktree lanes + 30-min `pulso` with auto-disable and cleanup).\n3. **Shift left**: on corrections or «shift left», move the guard earliest (`correct`: architecture -> types -> lint/hook -> `TLA-ts` -> `verificar`/`video-check`) and prune prose.\n4. **Video on demand**: record ONLY when asked («hazme un video»). Run `video-check`, pass `gemini-helium medium` multimodal cross-review (frames + audio), embed inline `![label](/abs/path.mp4)` (never `file://`).\n5. **Routing**: confirm quota; no auto provider switch. Orchestrator: `gemini-4-neon` (`medium`/`high`). Workers: `gemini-helium` (`low` map, `medium` video QA/read, `high` mech 3x, `xhigh` logic 9/10); `neon low` risky trace; `codex/gpt-6.1-terra low` browser/CU (2.5x; T3 preview local, Browse MCP external); Go GLM Flash `high` 1x batches (0 Go in critical logic). P0/P1: `codex/gpt-6.3-astra xhigh` (`neon high` if Codex writes). Pixel judge: `opus-5-5 high` (Antigravity) or `factory/claude-opus-5-6 high` (provisional; `neon high` if Opus writes).\n6. **Cleanup & banned**: stop own PIDs/worktrees/MCPs (`hygiene`). Banned: `gpt-6.2-*`, `claude-fable-5-2`, `gpt-6-luna`, `gemini-3.8-flash`, Fusion. Merge only after `listo` via `gh pr merge --match-head-commit <sha>`.\n"
     },
     "codex": {
       "roles": {
@@ -1082,6 +1162,7 @@
     "t3": {
       "sourceWritersAdmitted": true,
       "measuredSourceWriters": [
+        "antigravity/gemini-helium",
         "antigravity/claude-sonnet-5-5",
         "antigravity/gemini-4-hydrogen",
         "antigravity/gemini-4-neon",
