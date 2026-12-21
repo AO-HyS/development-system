@@ -499,8 +499,12 @@ export function listoProduccion(options) {
   const draft = options.niveles ? path.resolve(options.niveles) : undefined;
   // File contents of commits the checkout has are read with git: run it from the repository's checkout (or --repo).
   if (options.repo) process.chdir(path.resolve(options.repo));
+  const hotfix = headBranch !== "develop";
   const headSha = String(ghJson(`${api}/commits/${encodeURIComponent(headBranch)}`).sha);
-  const loaded = loadNiveles({ gh, owner, repo, ref: headBranch, file: draft });
+  const baseSha = hotfix ? String(ghJson(`${api}/commits/${encodeURIComponent(baseBranch)}`).sha) : "";
+  // On hotfix promotion, read config/niveles.json from the trusted base branch (main), never the unreviewed PR head.
+  const rulesRef = hotfix ? baseSha : headSha;
+  const loaded = loadNiveles({ gh, owner, repo, ref: rulesRef, file: draft, label: `${hotfix ? baseBranch : headBranch}@${short(rulesRef)}` });
   const generados = generadosContext(loaded.config, path.resolve(options.home ?? homedir()), owner, repo);
   const range = rangeCommits(owner, repo, baseBranch, headSha);
   const inRange = new Set(range.map((commit) => String(commit.sha)));
@@ -526,7 +530,6 @@ export function listoProduccion(options) {
     // A PR merged into the range was updated no earlier than its merge commit; a day of slack covers clock skew.
     if (batch.every((pull) => Date.parse(pull.updated_at) < oldest - 86_400_000)) break;
   }
-  const hotfix = headBranch !== "develop";
   const abiertos = hotfix ? ghList(`${api}/pulls?state=open&base=${encodeURIComponent(baseBranch)}&head=${encodeURIComponent(`${owner}:${headBranch}`)}&per_page=100`).filter((pull) => pull.head.ref === headBranch && pull.base.ref === baseBranch && pull.head.repo?.full_name?.toLowerCase() === `${owner}/${repo}`.toLowerCase()) : [];
   for (const pull of abiertos) if (!pulls.some((entry) => entry.number === pull.number)) pulls.push(pull);
   const sinPr = hotfix && abiertos.length === 0 ? `sin PR abierto de ${headBranch} a ${baseBranch}` : "";
@@ -580,6 +583,10 @@ export function listoProduccion(options) {
   // The branch can move while the PRs are read: a status is only published on the SHA that is still the head.
   const finalSha = String(ghJson(`${api}/commits/${encodeURIComponent(headBranch)}`).sha);
   if (finalSha !== headSha) byReason.set(`${headBranch} se movió a ${short(finalSha)} durante la comprobación`, []);
+  if (baseSha) {
+    const finalBaseSha = String(ghJson(`${api}/commits/${encodeURIComponent(baseBranch)}`).sha);
+    if (finalBaseSha !== baseSha) byReason.set(`${baseBranch} se movió a ${short(finalBaseSha)} durante la comprobación`, []);
+  }
   const pending = byReason.size > 0 || smokeMissing;
   let estadoGithub = "no publicado (--sin-estado)";
   const firstReason = [...byReason.entries()][0];

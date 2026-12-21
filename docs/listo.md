@@ -70,8 +70,10 @@ omitidos del mismo PR, y cada `--no-alcanzado` está cubierto por `--dispensa "<
 esos IDs). Un caso dispensado sigue diciendo «no alcanzado»: no es un pase ni una aprobación de producción. Se rechaza
 un lector igual al autor, un caso cuyo id no está en `--necesario` y combinar `--funcional` con `--sin-funcional`.
 Lectura por lote: `--lote <owner/repo> --prs 12,13,14` (un comentario por PR, cada uno en su punta). `--sin-publicar`
-imprime el comentario sin publicarlo. Solo los comentarios creados en GitHub antes del corte de 4.23.0
-(`2026-12-18T17:30:00Z`) sin campos funcionales se aceptan como históricos.
+imprime el comentario sin publicarlo. Solo los comentarios creados y sin editar después del corte de 4.23.0
+(`2026-12-18T17:30:00Z`) sin campos funcionales se aceptan como históricos. Opcionalmente, cuando el dueño pidió video,
+`--video <ruta.mp4>` valida cada clip con `development-system video-check` (`h264`, `yuv420p`, `faststart`, `fps<=120`,
+audio `aac` y embed inline `![etiqueta](/ruta/abs.mp4)` sin `file://`) antes de registrar.
 
 ## `development-system smoke`
 
