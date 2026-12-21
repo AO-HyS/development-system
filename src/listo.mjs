@@ -431,16 +431,30 @@ export function listo(options) {
     for (const texto of record.faltas) faltas.push({ texto, comando: registroCommand });
   } else if (nivel === "normal") parts.push({ parte: "Lectura", linea: "queda sin verificar hasta la lectura por lote (antes de pasar a main)" });
   else parts.push({ parte: "Lectura", linea: "mecánico: sin lectura" });
-  // A base that moved while listo ran may carry other rules or checks: judge again, never publish the old verdict.
+  // A base or PR metadata (base ref, head SHA, open state) that changed while listo ran invalidates the evaluated
+  // diff: refuse to publish any status or persist cycle metrics.
+  let prChangedMidRun = false;
   if (baseSha) {
     const currentBaseSha = String(ghJson(`${base}/commits/${encodeURIComponent(baseRef)}`).sha ?? "");
     if (currentBaseSha !== baseSha) faltas.push({ texto: `${baseRef} avanzó de ${short(baseSha)} a ${currentBaseSha ? short(currentBaseSha) : "?"} mientras listo corría`, comando: `development-system listo ${prKey}` });
+  }
+  if (pull.state === "open") {
+    const latestPull = ghJson(`${base}/pulls/${number}`);
+    const latestBase = String(latestPull.base?.ref ?? "");
+    const latestHead = String(latestPull.head?.sha ?? "");
+    const latestState = String(latestPull.state ?? "");
+    if (latestBase !== baseRef || latestHead !== head || latestState !== pull.state) {
+      prChangedMidRun = true;
+      faltas.push({ texto: `${prKey} cambió mientras listo corría (base ${baseRef} -> ${latestBase}, punta ${short(head)} -> ${short(latestHead)}, estado ${pull.state} -> ${latestState})`, comando: `development-system listo ${prKey}` });
+    }
   }
   /** @type {"listo" | "falta"} */
   const resultado = faltas.length ? "falta" : "listo";
   const first = faltas[0]?.texto ?? "listo";
   let estadoGithub = "no publicado (--sin-estado)";
-  if (!options.sinEstado && baseRef !== "develop") {
+  if (!options.sinEstado && prChangedMidRun) {
+    estadoGithub = "no publicado (el PR cambió durante la comprobación)";
+  } else if (!options.sinEstado && baseRef !== "develop") {
     estadoGithub = `no publicado (la base es ${baseRef}, no develop)`;
   } else if (!options.sinEstado) {
     const ghState = resultado === "listo" ? "success" : "failure";
@@ -456,7 +470,7 @@ export function listo(options) {
     startedAt: now,
     now: options.now ?? Date.now(),
     ready: resultado === "listo",
-    persist: !options.sinEstado && baseRef === "develop",
+    persist: !options.sinEstado && !prChangedMidRun && baseRef === "develop",
   });
   const merge = resultado === "listo" && pull.state === "open" ? `gh pr merge ${number} --repo ${owner}/${repo} ${mergeMethod(owner, repo)} --match-head-commit ${head}` : "";
   const siguiente = resultado === "listo" ? (merge ? `fusiona: ${merge}` : "nada: el PR ya no está abierto") : faltas[0].comando;
