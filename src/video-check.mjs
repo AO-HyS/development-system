@@ -191,7 +191,7 @@ export function checkVideo(filePath, options = {}) {
     const ok = problems.length === 0;
     const needsRemux = !ok && bytes > 0 && problems.some((item) => /h264|yuv420p|faststart|frame_rate|audio/i.test(item));
     const remuxHint = needsRemux
-      ? `ffmpeg -y -i "${absolutePath}" -c:v libx264 -pix_fmt yuv420p -r 30 -c:a aac -ac 1 -movflags +faststart "${absolutePath.replace(/\.mp4$/i, "")}-fixed.mp4"`
+      ? `ffmpeg -n -i "${absolutePath}" -c:v libx264 -pix_fmt yuv420p -r 30 -c:a aac -ac 1 -movflags +faststart "${absolutePath.replace(/\.mp4$/i, "")}-fixed.mp4"`
       : null;
     return {
       ok,

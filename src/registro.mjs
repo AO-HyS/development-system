@@ -283,9 +283,13 @@ export function formatRegistroComment(record) {
 
 /** The record a comment body carries (its last marker), or null when it has none; throws when the marker is unreadable. @param {string} body @returns {Registro | null} */
 export function parseRegistroComment(body) {
-  const matches = [...String(body).matchAll(/<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/g)];
+  const text = String(body);
+  const matches = [...text.matchAll(/<!-- ds-registro:v1 (\{[\s\S]*?\}) -->/g)];
   const last = matches.at(-1);
-  if (!last) return null;
+  if (!last) {
+    if (text.includes(`<!-- ${MARKER} `)) throw new Error("marcador ds-registro:v1 truncado o malformado");
+    return null;
+  }
   const raw = JSON.parse(last[1]);
   if (raw?.v !== 1) throw new Error("versión de registro desconocida");
   /** @param {unknown} list */
