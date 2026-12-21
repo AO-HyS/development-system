@@ -30,7 +30,8 @@ development-system listo AO-HyS/nutri-plan#772
 ```
 
 Imprime una línea por parte (PR, nivel y por qué, comprobaciones, smoke, registro o lectura) y publica en la punta el
-estado `listo para fusionar`. Resultados:
+estado `listo para fusionar` únicamente cuando la rama base del PR es `develop` (en PRs apilados hacia otra rama solo
+evalúa sin publicar estado). Resultados:
 
 - `listo` (salida 0): imprime la línea de ciclo del PR y el comando de fusión con `--match-head-commit <punta>`.
   Fusiona con ese comando, no con otro: si la punta cambió, el estado verde ya no vale.
@@ -69,7 +70,9 @@ omitidos del mismo PR, y cada `--no-alcanzado` está cubierto por `--dispensa "<
 `no-alcanzado` se exige además `--dispensa-id <id>` explícito, y cuando se pasa `--dispensa-id` la dispensa cubre solo
 esos IDs). Un caso dispensado sigue diciendo «no alcanzado»: no es un pase ni una aprobación de producción. Se rechaza
 un lector igual al autor, un caso cuyo id no está en `--necesario` y combinar `--funcional` con `--sin-funcional`.
-Lectura por lote: `--lote <owner/repo> --prs 12,13,14` (un comentario por PR, cada uno en su punta). `--sin-publicar`
+Lectura por lote: `--lote <owner/repo> --prs 12,13,14` (un comentario por PR, cada uno en su punta; antes de publicar
+valida cada candidato contra el historial previo de ese PR con `evaluateRegistroHistory` y rechaza el lote completo si
+algún PR pierde un ID funcional previo o cambia su actor). `--sin-publicar`
 imprime el comentario sin publicarlo. Solo los comentarios creados y sin editar después del corte de 4.23.0
 (`2026-12-18T17:30:00Z`) sin campos funcionales se aceptan como históricos. Opcionalmente, cuando el dueño pidió video,
 `--video <ruta.mp4>` valida cada clip con `development-system video-check` (`h264`, `yuv420p`, `faststart`, `fps<=120`,
@@ -94,7 +97,8 @@ development-system listo --produccion AO-HyS/the-barber-central
 Lee los PRs fusionados en `develop` cuyo commit de fusión está en `main...develop` y es posterior a `desde` de
 `config/niveles.json`. Cada PR normal o crítico necesita un registro completo de su última punta o de su commit de
 fusión; los mecánicos no. La punta de `develop` necesita `smoke` en `success`. Imprime lo pendiente agrupado por motivo
-y publica `listo para producción` (`success` solo sin pendientes). Pasar a producción sigue necesitando la respuesta
+y publica `listo para producción` (`success` solo sin pendientes; `--base` distinto de `main` solo se permite con
+`--sin-estado`). Pasar a producción sigue necesitando la respuesta
 explícita del dueño.
 
 ## Entornos y dispensas
