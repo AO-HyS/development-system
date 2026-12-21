@@ -112,6 +112,23 @@ function pullFiles(owner, repo, pull) {
 }
 
 /**
+ * For an open PR with a pinned base commit, read the changed files directly from `compare/{baseSha}...{head}` so a
+ * mid-run PR base retargeting (even an ABA `develop -> other -> develop` toggle) cannot swap the classified diff.
+ * Falls back to paginated `pullFiles` when GitHub's 300-file compare cap is reached or when evaluating a draft/closed PR.
+ * @param {string} owner @param {string} repo @param {string} baseSha @param {string} head @param {any} pull
+ * @returns {ReturnType<typeof pullFiles>}
+ */
+function pinnedPullFiles(owner, repo, baseSha, head, pull) {
+  if (pull.state === "open" && /^[0-9a-f]{40}$/.test(baseSha) && /^[0-9a-f]{40}$/.test(head)) {
+    const compare = ghJson(`repos/${owner}/${repo}/compare/${baseSha}...${head}`);
+    if (Array.isArray(compare.files) && compare.files.length < 300) {
+      return compare.files.map(changedFile);
+    }
+  }
+  return pullFiles(owner, repo, pull);
+}
+
+/**
  * Computes and optionally persists PR-to-merge cycle timestamps for one pull request.
  * When `persist` is false (`--sin-estado`), reads any existing record and computes in memory without writing to disk.
  * @param {{home: string, owner: string, repo: string, number: number, prCreado: string | null, startedAt: number, now: number, ready: boolean, persist: boolean}} input
@@ -370,7 +387,7 @@ export function listo(options) {
   const rulesFrom = draft ? `borrador:${createHash("sha256").update(readFileSync(draft)).digest("hex")}` : baseSha;
   // Rules, base-merge membership and checks all judge against that one commit; `pinnedBase` stands for the branch.
   const pinnedBase = baseSha || baseRef;
-  const files = pullFiles(owner, repo, pull);
+  const files = pinnedPullFiles(owner, repo, baseSha, head, pull);
   /** @type {{pr: number, archivos: string[]}[]} */
   let choqueFormal = [];
   let avisoChoqueFormal = "";
