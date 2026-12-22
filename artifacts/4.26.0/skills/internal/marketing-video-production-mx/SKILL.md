@@ -1,6 +1,6 @@
 ---
 name: marketing-video-production-mx
-description: Producción de videos y estáticos de campaña para México (Reels/TikTok 9:16, estáticos 4:5 y demos comerciales) con stack $0 extra, zonas seguras, audio lineal y revisión multimodal obligatoria.
+description: "Producción de videos y estáticos de campaña para México (Reels/TikTok 9:16, estáticos 4:5 y demos comerciales) con stack $0 extra, zonas seguras, audio lineal y revisión multimodal obligatoria."
 ---
 
 # Producción de Videos y Creativos de Campaña MX (`marketing-video-production-mx`)

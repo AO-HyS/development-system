@@ -1,6 +1,6 @@
 ---
 name: business-plan-finance-mx
-description: Plan de negocio, precios en MXN, unit economics, IVA/CFDI/comisiones reales y flujo de caja en 3 escenarios para productos y empresas en México.
+description: "Plan de negocio, precios en MXN, unit economics, IVA/CFDI/comisiones reales y flujo de caja en 3 escenarios para productos y empresas en México."
 ---
 
 # Plan de Negocio y Finanzas en México (`business-plan-finance-mx`)
@@ -21,7 +21,7 @@ Consulta [finanzas-mexico.md](references/finanzas-mexico.md) para impuestos, com
 Calcula cada métrica con fórmula explícita y marca qué viene de datos reales vs `supuesto`:
 - **ARPU neto mensual (MXN):** precio cobrado menos IVA (si va incluido) menos comisión real de pasarela (Mercado Pago / Stripe MX / SPEI / OXXO) y costo variable directo por cliente (IA, WhatsApp API, servidor, correo).
 - **Margen bruto por cliente (%)** y **Margen de contribución.**
-- **CAC real por canal (MXN):** gasto en pauta + tiempo/herramientas ÷ **clientes de paga activados** (nunca ÷ clics ni ÷ registros gratis).
+- **CAC real por canal (MXN):** `(gasto en pauta + costo de tiempo y herramientas) ÷ nuevos clientes de paga activados` (nunca ÷ clics ni ÷ registros gratis; ej. `($10,000 + $2,000) ÷ 100 = $120 MXN`).
 - **Churn mensual realista en México:** en micro-negocios y B2C mexicano el churn inicial suele ser más alto (8–15%/mes) si no hay hábito semanal; en B2B/colegios con contrato anual baja (1–3%/mes).
 - **LTV, relación LTV/CAC y Payback en meses:** alerta explícita si `LTV/CAC < 3` o `Payback > 6 meses` en negocio autofinanciado.
 

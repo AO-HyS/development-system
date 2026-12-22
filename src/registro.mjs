@@ -85,6 +85,24 @@ function functionalOf(value) {
 }
 
 /**
+ * Normalizes a model label to its provider family (`codex`, `claude`, `gemini`, `deepseek`, `glm`, `devin`) or a
+ * stripped canonical identifier so equivalent names like `gpt-6.3-astra` and `Astra 6.3 xhigh` are recognized as the
+ * same author/reader family.
+ * @param {string} value
+ */
+function normalizeModelIdentity(value) {
+  const clean = value.trim().toLowerCase();
+  if (!clean) return "";
+  if (/\b(?:codex|astra|sol|terra|gpt-\d)\b/.test(clean)) return "family:codex";
+  if (/\b(?:claude|opus|sonnet|haiku|fable)\b/.test(clean)) return "family:claude";
+  if (/\b(?:gemini|neon|helium|hydrogen)\b/.test(clean)) return "family:gemini";
+  if (/\bdeepseek\b/.test(clean)) return "family:deepseek";
+  if (/\bglm\b/.test(clean)) return "family:glm";
+  if (/\b(?:devin|swe-2)\b/.test(clean)) return "family:devin";
+  return clean.replace(/\b(?:xhigh|high|medium|low|max)\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/**
  * The refusals that make a record meaningless, as Spanish sentences; empty when the record holds together. The same
  * checks run when a record is read back, so a comment written by hand cannot skip them.
  * @param {Registro} record @param {{legacyAllowed?: boolean, autorLegacyAllowed?: boolean}} [options] @returns {string[]}
@@ -97,7 +115,9 @@ export function refusals(record, options = {}) {
   for (const key of /** @type {const} */ (["sha", "entorno", "lector", "lectura"])) if (!String(record[key] ?? "").trim()) problems.push(`falta --${key}`);
   if (record.veredicto !== "sin-vivos" && record.veredicto !== "vivos") problems.push("--veredicto debe ser sin-vivos o vivos");
   if (!autorLegacyAllowed && !String(record.autor ?? "").trim()) problems.push("falta --autor (modelo que escribió el cambio): sin él no se comprueba la independencia");
-  if (record.autor && record.lector.trim().toLowerCase() === record.autor.trim().toLowerCase()) problems.push(`el lector (${record.lector}) es el mismo modelo que escribió el cambio: la lectura debe ser independiente`);
+  const sameRaw = Boolean(record.autor) && record.lector.trim().toLowerCase() === String(record.autor).trim().toLowerCase();
+  const sameNormalized = !autorLegacyAllowed && Boolean(record.autor) && normalizeModelIdentity(record.lector) !== "" && normalizeModelIdentity(record.lector) === normalizeModelIdentity(String(record.autor));
+  if (sameRaw || sameNormalized) problems.push(`el lector (${record.lector}) es el mismo modelo o familia que escribió el cambio (${record.autor}): la lectura debe ser independiente`);
   if (record.veredicto === "sin-vivos" && record.vivos.length) problems.push("el veredicto es sin-vivos pero hay --vivo");
   if (record.veredicto === "vivos" && record.vivos.length === 0) problems.push("el veredicto es vivos pero no hay ningún --vivo");
   const vivos = new Set(record.vivos.map((item) => item.id));

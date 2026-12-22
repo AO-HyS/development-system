@@ -1,6 +1,6 @@
 ---
 name: market-research-mx
-description: Investigación y estudio de mercado 100% México por sub-mercado (micro-negocios, profesionistas, educación/salud, PyME B2B, B2C AMAI) con fuentes oficiales (INEGI/DENUE/ENOE/AMVO) y validación antes de construir.
+description: "Investigación y estudio de mercado 100% México por sub-mercado (micro-negocios, profesionistas, educación/salud, PyME B2B, B2C AMAI) con fuentes oficiales (INEGI/DENUE/ENOE/AMVO) y validación antes de construir."
 ---
 
 # Investigación de Mercado en México (`market-research-mx`)

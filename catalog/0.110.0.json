@@ -5209,7 +5209,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/market-research-mx",
           "destination": ".agents/skills/market-research-mx",
-          "folderSha256": "9aecdbfd4801bc1a4588368746d7d580a6153f2fd359a3f3d1f4ac8cb6c53d93",
+          "folderSha256": "04e46631b6744fe0823abf6be25ffe136203381c17ccdf1808f1c8d9cc2dcb14",
           "expectedMirrorOf": null
         },
         {
@@ -5217,7 +5217,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/market-research-mx",
           "destination": ".claude/skills/market-research-mx",
-          "folderSha256": "9aecdbfd4801bc1a4588368746d7d580a6153f2fd359a3f3d1f4ac8cb6c53d93",
+          "folderSha256": "04e46631b6744fe0823abf6be25ffe136203381c17ccdf1808f1c8d9cc2dcb14",
           "expectedMirrorOf": "market-research-mx.codex",
           "install": "symlink"
         },
@@ -5226,7 +5226,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/market-research-mx",
           "destination": ".gemini/config/skills/market-research-mx",
-          "folderSha256": "9aecdbfd4801bc1a4588368746d7d580a6153f2fd359a3f3d1f4ac8cb6c53d93",
+          "folderSha256": "04e46631b6744fe0823abf6be25ffe136203381c17ccdf1808f1c8d9cc2dcb14",
           "expectedMirrorOf": "market-research-mx.codex",
           "install": "symlink"
         }
@@ -5250,7 +5250,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/business-plan-finance-mx",
           "destination": ".agents/skills/business-plan-finance-mx",
-          "folderSha256": "b382c2bcd0b44f798a6dfb5286f62229fff6462a5e1e46743c7ae30fcc583c0e",
+          "folderSha256": "58ca7ba74d7434a3411d8e2b148af8d9d5886e76d8700755b2caa6b2f8dec77a",
           "expectedMirrorOf": null
         },
         {
@@ -5258,7 +5258,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/business-plan-finance-mx",
           "destination": ".claude/skills/business-plan-finance-mx",
-          "folderSha256": "b382c2bcd0b44f798a6dfb5286f62229fff6462a5e1e46743c7ae30fcc583c0e",
+          "folderSha256": "58ca7ba74d7434a3411d8e2b148af8d9d5886e76d8700755b2caa6b2f8dec77a",
           "expectedMirrorOf": "business-plan-finance-mx.codex",
           "install": "symlink"
         },
@@ -5267,7 +5267,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/business-plan-finance-mx",
           "destination": ".gemini/config/skills/business-plan-finance-mx",
-          "folderSha256": "b382c2bcd0b44f798a6dfb5286f62229fff6462a5e1e46743c7ae30fcc583c0e",
+          "folderSha256": "58ca7ba74d7434a3411d8e2b148af8d9d5886e76d8700755b2caa6b2f8dec77a",
           "expectedMirrorOf": "business-plan-finance-mx.codex",
           "install": "symlink"
         }
@@ -5291,7 +5291,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/marketing-video-production-mx",
           "destination": ".agents/skills/marketing-video-production-mx",
-          "folderSha256": "2f6406a7bd5ab62d978f2b4af8b582337f42fefb8171f433af8e92eeac19a3c6",
+          "folderSha256": "d7631b8d77e63a2ee287bc35338f5645add4aed733cfe75eb1b5e7fb36ab0d63",
           "expectedMirrorOf": null
         },
         {
@@ -5299,7 +5299,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/marketing-video-production-mx",
           "destination": ".claude/skills/marketing-video-production-mx",
-          "folderSha256": "2f6406a7bd5ab62d978f2b4af8b582337f42fefb8171f433af8e92eeac19a3c6",
+          "folderSha256": "d7631b8d77e63a2ee287bc35338f5645add4aed733cfe75eb1b5e7fb36ab0d63",
           "expectedMirrorOf": "marketing-video-production-mx.codex",
           "install": "symlink"
         },
@@ -5308,7 +5308,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/marketing-video-production-mx",
           "destination": ".gemini/config/skills/marketing-video-production-mx",
-          "folderSha256": "2f6406a7bd5ab62d978f2b4af8b582337f42fefb8171f433af8e92eeac19a3c6",
+          "folderSha256": "d7631b8d77e63a2ee287bc35338f5645add4aed733cfe75eb1b5e7fb36ab0d63",
           "expectedMirrorOf": "marketing-video-production-mx.codex",
           "install": "symlink"
         }
@@ -5332,7 +5332,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/safe-campaigns-mx",
           "destination": ".agents/skills/safe-campaigns-mx",
-          "folderSha256": "fccecf90a5e077edf190e82c46caabc7fa6b30d655c5e5397dd2b1ce543999eb",
+          "folderSha256": "45dd7bd66eef1ef6073d02288665b040ecc162fb6c013afbe69f56d7f3fee018",
           "expectedMirrorOf": null
         },
         {
@@ -5340,7 +5340,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/safe-campaigns-mx",
           "destination": ".claude/skills/safe-campaigns-mx",
-          "folderSha256": "fccecf90a5e077edf190e82c46caabc7fa6b30d655c5e5397dd2b1ce543999eb",
+          "folderSha256": "45dd7bd66eef1ef6073d02288665b040ecc162fb6c013afbe69f56d7f3fee018",
           "expectedMirrorOf": "safe-campaigns-mx.codex",
           "install": "symlink"
         },
@@ -5349,7 +5349,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.26.0/skills/internal/safe-campaigns-mx",
           "destination": ".gemini/config/skills/safe-campaigns-mx",
-          "folderSha256": "fccecf90a5e077edf190e82c46caabc7fa6b30d655c5e5397dd2b1ce543999eb",
+          "folderSha256": "45dd7bd66eef1ef6073d02288665b040ecc162fb6c013afbe69f56d7f3fee018",
           "expectedMirrorOf": "safe-campaigns-mx.codex",
           "install": "symlink"
         }

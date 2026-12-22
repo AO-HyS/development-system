@@ -1,6 +1,6 @@
 ---
 name: safe-campaigns-mx
-description: Adquisición pagada y crecimiento orgánico seguro en México: optimización por conversión real, 4 UTMs, bloqueo a Pangle/Audience Network, reglas de paro por gasto y cero riesgo de bloqueo en redes.
+description: "Adquisición pagada y crecimiento orgánico seguro en México: optimización por conversión real, 4 UTMs, bloqueo a Pangle/Audience Network, reglas de paro por gasto y cero riesgo de bloqueo en redes."
 ---
 
 # Campañas y Crecimiento Autónomo Seguro en México (`safe-campaigns-mx`)
