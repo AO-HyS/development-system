@@ -20,22 +20,32 @@ const CASE = /^(pass|fail):\s*([A-Za-z][\w.-]*)\s+(\S[\s\S]*?)\s*=>\s*(\S[\s\S]*
 const FUNCIONAL = /^(pass|fail|no-alcanzado):\s*([A-Za-z][\w.-]*)\s+([^|=>\n]+?)\s*\|\s*(\S[\s\S]*?)\s*=>\s*(\S[\s\S]*)$/;
 const EVIDENCE = /^\S[\s\S]*?\s*=>\s*\S[\s\S]*$/;
 export const FUNCTIONAL_CUTOFF_ISO = "2026-12-18T17:30:00Z";
+export const AUTOR_CUTOFF_ISO = "2026-12-22T06:00:00Z";
 
 /**
- * Legacy pre-4.23.0 records without functional fields are accepted only when GitHub's authoritative
- * `comment.created_at` (and `comment.updated_at` when present) strictly predate the 4.23.0 cutoff.
- * Missing or invalid timestamps fail closed.
- * @param {string | undefined} commentAt @param {string | undefined} [commentUpdatedAt]
+ * Legacy pre-cutoff records are accepted only when GitHub's authoritative `comment.created_at` (and `comment.updated_at`
+ * when present) strictly predate `cutoffIso`. Missing or invalid timestamps fail closed.
+ * @param {string | undefined} commentAt @param {string | undefined} [commentUpdatedAt] @param {string} [cutoffIso]
  */
-export function isLegacyRegistroAllowed(commentAt, commentUpdatedAt) {
+function isBeforeCutoff(commentAt, commentUpdatedAt, cutoffIso = FUNCTIONAL_CUTOFF_ISO) {
   if (typeof commentAt !== "string") return false;
   const parsed = Date.parse(commentAt);
-  const cutoff = Date.parse(FUNCTIONAL_CUTOFF_ISO);
+  const cutoff = Date.parse(cutoffIso);
   if (!Number.isFinite(parsed) || parsed >= cutoff) return false;
   if (commentUpdatedAt === undefined) return true;
   if (typeof commentUpdatedAt !== "string") return false;
   const updated = Date.parse(commentUpdatedAt);
   return Number.isFinite(updated) && updated < cutoff;
+}
+
+/** @param {string | undefined} commentAt @param {string | undefined} [commentUpdatedAt] */
+export function isLegacyRegistroAllowed(commentAt, commentUpdatedAt) {
+  return isBeforeCutoff(commentAt, commentUpdatedAt, FUNCTIONAL_CUTOFF_ISO);
+}
+
+/** @param {string | undefined} commentAt @param {string | undefined} [commentUpdatedAt] */
+export function isLegacyAutorAllowed(commentAt, commentUpdatedAt) {
+  return isBeforeCutoff(commentAt, commentUpdatedAt, AUTOR_CUTOFF_ISO);
 }
 
 /**
@@ -75,17 +85,39 @@ function functionalOf(value) {
 }
 
 /**
+ * Normalizes a model label to its provider family (`codex`, `claude`, `gemini`, `deepseek`, `glm`, `devin`) or a
+ * stripped canonical identifier so equivalent names like `gpt-6.3-astra` and `Astra 6.3 xhigh` are recognized as the
+ * same author/reader family.
+ * @param {string} value
+ */
+function normalizeModelIdentity(value) {
+  const clean = value.trim().toLowerCase();
+  if (!clean) return "";
+  if (/\b(?:codex|astra|sol|terra|gpt-\d)\b/.test(clean)) return "family:codex";
+  if (/\b(?:claude|opus|sonnet|haiku|fable)\b/.test(clean)) return "family:claude";
+  if (/\b(?:gemini|neon|helium|hydrogen)\b/.test(clean)) return "family:gemini";
+  if (/\bdeepseek\b/.test(clean)) return "family:deepseek";
+  if (/\bglm\b/.test(clean)) return "family:glm";
+  if (/\b(?:devin|swe-2)\b/.test(clean)) return "family:devin";
+  return clean.replace(/\b(?:xhigh|high|medium|low|max)\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/**
  * The refusals that make a record meaningless, as Spanish sentences; empty when the record holds together. The same
  * checks run when a record is read back, so a comment written by hand cannot skip them.
- * @param {Registro} record @param {{legacyAllowed?: boolean}} [options] @returns {string[]}
+ * @param {Registro} record @param {{legacyAllowed?: boolean, autorLegacyAllowed?: boolean}} [options] @returns {string[]}
  */
 export function refusals(record, options = {}) {
   const legacyAllowed = options.legacyAllowed === true;
+  const autorLegacyAllowed = options.autorLegacyAllowed === true;
   /** @type {string[]} */
   const problems = [];
   for (const key of /** @type {const} */ (["sha", "entorno", "lector", "lectura"])) if (!String(record[key] ?? "").trim()) problems.push(`falta --${key}`);
   if (record.veredicto !== "sin-vivos" && record.veredicto !== "vivos") problems.push("--veredicto debe ser sin-vivos o vivos");
-  if (record.autor && record.lector.trim().toLowerCase() === record.autor.trim().toLowerCase()) problems.push(`el lector (${record.lector}) es el mismo modelo que escribió el cambio: la lectura debe ser independiente`);
+  if (!autorLegacyAllowed && !String(record.autor ?? "").trim()) problems.push("falta --autor (modelo que escribió el cambio): sin él no se comprueba la independencia");
+  const sameRaw = Boolean(record.autor) && record.lector.trim().toLowerCase() === String(record.autor).trim().toLowerCase();
+  const sameNormalized = !autorLegacyAllowed && Boolean(record.autor) && normalizeModelIdentity(record.lector) !== "" && normalizeModelIdentity(record.lector) === normalizeModelIdentity(String(record.autor));
+  if (sameRaw || sameNormalized) problems.push(`el lector (${record.lector}) es el mismo modelo o familia que escribió el cambio (${record.autor}): la lectura debe ser independiente`);
   if (record.veredicto === "sin-vivos" && record.vivos.length) problems.push("el veredicto es sin-vivos pero hay --vivo");
   if (record.veredicto === "vivos" && record.vivos.length === 0) problems.push("el veredicto es vivos pero no hay ningún --vivo");
   const vivos = new Set(record.vivos.map((item) => item.id));
@@ -153,7 +185,7 @@ export function refusals(record, options = {}) {
  * Whether a record is complete, and what is missing, in Spanish. A waived case is listed as «no alcanzado».
  * Functional `no-alcanzado` entries require explicit ID scoping via `--dispensa-id`; a waiver for a read case
  * never silently clears an unrelated functional check.
- * @param {Registro} record @param {{legacyAllowed?: boolean}} [options] @returns {Evaluacion}
+ * @param {Registro} record @param {{legacyAllowed?: boolean, autorLegacyAllowed?: boolean}} [options] @returns {Evaluacion}
  */
 export function evaluateRegistro(record, options = {}) {
   const faltas = refusals(record, options);
@@ -202,7 +234,10 @@ const normalizeActor = (actor) => actor.trim().toLowerCase().replace(/\s+/g, " "
 export function evaluateRegistroHistory(registros) {
   const newest = registros[0];
   if (!newest?.registro) throw new Error("evaluateRegistroHistory requiere un registro más nuevo válido");
-  const verdict = evaluateRegistro(newest.registro, { legacyAllowed: isLegacyRegistroAllowed(newest.at, newest.updatedAt) });
+  const verdict = evaluateRegistro(newest.registro, {
+    legacyAllowed: isLegacyRegistroAllowed(newest.at, newest.updatedAt),
+    autorLegacyAllowed: isLegacyAutorAllowed(newest.at, newest.updatedAt),
+  });
   /** @type {Map<string, Funcional>} */
   const currentById = new Map((newest.registro.funcionales ?? []).map((item) => [item.id, item]));
   /** @type {Map<string, string>} */
@@ -210,7 +245,10 @@ export function evaluateRegistroHistory(registros) {
   // Walk oldest-first so the earliest valid record defining an ID pins its actor and double-posting cannot launder a swap.
   for (const older of [...registros.slice(1)].reverse()) {
     if (!older.registro) continue;
-    if (refusals(older.registro, { legacyAllowed: isLegacyRegistroAllowed(older.at, older.updatedAt) }).length > 0) continue;
+    if (refusals(older.registro, {
+      legacyAllowed: isLegacyRegistroAllowed(older.at, older.updatedAt),
+      autorLegacyAllowed: isLegacyAutorAllowed(older.at, older.updatedAt),
+    }).length > 0) continue;
     for (const item of older.registro.funcionales ?? []) {
       if (!priorActors.has(item.id)) priorActors.set(item.id, item.actor);
     }

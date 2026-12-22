@@ -225,7 +225,8 @@ function loweredOnly(name, content) {
 
 /**
  * The first `contenido` rule a file triggers: one of its names is in the rule's `rutas` and the content matches the
- * pattern at the head (new name), or at the base (previous name of a rename, or the name of a removed file).
+ * pattern at the head (new name), or at the base (previous name of a rename, or any modified/removed file so deleting
+ * a guarded pattern like `requireAuth(` cannot downgrade a PR from crítico to normal).
  * @param {ContentRule[]} rules @param {ChangedFile} file @param {(name: string, side: "head" | "base") => string | null} content
  * @returns {Motivo | null}
  */
@@ -233,7 +234,7 @@ function contentHit(rules, file, content) {
   /** @type {[string, "head" | "base"][]} */
   const reads = [];
   if (file.status !== "removed") reads.push([file.filename, "head"]);
-  if (file.status === "removed") reads.push([file.filename, "base"]);
+  if (file.status !== "added") reads.push([file.filename, "base"]);
   if (file.previous_filename && file.previous_filename !== file.filename) reads.push([file.previous_filename, "base"]);
   for (const rule of rules) {
     const pattern = new RegExp(rule.patron, "m");

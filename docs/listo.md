@@ -11,7 +11,8 @@ leen de la punta de la rama base del PR, no del PR: un cambio no puede bajarse e
 archivo, todo es normal y `listo` lo avisa. En un movimiento cuentan el nombre nuevo y el anterior.
 
 - **Crítico**: algún archivo cae en `critico.rutas`, o en las `rutas` de una regla de `critico.contenido` y su
-  contenido coincide con el `patron` (por ejemplo, exporta una función pública del backend). También sube a crítico la
+  contenido coincide con el `patron` en la punta o en la base (así eliminar un candado como `requireAuth(` nunca degrada
+  el PR a normal). También sube a crítico la
   etiqueta `nivel:critico` (o `--subir critico`). Antes de fusionar: una lectura independiente, sus casos necesarios
   recorridos de verdad y un registro completo.
 - **Mecánico**: todos los archivos caen en `mecanico.rutas`, o están en `mecanico.soloBaja` y su JSON solo baja
@@ -68,8 +69,9 @@ un caso `pass`, ningún caso falló, incluye evidencia funcional real (`--funcio
 flujo/UI, o `--sin-funcional "<motivo>"` solo en cambios internos sin flujo observable) sin fallos ni actores previos
 omitidos del mismo PR, y cada `--no-alcanzado` está cubierto por `--dispensa "<palabras del dueño>"` (para un funcional
 `no-alcanzado` se exige además `--dispensa-id <id>` explícito, y cuando se pasa `--dispensa-id` la dispensa cubre solo
-esos IDs). Un caso dispensado sigue diciendo «no alcanzado»: no es un pase ni una aprobación de producción. Se rechaza
-un lector igual al autor, un caso cuyo id no está en `--necesario` y combinar `--funcional` con `--sin-funcional`.
+esos IDs). Un caso dispensado sigue diciendo «no alcanzado»: no es un pase ni una aprobación de producción. Se exige
+`--autor` (para comprobar independencia tras el corte de 4.26.0), se rechaza un lector igual al autor, un caso cuyo id
+no está en `--necesario` y combinar `--funcional` con `--sin-funcional`.
 Lectura por lote: `--lote <owner/repo> --prs 12,13,14` (un comentario por PR, cada uno en su punta; antes de publicar
 valida cada candidato contra el historial previo de ese PR con `evaluateRegistroHistory` y rechaza el lote completo si
 algún PR pierde un ID funcional previo o cambia su actor). `--sin-publicar`
@@ -95,7 +97,8 @@ development-system listo --produccion AO-HyS/the-barber-central
 ```
 
 Lee los PRs fusionados en `develop` cuyo commit de fusión está en `main...develop` y es posterior a `desde` de
-`config/niveles.json`. Cada PR normal o crítico necesita un registro completo de su última punta o de su commit de
+`config/niveles.json`, y comprueba que todo commit en la línea principal de `develop` pertenezca a un PR fusionado (sin
+pushes directos sin lectura). Cada PR normal o crítico necesita un registro completo de su última punta o de su commit de
 fusión; los mecánicos no. La punta de `develop` necesita `smoke` en `success`. Imprime lo pendiente agrupado por motivo
 y publica `listo para producción` (`success` solo sin pendientes; `--base` distinto de `main` solo se permite con
 `--sin-estado`). Pasar a producción sigue necesitando la respuesta

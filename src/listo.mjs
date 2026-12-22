@@ -619,6 +619,30 @@ export function listoProduccion(options) {
   const smokeMissing = smokeAplica && smoke !== "success";
   if (sinPr) byReason.set(sinPr, []);
   if (movidos.length) byReason.set(`la punta del PR no es ${short(headSha)}`, movidos);
+  // Every first-parent commit in `candidates` on `develop` must come from a merged PR in `pulls`: direct pushes or
+  // fast-forwards outside a PR would otherwise sit in `main...develop` unread and still turn production green.
+  if (!hotfix && candidates.length) {
+    const bySha = new Map(range.map((commit) => [String(commit.sha), commit]));
+    const inCandidates = new Set(candidates.map((commit) => String(commit.sha)));
+    const knownMergeShas = new Set(pulls.map((pull) => String(pull.merge_commit_sha ?? "")).filter(Boolean));
+    const knownPullNumbers = new Set(pulls.map((pull) => Number(pull.number)));
+    /** @type {string[]} */
+    const orphans = [];
+    /** @type {Set<string>} */
+    const visited = new Set();
+    let cursor = headSha;
+    while (cursor && inCandidates.has(cursor) && !visited.has(cursor)) {
+      visited.add(cursor);
+      const commit = bySha.get(cursor);
+      if (!knownMergeShas.has(cursor)) {
+        const owners = ghList(`${api}/commits/${cursor}/pulls?per_page=100`);
+        const covered = owners.some((pull) => pull.merged_at && pull.base?.ref === headBranch && knownPullNumbers.has(Number(pull.number)));
+        if (!covered) orphans.push(short(cursor));
+      }
+      cursor = String(commit?.parents?.[0]?.sha ?? "");
+    }
+    if (orphans.length) byReason.set(`commits sin PR en ${headBranch}: ${orphans.slice(0, 5).join(", ")}${orphans.length > 5 ? ` (+${orphans.length - 5})` : ""}`, []);
+  }
   // The branch can move while the PRs are read: a status is only published on the SHA that is still the head.
   const finalSha = String(ghJson(`${api}/commits/${encodeURIComponent(headBranch)}`).sha);
   if (finalSha !== headSha) byReason.set(`${headBranch} se movió a ${short(finalSha)} durante la comprobación`, []);
