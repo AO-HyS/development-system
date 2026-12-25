@@ -383,7 +383,8 @@ const COMMON_OPTIONS = "[--home <dir>] [--json]";
 const PROGRESS_USAGE = "<owner/repo#number | PR URL>... [--home <dir>] [--json] (facts only: GitHub state, gate step, Sol rounds, recorded evidence; unread = desconocido)";
 const LISTO_USAGE = "<owner/repo#n> [--subir critico] [--sin-estado] [--niveles <draft.json>] [--repo <checkout>] [--home <dir>] [--json] | --produccion <owner/repo> [--base main] [--head develop] [--sin-estado] [--niveles <draft.json>] [--json] (4.4.0: level, checks, smoke, record and cycle time; publishes «listo para fusionar» / «listo para producción» on the exact head; exit 0 listo, 1 falta)";
 const REGISTRO_USAGE = "<owner/repo#n> --sha <head> | --lote <owner/repo> --prs 12,13; --entorno <url|local> --lector <model> --lectura <thread> --veredicto sin-vivos|vivos [--vivo \"V1: …\"]... [--cerrado \"V1: <fix>\"]... [--cubre codex:<id>]... [--necesario \"N1: <case>\"]... [--caso \"pass|fail: N1 <tried> => <observed>\"]... [--no-alcanzado \"N2: <why>\"]... (--funcional \"pass|fail|no-alcanzado: F1 <actor> | <flow & break-it> => <observed>\"... | --sin-funcional \"<reason>\") [--video <mp4>]... [--dispensa \"<owner's words>\" [--dispensa-id <id>]...] [--autor <model>] [--sin-publicar] [--json] (the read and functional verification record, a PR comment)";
-const VIDEO_CHECK_USAGE = "<archivo.mp4> [--label <texto>] [--allow-silent] [--json] (4.24.0: validates h264, yuv420p, faststart, fps<=120, AAC audio and prints inline T3 Markdown embed ![label](/abs/path.mp4))";
+const VIDEO_CHECK_USAGE = "<archivo.mp4> [--label <texto>] [--allow-silent] [--strict] [--max-freeze <s>] [--max-silence <s>] [--max-av-delta <ms>] [--expect-fps <n>] [--json] (validates h264/yuv420p/faststart/fps/AAC + strict black/freeze/silence/loudness gates and prints inline T3 embed)";
+const VIDEO_TOUR_USAGE = "init <slug> | lint <tour.json> | build <tour.json> [--output <mp4>] [--solo-flujo <flow>] [--capitulos <a,b>] [--solo-capitulo <id>] [--fps 30|60] | chapters <report.json> [--home <dir>] [--json]";
 const SMOKE_USAGE = "--base <url> [--repo <checkout>] [--flujo <flow.json>] [--sin-estado] [--home <dir>] [--json] (QuickE2E smoke; publishes the `smoke` status on a clean HEAD; never blocks develop)";
 
 const GOVERNANCE_INPUT = "[--home <abs dir>] [--run <id>] (--input <file> | --input-json <json>) [--json]";
@@ -485,6 +486,7 @@ const COMMAND_TABLE = [
   ["listo", LISTO_USAGE],
   ["registro", REGISTRO_USAGE],
   ["video-check", VIDEO_CHECK_USAGE],
+  ["video-tour", VIDEO_TOUR_USAGE],
   ["ruta", "--tarea explorar|mecanico|logica|navegar|visual|revision [--autor codex|astra|claude|neon|opus] [--riesgo] [--separable [--paralelo]] [--directo <s> --delegado <s> --fuente <ref>] [--interrumpido] [--json]"],
   ["contexto", "[--repo <dir>] [--home <dir>] [--executor <huellas.json>] [--hilo <id> [--ejecucion <n>]] [--json]"],
   ["cobertura", "--base <mapa.json> --actual <mapa.json> [--revision <sha> --entorno <nombre>] [--archivo <ruta>]... [--json]"],
@@ -703,6 +705,7 @@ async function runCommand(argv) {
   if (argv[0] === "listo") return (await import("./listo.mjs")).runListoCommand(argv.slice(1));
   if (argv[0] === "registro") return (await import("./registro.mjs")).runRegistroCommand(argv.slice(1));
   if (argv[0] === "video-check") return (await import("./video-check.mjs")).runVideoCheckCommand(argv.slice(1));
+  if (argv[0] === "video-tour") return (await import("./video-tour.mjs")).runVideoTourCommand(argv.slice(1));
   if (argv[0] === "ruta") return (await import("./ruta.mjs")).runRutaCommand(argv.slice(1));
   if (argv[0] === "contexto") return (await import("./contexto.mjs")).runContextoCommand(argv.slice(1));
   if (argv[0] === "cobertura") return (await import("./cobertura.mjs")).runCoberturaCommand(argv.slice(1));
