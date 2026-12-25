@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import path from "node:path";
+import { runStrictVideoProbes } from "./video-strict-probes.mjs";
 
 const DEFAULT_MAX_FPS = 120;
 const BOX_HEADER_BYTES = 8;
@@ -14,6 +15,11 @@ const EXTENDED_HEADER_BYTES = 16;
  *   allowSilent?: boolean,
  *   label?: string,
  *   maxFps?: number,
+ *   strict?: boolean,
+ *   maxFreezeSec?: number,
+ *   maxSilenceSec?: number,
+ *   maxAvDeltaMs?: number,
+ *   expectFps?: number,
  * }} VideoCheckOptions
  */
 
@@ -33,6 +39,8 @@ const EXTENDED_HEADER_BYTES = 16;
  *   audioCodec: string | null,
  *   audioChannels: number,
  *   faststart: boolean,
+ *   strict: boolean,
+ *   strictMetrics: import("./video-strict-probes.mjs").StrictProbeResult | null,
  *   markdownEmbed: string | null,
  *   problems: string[],
  *   remuxHint: string | null,
@@ -159,6 +167,7 @@ function inspectMp4Faststart(filePath, fileSize) {
  */
 export function checkVideo(filePath, options = {}) {
   const allowSilent = options.allowSilent === true;
+  const strict = options.strict === true;
   const maxFps = typeof options.maxFps === "number" && Number.isFinite(options.maxFps) && options.maxFps > 0
     ? options.maxFps
     : DEFAULT_MAX_FPS;
@@ -180,16 +189,26 @@ export function checkVideo(filePath, options = {}) {
   let width = 0;
   let height = 0;
   let fps = 0;
+  /** @type {number | null} */
+  let avgFpsVal = null;
+  /** @type {number | null} */
+  let rFpsVal = null;
+  /** @type {number | null} */
+  let videoDurationSec = null;
+  /** @type {number | null} */
+  let audioDurationSec = null;
   let hasAudio = false;
   /** @type {string | null} */
   let audioCodec = null;
   let audioChannels = 0;
   let faststart = false;
+  /** @type {import("./video-strict-probes.mjs").StrictProbeResult | null} */
+  let strictMetrics = null;
 
   /** @returns {VideoCheckResult} */
   const finalize = () => {
     const ok = problems.length === 0;
-    const needsRemux = !ok && bytes > 0 && problems.some((item) => /h264|yuv420p|faststart|frame_rate|audio/i.test(item));
+    const needsRemux = !ok && bytes > 0 && problems.some((item) => /h264|yuv420p|faststart|frame_rate|audio|fps variable/i.test(item));
     const remuxHint = needsRemux
       ? `ffmpeg -n -i "${absolutePath}" -c:v libx264 -pix_fmt yuv420p -r 30 -c:a aac -ac 1 -movflags +faststart "${absolutePath.replace(/\.mp4$/i, "")}-fixed.mp4"`
       : null;
@@ -208,6 +227,8 @@ export function checkVideo(filePath, options = {}) {
       audioCodec,
       audioChannels,
       faststart,
+      strict,
+      strictMetrics,
       markdownEmbed: ok ? `![${label}](${absolutePath})` : null,
       problems,
       remuxHint,
@@ -285,6 +306,10 @@ export function checkVideo(filePath, options = {}) {
 
     const avgFps = parseRational(videoStream.avg_frame_rate);
     const rFps = parseRational(videoStream.r_frame_rate);
+    avgFpsVal = avgFps;
+    rFpsVal = rFps;
+    const rawVideoDur = Number(videoStream.duration ?? NaN);
+    if (Number.isFinite(rawVideoDur) && rawVideoDur > 0) videoDurationSec = round3(rawVideoDur);
     const chosenFps = avgFps ?? rFps;
     fps = chosenFps !== null ? round3(chosenFps) : 0;
 
@@ -306,39 +331,75 @@ export function checkVideo(filePath, options = {}) {
     audioChannels = typeof audioStream.channels === "number" && Number.isFinite(audioStream.channels)
       ? audioStream.channels
       : 0;
+    const rawAudioDur = Number(audioStream.duration ?? NaN);
+    if (Number.isFinite(rawAudioDur) && rawAudioDur > 0) audioDurationSec = round3(rawAudioDur);
   }
 
   if (!allowSilent && !aacStream) {
     problems.push("sin pista de audio AAC");
   }
 
+  if (strict && videoStream && durationSec > 0) {
+    strictMetrics = runStrictVideoProbes(absolutePath, {
+      durationSec,
+      videoDurationSec,
+      audioDurationSec,
+      avgFps: avgFpsVal,
+      rFps: rFpsVal,
+      hasAudio,
+      allowSilent,
+      maxFreezeSec: options.maxFreezeSec,
+      maxSilenceSec: options.maxSilenceSec,
+      maxAvDeltaMs: options.maxAvDeltaMs,
+      expectFps: options.expectFps,
+    });
+    problems.push(...strictMetrics.problems);
+  }
+
   return finalize();
 }
 
 /**
- * Parse CLI arguments for `video-check`: `<path> [--label <text>] [--allow-silent] [--json]`.
+ * Parse positive numeric CLI option.
+ * @param {string} flag
+ * @param {string | undefined} raw
+ */
+function parsePositiveNumber(flag, raw) {
+  if (raw === undefined || raw.startsWith("--")) throw new Error(`${flag} necesita un número positivo`);
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) throw new Error(`${flag} debe ser > 0 (recibido: ${raw})`);
+  return parsed;
+}
+
+/**
+ * Parse CLI arguments for `video-check`:
+ * `<path> [--label <text>] [--allow-silent] [--strict] [--max-freeze <sec>] [--max-silence <sec>] [--max-av-delta <ms>] [--expect-fps <n>] [--json]`.
  * @param {string[]} argv
- * @returns {{ path: string, label?: string, allowSilent: boolean, json: boolean }}
  */
 export function parseVideoCheckArgs(argv) {
-  /** @type {{ path?: string, label?: string, allowSilent: boolean, json: boolean }} */
-  const options = { allowSilent: false, json: false };
+  /** @type {{ path?: string, label?: string, allowSilent: boolean, strict: boolean, maxFreezeSec?: number, maxSilenceSec?: number, maxAvDeltaMs?: number, expectFps?: number, json: boolean }} */
+  const options = { allowSilent: false, strict: false, json: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") { options.json = true; continue; }
     if (arg === "--allow-silent") { options.allowSilent = true; continue; }
+    if (arg === "--strict") { options.strict = true; continue; }
     if (arg === "--label") {
       const value = argv[++index];
       if (value === undefined || value.startsWith("--")) throw new Error("--label necesita un valor");
       options.label = value;
       continue;
     }
+    if (arg === "--max-freeze") { options.maxFreezeSec = parsePositiveNumber(arg, argv[++index]); continue; }
+    if (arg === "--max-silence") { options.maxSilenceSec = parsePositiveNumber(arg, argv[++index]); continue; }
+    if (arg === "--max-av-delta") { options.maxAvDeltaMs = parsePositiveNumber(arg, argv[++index]); continue; }
+    if (arg === "--expect-fps") { options.expectFps = parsePositiveNumber(arg, argv[++index]); continue; }
     if (arg.startsWith("--")) throw new Error(`opción desconocida para video-check: ${arg}`);
     if (options.path !== undefined) throw new Error(`argumento posicional extra para video-check: ${arg}`);
     options.path = arg;
   }
-  if (!options.path) throw new Error("falta <path>: development-system video-check <archivo.mp4> [--label <texto>] [--allow-silent] [--json]");
-  return /** @type {{ path: string, label?: string, allowSilent: boolean, json: boolean }} */ (options);
+  if (!options.path) throw new Error("falta <path>: development-system video-check <archivo.mp4> [--label <texto>] [--allow-silent] [--strict] [--json]");
+  return /** @type {{ path: string, label?: string, allowSilent: boolean, strict: boolean, maxFreezeSec?: number, maxSilenceSec?: number, maxAvDeltaMs?: number, expectFps?: number, json: boolean }} */ (options);
 }
 
 /**
@@ -348,12 +409,26 @@ export function parseVideoCheckArgs(argv) {
  */
 export function runVideoCheckCommand(argv) {
   const options = parseVideoCheckArgs(argv);
-  const result = checkVideo(options.path, { allowSilent: options.allowSilent, label: options.label });
+  const result = checkVideo(options.path, {
+    allowSilent: options.allowSilent,
+    label: options.label,
+    strict: options.strict,
+    maxFreezeSec: options.maxFreezeSec,
+    maxSilenceSec: options.maxSilenceSec,
+    maxAvDeltaMs: options.maxAvDeltaMs,
+    expectFps: options.expectFps,
+  });
   const lines = [
-    `video-check ${result.ok ? "PASA" : "NO PASA"}: ${result.path}`,
+    `video-check${result.strict ? " --strict" : ""} ${result.ok ? "PASA" : "NO PASA"}: ${result.path}`,
     `  ${result.width}x${result.height} @ ${result.fps} fps | ${result.codec ?? "n/a"} / ${result.pixFmt ?? "n/a"} | ${result.durationSec}s | ${result.bytes} bytes | faststart=${result.faststart}`,
     `  audio: ${result.hasAudio ? `${result.audioCodec ?? "n/a"} (${result.audioChannels}ch)` : "ninguno"}`,
   ];
+  if (result.strictMetrics) {
+    const m = result.strictMetrics;
+    lines.push(
+      `  strict: black=${m.blackSpans.length} | freeze=${m.freezeSpans.length} | silence=${m.silenceSpans.length} | loudness=${m.integratedLufs ?? "n/a"} LUFS | peak=${m.truePeakDbtp ?? "n/a"} dBTP | avDelta=${m.avDeltaMs ?? "n/a"}ms`,
+    );
+  }
   if (result.markdownEmbed) lines.push(`  embed T3: ${result.markdownEmbed}`);
   for (const problem of result.problems) lines.push(`  - ${problem}`);
   if (result.remuxHint) lines.push(`  fix: ${result.remuxHint}`);
