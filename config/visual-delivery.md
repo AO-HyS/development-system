@@ -12,10 +12,11 @@ One self-contained closing in the owner's language (short lines, no tables, max
 
 Reading, merging, types, HTTP 200 or clean console alone = «sin verificar».
 Use `html_preview` + `html_render` for charts/comparisons.
-**Video on demand only:** record ONLY when asked («hazme un video»); narrate
-live app with Gemini voice (`GEMINI_API_KEY`), pass `development-system
-video-check` (h264/yuv420p/faststart/fps<=120/AAC), run fast multimodal
-cross-review (frames + audio), and embed inline in T3 via `![label](/abs/path.mp4)`
-(never `file://`). Only on explicit audio request («hazme un audio», «dame un
-audio», «agrega una grabación») run the private Drive audio flow in
-`in-your-own-words` and keep the written answer.
+**Video on demand only:** record ONLY when asked («hazme un video»); for
+shareable full-app (or single-flow) tours use `product-tour-video` +
+`development-system video-tour` (external tone, cached Gemini TTS, live beat
+asserts, `video-check --strict` + chunked multimodal cross-review on the final
+MP4) and embed inline in T3 via `![label](/abs/path.mp4)` (never `file://`).
+Only on explicit audio request («hazme un audio», «dame un audio», «agrega una
+grabación») run the private Drive audio flow in `in-your-own-words` and keep
+the written answer.
