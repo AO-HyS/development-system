@@ -291,13 +291,13 @@ export function lintTourObject(raw, baseDir) {
     if (surface === "web" && !startUrl) {
       issues.push({ chapterId: id, beatId: null, severity: "error", rule: "chapter.startUrl", message: "Los capítulos web requieren startUrl" });
     }
-    if (surface !== "web" && !clip && (!captureCommand || captureCommand.length === 0)) {
+    if (surface !== "web" && !clip) {
       issues.push({
         chapterId: id,
         beatId: null,
         severity: "error",
-        rule: "chapter.source",
-        message: `Capítulo ${surface} requiere clip o captureCommand`,
+        rule: "chapter.clip",
+        message: `Capítulo ${surface} requiere la ruta de salida clip (aunque use captureCommand)`,
       });
     }
     if (clip && !existsSync(clip) && (!captureCommand || captureCommand.length === 0)) {

@@ -40,7 +40,7 @@ export class CdpClient {
   constructor(wsUrl) {
     this.wsUrl = wsUrl;
     this.nextId = 1;
-    /** @type {Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>} */
+    /** @type {Map<number, { resolve: (v: any) => void, reject: (e: Error) => void, timer: ReturnType<typeof setTimeout> }>} */
     this.pending = new Map();
     /** @type {Map<string, Set<(params: any) => void>>} */
     this.listeners = new Map();
@@ -52,13 +52,29 @@ export class CdpClient {
     await new Promise((resolve, reject) => {
       const ws = new WebSocket(this.wsUrl);
       this.ws = ws;
-      ws.addEventListener("open", () => resolve(undefined));
-      ws.addEventListener("error", (ev) => reject(new Error(`Error WebSocket CDP: ${String(ev)}`)));
+      let opened = false;
+      const failAllPending = (/** @type {string} */ reason) => {
+        for (const [id, slot] of this.pending.entries()) {
+          clearTimeout(slot.timer);
+          slot.reject(new Error(reason));
+          this.pending.delete(id);
+        }
+      };
+      ws.addEventListener("open", () => { opened = true; resolve(undefined); });
+      ws.addEventListener("error", (ev) => {
+        const msg = `Error WebSocket CDP: ${String(ev)}`;
+        failAllPending(msg);
+        if (!opened) reject(new Error(msg));
+      });
+      ws.addEventListener("close", () => {
+        failAllPending("Conexión CDP cerrada inesperadamente");
+      });
       ws.addEventListener("message", (ev) => {
         const msg = JSON.parse(String(ev.data));
         if (typeof msg.id === "number") {
           const slot = this.pending.get(msg.id);
           if (!slot) return;
+          clearTimeout(slot.timer);
           this.pending.delete(msg.id);
           if (msg.error) slot.reject(new Error(`CDP ${msg.error.message ?? JSON.stringify(msg.error)}`));
           else slot.resolve(msg.result);
@@ -70,15 +86,25 @@ export class CdpClient {
     });
   }
 
-  /** @param {string} method @param {Record<string, unknown>} [params] */
-  send(method, params = {}) {
+  /** @param {string} method @param {Record<string, unknown>} [params] @param {number} [timeoutMs] */
+  send(method, params = {}, timeoutMs = 30_000) {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error(`CDP cerrado al enviar ${method}`));
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws?.send(JSON.stringify({ id, method, params }));
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`Tiempo agotado (${timeoutMs} ms) esperando respuesta CDP de ${method}`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      try {
+        this.ws?.send(JSON.stringify({ id, method, params }));
+      } catch (error) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
     });
   }
 
@@ -136,35 +162,10 @@ export async function launchChromeCdp(viewport) {
   }
 
   const proc = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] });
-  let stderr = "";
-  const wsBrowserUrl = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`Chrome CDP no abrió en 15s: ${stderr.slice(-300)}`)), 15_000);
-    proc.stderr?.on("data", (chunk) => {
-      stderr += String(chunk);
-      const match = /DevTools listening on (ws:\/\/[^\s]+)/.exec(stderr);
-      if (match) {
-        clearTimeout(timer);
-        resolve(match[1]);
-      }
-    });
-    proc.once("exit", (code) => {
-      clearTimeout(timer);
-      reject(new Error(`Chrome salió prematuramente (${code}): ${stderr.slice(-300)}`));
-    });
-  });
-
-  const baseHttp = String(wsBrowserUrl).replace(/^ws:/, "http:").replace(/\/devtools\/browser\/.*$/, "");
-  /** @type {any[]} */
-  const targets = await (await fetch(`${baseHttp}/json/list`)).json();
-  const pageTarget = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-  if (!pageTarget?.webSocketDebuggerUrl) {
-    throw new Error("Chrome CDP no expuso pestaña de página");
-  }
-  const client = new CdpClient(pageTarget.webSocketDebuggerUrl);
-  await client.connect();
-
+  /** @type {CdpClient | null} */
+  let client = null;
   const cleanup = () => {
-    client.close();
+    client?.close();
     const removeProfile = () => {
       try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* best effort */ }
     };
@@ -175,7 +176,39 @@ export async function launchChromeCdp(viewport) {
       removeProfile();
     }, 1200).unref();
   };
-  return { client, cleanup };
+
+  try {
+    let stderr = "";
+    const wsBrowserUrl = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Chrome CDP no abrió en 15s: ${stderr.slice(-300)}`)), 15_000);
+      proc.stderr?.on("data", (chunk) => {
+        stderr += String(chunk);
+        const match = /DevTools listening on (ws:\/\/[^\s]+)/.exec(stderr);
+        if (match) {
+          clearTimeout(timer);
+          resolve(match[1]);
+        }
+      });
+      proc.once("exit", (code) => {
+        clearTimeout(timer);
+        reject(new Error(`Chrome salió prematuramente (${code}): ${stderr.slice(-300)}`));
+      });
+    });
+
+    const baseHttp = String(wsBrowserUrl).replace(/^ws:/, "http:").replace(/\/devtools\/browser\/.*$/, "");
+    /** @type {any[]} */
+    const targets = await (await fetch(`${baseHttp}/json/list`)).json();
+    const pageTarget = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+    if (!pageTarget?.webSocketDebuggerUrl) {
+      throw new Error("Chrome CDP no expuso pestaña de página");
+    }
+    client = new CdpClient(pageTarget.webSocketDebuggerUrl);
+    await client.connect();
+    return { client, cleanup };
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 /**
@@ -281,23 +314,29 @@ export async function runBrowserAction(cdp, action) {
     return;
   }
   if (action.type === "click" || action.type === "hover" || action.type === "fill" || action.type === "type") {
-    const box = await cdp.evalJson(`(() => {
+    const locateExpr = `(async () => {
       const sel = ${JSON.stringify(action.selector ?? null)};
       const txt = ${JSON.stringify(action.text ?? null)};
       let el = sel ? document.querySelector(sel) : null;
       if (!el && txt) {
         const nodes = [...document.querySelectorAll('a,button,[role="button"],[role="tab"],[role="radio"],label,input,textarea')];
-        el = nodes.find(n => (n.textContent || n.getAttribute('aria-label') || '').trim().includes(txt)) || null;
+        el = nodes.find(n => {
+          const r = n.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && (n.textContent || n.getAttribute('aria-label') || '').trim().includes(txt);
+        }) || null;
       }
       if (!el) return null;
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return null;
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, found: true };
-    })()`);
+    })()`;
+    const box = await cdp.evalJson(locateExpr);
     if (!box?.found) {
-      throw new Error(`No se encontró elemento para ${action.type} (${action.selector ?? action.text ?? "sin selector"})`);
+      throw new Error(`No se encontró elemento visible para ${action.type} (${action.selector ?? action.text ?? "sin selector"})`);
     }
-    await sleep(180);
+    await sleep(160);
     await cdp.evalJson(`(async () => {
       let ptr = document.getElementById('__ds_tour_cursor');
       if (!ptr) {
@@ -331,7 +370,8 @@ export async function runBrowserAction(cdp, action) {
         requestAnimationFrame(step);
       });
     })()`);
-    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y });
+    const freshBox = (await cdp.evalJson(locateExpr)) ?? box;
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: freshBox.x, y: freshBox.y });
     if (action.type === "hover") {
       await sleep(action.ms ?? 450);
       return;
@@ -343,9 +383,9 @@ export async function runBrowserAction(cdp, action) {
         setTimeout(() => { ptr.style.transform = 'translate(-50%, -50%) scale(1)'; }, 140);
       }
     })()`).catch(() => {});
-    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: box.x, y: box.y, button: "left", clickCount: 1 });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: freshBox.x, y: freshBox.y, button: "left", clickCount: 1 });
     await sleep(50);
-    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: box.x, y: box.y, button: "left", clickCount: 1 });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: freshBox.x, y: freshBox.y, button: "left", clickCount: 1 });
     if (action.type === "click") {
       await sleep(action.ms ?? 400);
       return;

@@ -1,6 +1,7 @@
 // @ts-check
 // CLI entry point for `development-system video-tour` (init | lint | build | chapters).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { checkVideo } from "./video-check.mjs";
@@ -13,6 +14,39 @@ export const VIDEO_TOUR_USAGE =
   "init <slug> [--home <dir>] [--json] | lint <tour.json> [--json] | " +
   "build <tour.json> [--output <mp4>] [--solo-flujo <flow>] [--capitulos <a,b>] [--solo-capitulo <id>] [--fps 30|60] [--skip-strict] [--home <dir>] [--json] | " +
   "chapters <report.json> [--json]";
+
+/**
+ * Compute deterministic fingerprint for a chapter so `--solo-capitulo` never reuses
+ * stale video when narration, audience, visual config, actions, or external clip changed.
+ * @param {import("./video-tour-schema.mjs").NormalizedTourSpec} spec
+ * @param {import("./video-tour-schema.mjs").TourChapter} chapter
+ */
+function chapterFingerprint(spec, chapter) {
+  let clipStat = null;
+  if (chapter.clip && existsSync(chapter.clip)) {
+    const st = statSync(chapter.clip);
+    clipStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
+  }
+  return createHash("sha256")
+    .update(JSON.stringify({
+      v: 1,
+      app: {
+        audience: spec.app.audience,
+        voice: spec.app.voice,
+        ttsModel: spec.app.ttsModel,
+        fps: spec.app.fps,
+        width: spec.app.width,
+        height: spec.app.height,
+        theme: spec.app.theme,
+        bgColor: spec.app.bgColor,
+        inkColor: spec.app.inkColor,
+        accentColor: spec.app.accentColor,
+      },
+      chapter,
+      clipStat,
+    }))
+    .digest("hex");
+}
 
 /** @param {string} home */
 function toursRoot(home) {
@@ -165,24 +199,26 @@ async function runBuild(opts) {
   for (const chapter of selected) {
     const existingRaw = path.join(workDir, `${chapter.id}-raw.mp4`);
     const existingMeta = path.join(workDir, `${chapter.id}-meta.json`);
+    const fingerprint = chapterFingerprint(spec, chapter);
+    let cachedMeta = null;
+    if (existsSync(existingMeta)) {
+      try { cachedMeta = JSON.parse(readFileSync(existingMeta, "utf8")); } catch { /* noop */ }
+    }
     const shouldReuse = Boolean(
       opts.onlyRecaptureChapter &&
       chapter.id !== opts.onlyRecaptureChapter &&
-      existsSync(existingRaw),
+      existsSync(existingRaw) &&
+      cachedMeta?.fingerprint === fingerprint,
     );
 
     if (shouldReuse) {
-      let cachedBeats = [];
-      if (existsSync(existingMeta)) {
-        try { cachedBeats = JSON.parse(readFileSync(existingMeta, "utf8")).beats ?? []; } catch { /* noop */ }
-      }
       builtChapters.push({
         chapter,
         videoPath: existingRaw,
         durationSec: probeDurationSec(existingRaw),
         reused: true,
         ttsCacheHits: chapter.beats.length,
-        beats: cachedBeats,
+        beats: Array.isArray(cachedMeta?.beats) ? cachedMeta.beats : [],
       });
       continue;
     }
@@ -203,7 +239,7 @@ async function runBuild(opts) {
 
     writeFileSync(
       existingMeta,
-      JSON.stringify({ chapterId: chapter.id, durationSec: captured.durationSec, rawFrames: captured.rawFrames, beats: captured.beats }, null, 2) + "\n",
+      JSON.stringify({ chapterId: chapter.id, fingerprint, durationSec: captured.durationSec, rawFrames: captured.rawFrames, beats: captured.beats }, null, 2) + "\n",
     );
 
     builtChapters.push({
@@ -343,9 +379,19 @@ export async function runVideoTourCommand(argv) {
       if (n !== 30 && n !== 60) throw new Error("--fps debe ser 30 o 60");
       fpsOverride = /** @type {30 | 60} */ (n);
     }
-    const chapterIds = opts.capitulos
-      ? opts.capitulos.split(",").map((s) => s.trim()).filter(Boolean)
-      : undefined;
+    let chapterIds;
+    if (opts.capitulos !== undefined) {
+      chapterIds = opts.capitulos.split(",").map((s) => s.trim()).filter(Boolean);
+      if (chapterIds.length === 0) {
+        throw new Error("--capitulos requiere al menos un ID de capítulo válido");
+      }
+    }
+    if (opts["solo-flujo"] !== undefined && opts["solo-flujo"].trim().length === 0) {
+      throw new Error("--solo-flujo requiere un ID de flujo no vacío");
+    }
+    if (opts["solo-capitulo"] !== undefined && opts["solo-capitulo"].trim().length === 0) {
+      throw new Error("--solo-capitulo requiere un ID de capítulo no vacío");
+    }
     return runBuild({
       specPath: positional[0],
       outputPath: opts.output,

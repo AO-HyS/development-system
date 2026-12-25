@@ -165,12 +165,13 @@ export async function captureWebChapter(opts) {
       timeoutMs: 25_000,
     });
 
+    const startWallMs = Date.now();
     client.on("Page.screencastFrame", (params) => {
       const idx = frameIndex++;
       const file = path.join(framesDir, `f-${String(idx).padStart(6, "0")}.jpg`);
       writeFileSync(file, Buffer.from(params.data, "base64"));
-      const tsSec = typeof params.metadata?.timestamp === "number" ? params.metadata.timestamp : Date.now() / 1000;
-      frames.push({ file, tsSec });
+      const relSec = Math.max(0, (Date.now() - startWallMs) / 1000);
+      frames.push({ file, tsSec: relSec });
       client.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
     });
 
@@ -182,7 +183,6 @@ export async function captureWebChapter(opts) {
       everyNthFrame: 1,
     });
 
-    const startWallMs = Date.now();
     await client.evalJson("(() => { window.scrollBy(0, 1); window.scrollBy(0, -1); return true; })()");
     await sleep(180);
 
@@ -268,21 +268,29 @@ export async function captureWebChapter(opts) {
 
     const concatPath = path.join(workDir, `${chapter.id}-frames.ffconcat`);
     const lines = ["ffconcat version 1.0"];
-    let covered = 0;
-    for (let i = 0; i < frames.length; i += 1) {
-      const nextDur = i < frames.length - 1
-        ? Math.max(0.016, frames[i + 1].tsSec - frames[i].tsSec)
-        : Math.max(0.05, totalWallSec - covered);
-      covered += nextDur;
-      lines.push(`file '${frames[i].file.replaceAll("'", "'\\''")}'`);
-      lines.push(`duration ${nextDur.toFixed(6)}`);
+    const finalDur = Math.max(totalWallSec, beatTelemetry[beatTelemetry.length - 1]?.endSec ?? totalWallSec);
+    // Keep strictly monotonic wall-clock relative timestamps locked to the audio beat clock.
+    /** @type {Array<{ file: string, tsSec: number }>} */
+    const timeline = [];
+    for (const frame of frames) {
+      const ts = Math.min(finalDur, Math.max(0, frame.tsSec));
+      if (timeline.length === 0 || ts - timeline[timeline.length - 1].tsSec >= 0.004) {
+        timeline.push({ file: frame.file, tsSec: ts });
+      }
     }
-    lines.push(`file '${frames[frames.length - 1].file.replaceAll("'", "'\\''")}'`);
+    if (timeline.length === 0) timeline.push(frames[0]);
+    for (let i = 0; i < timeline.length; i += 1) {
+      const currStart = i === 0 ? 0 : timeline[i].tsSec;
+      const nextStart = i < timeline.length - 1 ? timeline[i + 1].tsSec : finalDur;
+      const dur = Math.max(0.001, nextStart - currStart);
+      lines.push(`file '${timeline[i].file.replaceAll("'", "'\\''")}'`);
+      lines.push(`duration ${dur.toFixed(6)}`);
+    }
+    lines.push(`file '${timeline[timeline.length - 1].file.replaceAll("'", "'\\''")}'`);
     writeFileSync(concatPath, `${lines.join("\n")}\n`);
 
     const syncedAudio = path.join(workDir, `${chapter.id}-synced.wav`);
     const chapterVideo = path.join(workDir, `${chapter.id}-raw.mp4`);
-    const finalDur = Math.max(totalWallSec, beatTelemetry[beatTelemetry.length - 1]?.endSec ?? totalWallSec);
     buildSyncedChapterAudio({
       chapterId: chapter.id,
       beatSegments: audioSegments,
