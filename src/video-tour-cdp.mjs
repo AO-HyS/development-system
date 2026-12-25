@@ -162,6 +162,8 @@ export async function launchChromeCdp(viewport) {
   }
 
   const proc = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] });
+  let exited = false;
+  proc.once("exit", () => { exited = true; });
   /** @type {CdpClient | null} */
   let client = null;
   const cleanup = () => {
@@ -169,6 +171,10 @@ export async function launchChromeCdp(viewport) {
     const removeProfile = () => {
       try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* best effort */ }
     };
+    if (exited || proc.exitCode !== null || proc.signalCode !== null) {
+      removeProfile();
+      return;
+    }
     proc.once("exit", removeProfile);
     try { proc.kill("SIGTERM"); } catch { /* noop */ }
     setTimeout(() => {
@@ -188,6 +194,10 @@ export async function launchChromeCdp(viewport) {
           clearTimeout(timer);
           resolve(match[1]);
         }
+      });
+      proc.once("error", (err) => {
+        clearTimeout(timer);
+        reject(new Error(`No se pudo ejecutar Chrome (${bin}): ${err.message}`));
       });
       proc.once("exit", (code) => {
         clearTimeout(timer);
@@ -370,7 +380,10 @@ export async function runBrowserAction(cdp, action) {
         requestAnimationFrame(step);
       });
     })()`);
-    const freshBox = (await cdp.evalJson(locateExpr)) ?? box;
+    const freshBox = await cdp.evalJson(locateExpr);
+    if (!freshBox?.found) {
+      throw new Error(`El elemento desapareció antes de ${action.type} (${action.selector ?? action.text ?? "sin selector"})`);
+    }
     await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: freshBox.x, y: freshBox.y });
     if (action.type === "hover") {
       await sleep(action.ms ?? 450);

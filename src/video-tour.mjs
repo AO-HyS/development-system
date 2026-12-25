@@ -204,9 +204,11 @@ async function runBuild(opts) {
     if (existsSync(existingMeta)) {
       try { cachedMeta = JSON.parse(readFileSync(existingMeta, "utf8")); } catch { /* noop */ }
     }
+    const sourceClipReady = chapter.surface === "web" || Boolean(chapter.clip && existsSync(chapter.clip));
     const shouldReuse = Boolean(
       opts.onlyRecaptureChapter &&
       chapter.id !== opts.onlyRecaptureChapter &&
+      sourceClipReady &&
       existsSync(existingRaw) &&
       cachedMeta?.fingerprint === fingerprint,
     );
@@ -237,9 +239,10 @@ async function runBuild(opts) {
       ? await captureWebChapter({ spec, chapter, audio, workDir })
       : captureExternalClipChapter({ spec, chapter, audio, workDir });
 
+    const finalFingerprint = chapterFingerprint(spec, chapter);
     writeFileSync(
       existingMeta,
-      JSON.stringify({ chapterId: chapter.id, fingerprint, durationSec: captured.durationSec, rawFrames: captured.rawFrames, beats: captured.beats }, null, 2) + "\n",
+      JSON.stringify({ chapterId: chapter.id, fingerprint: finalFingerprint, durationSec: captured.durationSec, rawFrames: captured.rawFrames, beats: captured.beats }, null, 2) + "\n",
     );
 
     builtChapters.push({
