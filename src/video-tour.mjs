@@ -16,29 +16,75 @@ export const VIDEO_TOUR_USAGE =
   "build <tour.json> [--output <mp4>] [--solo-flujo <flow>] [--capitulos <a,b>] [--solo-capitulo <id>] [--fps 30|60] [--skip-strict] [--home <dir>] [--json] | " +
   "chapters <report.json> [--json]";
 
+const PURE_INLINE_BLOODSHOT_GENERATORS = new Set(["solid", "gradient", "text", "path", "particles", "adjustment"]);
+
 /**
- * Collect resolved media file stats referenced by a Bloodshot JSON project so cache reuse
- * invalidates whenever any external asset referenced inside `project.media` changes.
+ * Collect resolved media file stats referenced by a Bloodshot JSON project (including nested
+ * `comp` projects and custom font files) so cache reuse invalidates whenever any external
+ * dependency changes. Returns `{ cacheable: false }` when an object media source cannot be
+ * fingerprinted conclusively.
  * @param {string} projectPath
+ * @param {Set<string>} [visited]
+ * @returns {{ cacheable: boolean, deps: Array<{ key: string, resolved: string, size: number, mtimeMs: number }> }}
  */
-function bloodshotProjectDependencyStats(projectPath) {
+function bloodshotProjectDependencyStats(projectPath, visited = new Set()) {
+  const absProject = path.resolve(projectPath);
+  if (visited.has(absProject)) return { cacheable: false, deps: [] };
+  visited.add(absProject);
   try {
-    const raw = readFileSync(projectPath, "utf8");
+    const raw = readFileSync(absProject, "utf8");
     const parsed = JSON.parse(raw);
     const media = parsed?.media;
     if (!media || typeof media !== "object" || Array.isArray(media)) {
       return { cacheable: true, deps: [] };
     }
-    const baseDir = path.dirname(projectPath);
+    const baseDir = path.dirname(absProject);
     /** @type {Array<{ key: string, resolved: string, size: number, mtimeMs: number }>} */
     const deps = [];
+    /** @param {string} rawPath */
+    const resolveExisting = (rawPath) => {
+      const candidate = path.isAbsolute(rawPath) ? rawPath : path.resolve(baseDir, rawPath);
+      if (existsSync(candidate)) return candidate;
+      const fromCwd = path.resolve(rawPath);
+      return existsSync(fromCwd) ? fromCwd : null;
+    };
+
     for (const [key, value] of Object.entries(media)) {
-      if (typeof value !== "string" || !value.trim()) continue;
-      const candidate = path.isAbsolute(value) ? value : path.resolve(baseDir, value);
-      const resolved = existsSync(candidate) ? candidate : path.resolve(value);
-      if (!existsSync(resolved)) return { cacheable: false, deps: [] };
-      const st = statSync(resolved);
-      deps.push({ key, resolved, size: st.size, mtimeMs: Math.trunc(st.mtimeMs) });
+      if (typeof value === "string") {
+        if (!value.trim()) continue;
+        const resolved = resolveExisting(value);
+        if (!resolved) return { cacheable: false, deps: [] };
+        const st = statSync(resolved);
+        deps.push({ key: `${absProject}#${key}`, resolved, size: st.size, mtimeMs: Math.trunc(st.mtimeMs) });
+        continue;
+      }
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        return { cacheable: false, deps: [] };
+      }
+      const rec = /** @type {Record<string, unknown>} */ (value);
+      const kind = typeof rec.type === "string" ? rec.type : "";
+      if (kind === "comp") {
+        if (typeof rec.path !== "string" || !rec.path.trim()) return { cacheable: false, deps: [] };
+        const childPath = resolveExisting(rec.path);
+        if (!childPath) return { cacheable: false, deps: [] };
+        const childSt = statSync(childPath);
+        deps.push({ key: `${absProject}#${key}`, resolved: childPath, size: childSt.size, mtimeMs: Math.trunc(childSt.mtimeMs) });
+        const nested = bloodshotProjectDependencyStats(childPath, visited);
+        if (!nested.cacheable) return { cacheable: false, deps: [] };
+        deps.push(...nested.deps);
+        continue;
+      }
+      if (!PURE_INLINE_BLOODSHOT_GENERATORS.has(kind)) {
+        // Any other object-valued media (e.g. take, plate, external source) cannot be safely cached blindly.
+        return { cacheable: false, deps: [] };
+      }
+      if (typeof rec.font === "string" && rec.font.trim()) {
+        const fontFile = resolveExisting(rec.font);
+        if (fontFile) {
+          const fst = statSync(fontFile);
+          deps.push({ key: `${absProject}#${key}:font`, resolved: fontFile, size: fst.size, mtimeMs: Math.trunc(fst.mtimeMs) });
+        }
+      }
     }
     deps.sort((a, b) => a.key.localeCompare(b.key));
     return { cacheable: true, deps };

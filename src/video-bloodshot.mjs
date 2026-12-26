@@ -324,7 +324,8 @@ function hasAudioStream(mediaPath) {
 }
 
 /**
- * Probe the native video frame rate as a positive finite number (fallback 30).
+ * Probe the native video frame rate as a positive finite number within Bloodshot QA's supported range (1..480 FPS).
+ * Throws instead of silently falling back to an incorrect rate that would corrupt WCAG flash windows.
  * @param {string} videoPath
  */
 function probeVideoFps(videoPath) {
@@ -333,22 +334,30 @@ function probeVideoFps(videoPath) {
     ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate,avg_frame_rate", "-of", "json", videoPath],
     { encoding: "utf8" },
   );
-  if (res.status !== 0) return 30;
+  if (res.status !== 0) {
+    throw new Error(`No se pudo determinar el FPS nativo de ${videoPath} para Bloodshot QA`);
+  }
+  let parsed;
   try {
-    const parsed = JSON.parse(res.stdout || "{}");
-    const stream = parsed?.streams?.[0];
-    for (const raw of [stream?.r_frame_rate, stream?.avg_frame_rate]) {
-      if (typeof raw !== "string") continue;
-      const parts = raw.trim().split("/");
-      const num = Number(parts[0]);
-      const den = parts.length === 2 ? Number(parts[1]) : 1;
-      if (Number.isFinite(num) && Number.isFinite(den) && num > 0 && den > 0) {
-        const fps = num / den;
-        if (fps > 0 && fps <= 240) return Math.round(fps * 1000) / 1000;
+    parsed = JSON.parse(res.stdout || "{}");
+  } catch {
+    throw new Error(`Respuesta inválida de ffprobe al leer el FPS nativo de ${videoPath}`);
+  }
+  const stream = parsed?.streams?.[0];
+  for (const raw of [stream?.r_frame_rate, stream?.avg_frame_rate]) {
+    if (typeof raw !== "string") continue;
+    const parts = raw.trim().split("/");
+    const num = Number(parts[0]);
+    const den = parts.length === 2 ? Number(parts[1]) : 1;
+    if (Number.isFinite(num) && Number.isFinite(den) && num > 0 && den > 0) {
+      const fps = num / den;
+      if (fps < 1 || fps > 480) {
+        throw new Error(`FPS nativo fuera del rango soportado por Bloodshot QA (1..480 FPS): ${fps.toFixed(3)} en ${videoPath}`);
       }
+      return Math.round(fps * 1000) / 1000;
     }
-  } catch { /* fallback */ }
-  return 30;
+  }
+  throw new Error(`No se encontró un FPS nativo válido en ${videoPath}`);
 }
 
 /**
@@ -418,23 +427,47 @@ function publishStagedFile(stagedPath, destPath) {
 }
 
 /**
- * Collect file media inputs referenced by a Bloodshot JSON project for alias protection.
+ * Collect file media inputs referenced by a Bloodshot JSON project (including nested comps) for alias protection.
  * @param {string} projectPath
+ * @param {Set<string>} [visited]
  * @returns {string[]}
  */
-function collectProjectMediaFiles(projectPath) {
+function collectProjectMediaFiles(projectPath, visited = new Set()) {
+  const absProject = path.resolve(projectPath);
+  if (visited.has(absProject)) return [];
+  visited.add(absProject);
   try {
-    const parsed = JSON.parse(readFileSync(projectPath, "utf8"));
+    const parsed = JSON.parse(readFileSync(absProject, "utf8"));
     const media = parsed?.media;
     if (!media || typeof media !== "object" || Array.isArray(media)) return [];
-    const baseDir = path.dirname(projectPath);
+    const baseDir = path.dirname(absProject);
     /** @type {string[]} */
     const out = [];
+    /** @param {string} rawPath */
+    const resolveExisting = (rawPath) => {
+      const candidate = path.isAbsolute(rawPath) ? rawPath : path.resolve(baseDir, rawPath);
+      if (existsSync(candidate)) return candidate;
+      const fromCwd = path.resolve(rawPath);
+      return existsSync(fromCwd) ? fromCwd : null;
+    };
     for (const val of Object.values(media)) {
-      if (typeof val !== "string" || !val.trim()) continue;
-      const candidate = path.isAbsolute(val) ? val : path.resolve(baseDir, val);
-      if (existsSync(candidate)) out.push(candidate);
-      else if (existsSync(path.resolve(val))) out.push(path.resolve(val));
+      if (typeof val === "string" && val.trim()) {
+        const resolved = resolveExisting(val);
+        if (resolved) out.push(resolved);
+      } else if (val && typeof val === "object" && !Array.isArray(val)) {
+        const rec = /** @type {Record<string, unknown>} */ (val);
+        for (const field of ["path", "file", "src", "font"]) {
+          if (typeof rec[field] === "string" && rec[field].trim()) {
+            const resolved = resolveExisting(rec[field]);
+            if (resolved) {
+              out.push(resolved);
+              if (rec.type === "comp" && field === "path") {
+                out.push(...collectProjectMediaFiles(resolved, visited));
+              }
+            }
+          }
+        }
+      }
     }
     return out;
   } catch {
@@ -785,10 +818,15 @@ export function renderBloodshotMarketingReel(opts) {
   const frames = Math.max(30, Math.round(targetDur * fps));
 
   const outputAbs = path.resolve(opts.outputPath);
-  assertOutputDistinctFromInputs(outputAbs, [
+  const sheetAbs = opts.sheetPath ? path.resolve(opts.sheetPath) : null;
+  const reelInputs = [
     { label: "--clip", filePath: clipAbs },
     { label: "--audio", filePath: audioAbs },
-  ]);
+  ];
+  assertOutputDistinctFromInputs(outputAbs, reelInputs);
+  if (sheetAbs) {
+    assertOutputDistinctFromInputs(sheetAbs, [...reelInputs, { label: "--output", filePath: outputAbs }]);
+  }
   const workDir = mkdtempSync(path.join(tmpdir(), "ds-bloodshot-reel-"));
 
   try {
@@ -1249,6 +1287,7 @@ export function generateBloodshotContactSheet(opts) {
   const videoAbs = path.resolve(opts.videoPath);
   const outAbs = path.resolve(opts.outPath);
   if (!existsSync(videoAbs)) throw new Error(`No existe el video: ${videoAbs}`);
+  assertOutputDistinctFromInputs(outAbs, [{ label: "<video.mp4>", filePath: videoAbs }]);
   mkdirSync(path.dirname(outAbs), { recursive: true });
   const count = Math.max(2, Math.min(24, Number(opts.count ?? 6)));
   const cols = Math.max(1, Math.min(8, Number(opts.cols ?? Math.min(count, 4))));
@@ -1278,10 +1317,12 @@ export function runBloodshotQa(opts) {
   mkdirSync(framesDir, { recursive: true });
 
   try {
-    const nativeFps = probeVideoFps(videoAbs);
-    const overrideFps = typeof opts.fps === "number" && Number.isFinite(opts.fps) && opts.fps > 0 ? opts.fps : null;
-    const effectiveFps = overrideFps !== null ? Math.max(1, Math.min(240, overrideFps)) : nativeFps;
-    const extractArgs = overrideFps !== null
+    const hasExplicitFps = opts.fps !== undefined;
+    if (hasExplicitFps && (typeof opts.fps !== "number" || !Number.isFinite(opts.fps) || opts.fps < 1 || opts.fps > 480)) {
+      throw new Error(`--fps fuera del rango soportado por Bloodshot QA (1..480 FPS): ${String(opts.fps)}`);
+    }
+    const effectiveFps = hasExplicitFps ? /** @type {number} */ (opts.fps) : probeVideoFps(videoAbs);
+    const extractArgs = hasExplicitFps
       ? ["-nostdin", "-y", "-v", "error", "-i", videoAbs, "-vf", `fps=${effectiveFps}`, path.join(framesDir, "f%05d.png")]
       : ["-nostdin", "-y", "-v", "error", "-i", videoAbs, "-fps_mode", "passthrough", path.join(framesDir, "f%05d.png")];
     execFileSync("ffmpeg", extractArgs, { stdio: ["ignore", "pipe", "pipe"] });
@@ -1295,7 +1336,7 @@ export function runBloodshotQa(opts) {
       args.push("--audio", wavPath);
     }
     const qa = runBloodshotJson(runtime, args);
-    return { ok: true, operation: "video-bloodshot:qa", path: videoAbs, sampleFps: effectiveFps, fullFrameScan: overrideFps === null, qa };
+    return { ok: true, operation: "video-bloodshot:qa", path: videoAbs, sampleFps: effectiveFps, fullFrameScan: !hasExplicitFps, qa };
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
@@ -1325,12 +1366,17 @@ export function renderBloodshotJsonProject(opts) {
   if (audioAbs && !existsSync(audioAbs)) throw new Error(`No existe el archivo de audio: ${audioAbs}`);
 
   const outputAbs = path.resolve(opts.outputPath);
+  const sheetAbs = opts.sheetPath ? path.resolve(opts.sheetPath) : null;
   const projectMediaFiles = collectProjectMediaFiles(projectAbs);
-  assertOutputDistinctFromInputs(outputAbs, [
+  const renderInputs = [
     { label: "<project.json>", filePath: projectAbs },
     { label: "--audio", filePath: audioAbs },
     ...projectMediaFiles.map((filePath) => ({ label: "media del proyecto", filePath })),
-  ]);
+  ];
+  assertOutputDistinctFromInputs(outputAbs, renderInputs);
+  if (sheetAbs) {
+    assertOutputDistinctFromInputs(sheetAbs, [...renderInputs, { label: "--output", filePath: outputAbs }]);
+  }
 
   const checkMeta = validateAndMeasureBloodshotProject(projectAbs, runtime);
   if (!checkMeta.ok) {
