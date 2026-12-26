@@ -12,11 +12,10 @@ One self-contained closing in the owner's language (short lines, no tables, max
 
 Reading, merging, types, HTTP 200 or clean console alone = «sin verificar».
 Use `html_preview` + `html_render` for charts/comparisons.
-**Video on demand only:** record ONLY when asked («hazme un video»); for
-shareable full-app (or single-flow) tours use `product-tour-video` +
-`development-system video-tour` (external tone, cached Gemini TTS, live beat
-asserts, `video-check --strict` + chunked multimodal cross-review on the final
-MP4) and embed inline in T3 via `![label](/abs/path.mp4)` (never `file://`).
-Only on explicit audio request («hazme un audio», «dame un audio», «agrega una
-grabación») run the private Drive audio flow in `in-your-own-words` and keep
-the written answer.
+**Video on demand only:** record ONLY when asked («hazme un video»); default to
+`bloodshot` (`video-bloodshot`) for reels, tour cards/intros and sheets (never
+replacing live UI); use `product-tour-video` + `video-tour` for full-app tours
+(external tone, Gemini TTS, live asserts, `video-check --strict` + multimodal
+MP4 review) and embed `![label](/abs/path.mp4)` (never `file://`).
+Only on explicit audio ask («hazme un audio», «agrega una grabación») run Drive
+audio in `in-your-own-words` with written reply.
