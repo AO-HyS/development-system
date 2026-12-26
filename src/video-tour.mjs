@@ -53,7 +53,7 @@ function bloodshotProjectDependencyStats(projectPath, visited = new Set()) {
 
     for (const [key, value] of Object.entries(media)) {
       if (typeof value === "string") {
-        if (!value.trim()) continue;
+        if (!value) continue;
         const resolved = resolveExisting(value);
         if (!resolved) return { cacheable: false, deps: [] };
         const st = statSync(resolved);
@@ -66,7 +66,7 @@ function bloodshotProjectDependencyStats(projectPath, visited = new Set()) {
       const rec = /** @type {Record<string, unknown>} */ (value);
       const kind = typeof rec.type === "string" ? rec.type : "";
       if (kind === "comp") {
-        if (typeof rec.path !== "string" || !rec.path.trim()) return { cacheable: false, deps: [] };
+        if (typeof rec.path !== "string" || !rec.path) return { cacheable: false, deps: [] };
         const childPath = resolveExisting(rec.path);
         if (!childPath) return { cacheable: false, deps: [] };
         const childSt = statSync(childPath);
@@ -80,7 +80,7 @@ function bloodshotProjectDependencyStats(projectPath, visited = new Set()) {
         // Any other object-valued media (e.g. take, plate, external source) cannot be safely cached blindly.
         return { cacheable: false, deps: [] };
       }
-      if (typeof rec.font === "string" && rec.font.trim()) {
+      if (typeof rec.font === "string" && rec.font) {
         const fontFile = resolveExisting(rec.font);
         if (fontFile) {
           const fst = statSync(fontFile);

@@ -449,13 +449,12 @@ function collectProjectMediaFiles(projectPath, visited = new Set()) {
     const out = [];
     /** @param {string} rawPath */
     const resolveExisting = (rawPath) => {
-      const trimmed = rawPath.trim();
-      if (!trimmed) return null;
-      const candidate = path.isAbsolute(trimmed) ? trimmed : path.resolve(baseDir, trimmed);
+      if (!rawPath) return null;
+      const candidate = path.isAbsolute(rawPath) ? rawPath : path.resolve(baseDir, rawPath);
       if (existsSync(candidate)) {
         try { return realpathSync(candidate); } catch { return candidate; }
       }
-      const fromCwd = path.resolve(trimmed);
+      const fromCwd = path.resolve(rawPath);
       if (existsSync(fromCwd)) {
         try { return realpathSync(fromCwd); } catch { return fromCwd; }
       }
