@@ -427,13 +427,17 @@ function publishStagedFile(stagedPath, destPath) {
 }
 
 /**
- * Collect file media inputs referenced by a Bloodshot JSON project (including nested comps) for alias protection.
+ * Collect all existing file media inputs referenced by a Bloodshot JSON project (including nested
+ * comps, `exr_sequence.files`, `manifest`, `camera`, `stream_plate.blend`, custom fonts, etc.),
+ * resolving relative paths from the project's canonical `realpath` directory just like Bloodshot.
  * @param {string} projectPath
  * @param {Set<string>} [visited]
  * @returns {string[]}
  */
 function collectProjectMediaFiles(projectPath, visited = new Set()) {
-  const absProject = path.resolve(projectPath);
+  const rawAbs = path.resolve(projectPath);
+  let absProject = rawAbs;
+  try { absProject = realpathSync(rawAbs); } catch { /* keep rawAbs */ }
   if (visited.has(absProject)) return [];
   visited.add(absProject);
   try {
@@ -445,31 +449,45 @@ function collectProjectMediaFiles(projectPath, visited = new Set()) {
     const out = [];
     /** @param {string} rawPath */
     const resolveExisting = (rawPath) => {
-      const candidate = path.isAbsolute(rawPath) ? rawPath : path.resolve(baseDir, rawPath);
-      if (existsSync(candidate)) return candidate;
-      const fromCwd = path.resolve(rawPath);
-      return existsSync(fromCwd) ? fromCwd : null;
+      const trimmed = rawPath.trim();
+      if (!trimmed) return null;
+      const candidate = path.isAbsolute(trimmed) ? trimmed : path.resolve(baseDir, trimmed);
+      if (existsSync(candidate)) {
+        try { return realpathSync(candidate); } catch { return candidate; }
+      }
+      const fromCwd = path.resolve(trimmed);
+      if (existsSync(fromCwd)) {
+        try { return realpathSync(fromCwd); } catch { return fromCwd; }
+      }
+      return null;
     };
-    for (const val of Object.values(media)) {
-      if (typeof val === "string" && val.trim()) {
-        const resolved = resolveExisting(val);
-        if (resolved) out.push(resolved);
-      } else if (val && typeof val === "object" && !Array.isArray(val)) {
-        const rec = /** @type {Record<string, unknown>} */ (val);
-        for (const field of ["path", "file", "src", "font"]) {
-          if (typeof rec[field] === "string" && rec[field].trim()) {
-            const resolved = resolveExisting(rec[field]);
-            if (resolved) {
-              out.push(resolved);
-              if (rec.type === "comp" && field === "path") {
-                out.push(...collectProjectMediaFiles(resolved, visited));
-              }
-            }
-          }
+    /** @param {unknown} node @param {boolean} isCompPath */
+    const walkStrings = (node, isCompPath) => {
+      if (typeof node === "string") {
+        const resolved = resolveExisting(node);
+        if (resolved) {
+          out.push(resolved);
+          if (isCompPath) out.push(...collectProjectMediaFiles(resolved, visited));
+        }
+        return;
+      }
+      if (Array.isArray(node)) {
+        for (const item of node) walkStrings(item, false);
+        return;
+      }
+      if (node && typeof node === "object") {
+        const rec = /** @type {Record<string, unknown>} */ (node);
+        const isComp = rec.type === "comp";
+        for (const [k, v] of Object.entries(rec)) {
+          if (k === "type") continue;
+          walkStrings(v, isComp && k === "path");
         }
       }
+    };
+    for (const val of Object.values(media)) {
+      walkStrings(val, false);
     }
-    return out;
+    return [...new Set(out)];
   } catch {
     return [];
   }

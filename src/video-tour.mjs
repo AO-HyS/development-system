@@ -1,7 +1,7 @@
 // @ts-check
 // CLI entry point for `development-system video-tour` (init | lint | build | chapters).
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { checkVideo } from "./video-check.mjs";
@@ -28,7 +28,9 @@ const PURE_INLINE_BLOODSHOT_GENERATORS = new Set(["solid", "gradient", "text", "
  * @returns {{ cacheable: boolean, deps: Array<{ key: string, resolved: string, size: number, mtimeMs: number }> }}
  */
 function bloodshotProjectDependencyStats(projectPath, visited = new Set()) {
-  const absProject = path.resolve(projectPath);
+  const rawAbs = path.resolve(projectPath);
+  let absProject = rawAbs;
+  try { absProject = realpathSync(rawAbs); } catch { /* keep rawAbs */ }
   if (visited.has(absProject)) return { cacheable: false, deps: [] };
   visited.add(absProject);
   try {
