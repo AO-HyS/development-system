@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { homedir } from "node:os";
 import path from "node:path";
 import { checkVideo } from "./video-check.mjs";
+import { renderBloodshotSurfaceChapter } from "./video-bloodshot.mjs";
 import { assembleMasterTour, formatShareableChapters } from "./video-tour-assemble.mjs";
 import { captureExternalClipChapter, captureWebChapter } from "./video-tour-capture.mjs";
 import { loadAndLintTourSpec, selectTourChapters, SLUG_RE } from "./video-tour-schema.mjs";
@@ -27,9 +28,14 @@ function chapterFingerprint(spec, chapter) {
     const st = statSync(chapter.clip);
     clipStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
   }
+  let bloodshotProjectStat = null;
+  if (chapter.bloodshotProject && existsSync(chapter.bloodshotProject)) {
+    const st = statSync(chapter.bloodshotProject);
+    bloodshotProjectStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
+  }
   return createHash("sha256")
     .update(JSON.stringify({
-      v: 1,
+      v: 2,
       app: {
         audience: spec.app.audience,
         voice: spec.app.voice,
@@ -41,9 +47,11 @@ function chapterFingerprint(spec, chapter) {
         bgColor: spec.app.bgColor,
         inkColor: spec.app.inkColor,
         accentColor: spec.app.accentColor,
+        cardEngine: spec.app.cardEngine,
       },
       chapter,
       clipStat,
+      bloodshotProjectStat,
     }))
     .digest("hex");
 }
@@ -84,6 +92,7 @@ function runInit(slug, home, json) {
       bgColor: "#FAF8F2",
       inkColor: "#16202A",
       accentColor: "#1D4ED8",
+      cardEngine: "bloodshot",
       musicBed: null,
     },
     chapters: [
@@ -204,7 +213,9 @@ async function runBuild(opts) {
     if (existsSync(existingMeta)) {
       try { cachedMeta = JSON.parse(readFileSync(existingMeta, "utf8")); } catch { /* noop */ }
     }
-    const sourceClipReady = chapter.surface === "web" || Boolean(chapter.clip && existsSync(chapter.clip));
+    const sourceClipReady = chapter.surface === "web"
+      || chapter.surface === "bloodshot"
+      || Boolean(chapter.clip && existsSync(chapter.clip));
     const shouldReuse = Boolean(
       opts.onlyRecaptureChapter &&
       chapter.id !== opts.onlyRecaptureChapter &&
@@ -237,7 +248,9 @@ async function runBuild(opts) {
 
     const captured = chapter.surface === "web"
       ? await captureWebChapter({ spec, chapter, audio, workDir })
-      : captureExternalClipChapter({ spec, chapter, audio, workDir });
+      : chapter.surface === "bloodshot"
+        ? renderBloodshotSurfaceChapter({ spec, chapter, audio, workDir, home: opts.home })
+        : captureExternalClipChapter({ spec, chapter, audio, workDir });
 
     const finalFingerprint = chapterFingerprint(spec, chapter);
     writeFileSync(
@@ -260,6 +273,7 @@ async function runBuild(opts) {
     chapters: builtChapters.map((c) => ({ chapter: c.chapter, videoPath: c.videoPath, durationSec: c.durationSec })),
     outputPath,
     workDir,
+    home: opts.home,
   });
 
   const maxDeclaredHold = Math.max(
@@ -286,6 +300,9 @@ async function runBuild(opts) {
     outputPath,
     reportPath,
     durationSec: assembled.durationSec,
+    cardEngineRequested: spec.app.cardEngine,
+    cardEnginesUsed: assembled.cardEnginesUsed,
+    warnings: assembled.warnings,
     chapters: assembled.chapters.map((marker, idx) => ({
       ...marker,
       reused: builtChapters[idx].reused,
@@ -300,11 +317,12 @@ async function runBuild(opts) {
 
   const lines = [
     `video-tour build ${check.ok ? "PASA" : "NO PASA"}: ${outputPath}`,
-    `  app=${spec.app.name} | alcance=${report.scope} | duración=${assembled.durationSec}s | capítulos=${assembled.chapters.length}`,
+    `  app=${spec.app.name} | alcance=${report.scope} | duración=${assembled.durationSec}s | capítulos=${assembled.chapters.length} | tarjetas=${assembled.cardEnginesUsed.join(",") || "ninguna"}`,
     `  reutilizados=${builtChapters.filter((c) => c.reused).length}/${builtChapters.length} | reporte=${reportPath}`,
     "",
     shareableIndex,
   ];
+  for (const warn of assembled.warnings) lines.push(`  [AVISO] ${warn}`);
   if (check.markdownEmbed) lines.push("", `embed T3: ${check.markdownEmbed}`);
   for (const problem of check.problems) lines.push(`  - ${problem}`);
 
