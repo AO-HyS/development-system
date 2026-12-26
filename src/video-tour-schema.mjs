@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 export const ALLOWED_VOICES = new Set(["Sulafat", "Kore", "Puck", "Achernar", "Aoede"]);
-export const ALLOWED_SURFACES = new Set(["web", "ios", "android", "clip"]);
+export const ALLOWED_SURFACES = new Set(["web", "ios", "android", "clip", "bloodshot"]);
+export const ALLOWED_CARD_ENGINES = new Set(["bloodshot", "html"]);
 export const ALLOWED_AUDIENCES = new Set(["general", "internal"]);
 export const ALLOWED_THEMES = new Set(["light", "dark", "mixed"]);
 export const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -87,7 +88,7 @@ export const DEFAULT_FORBIDDEN_DOM_PATTERNS = [
  *   title: string,
  *   role: string,
  *   roleTransitionCard: boolean,
- *   surface: "web" | "ios" | "android" | "clip",
+ *   surface: "web" | "ios" | "android" | "clip" | "bloodshot",
  *   startUrl?: string,
  *   waitForText?: string,
  *   waitForSelector?: string,
@@ -96,6 +97,9 @@ export const DEFAULT_FORBIDDEN_DOM_PATTERNS = [
  *   localStorage?: Record<string, string>,
  *   clip?: string,
  *   captureCommand?: string[],
+ *   bloodshotProject?: string,
+ *   bloodshotFilm?: string,
+ *   params?: Record<string, string | number | boolean>,
  *   beats: TourBeat[],
  * }} TourChapter
  */
@@ -117,6 +121,7 @@ export const DEFAULT_FORBIDDEN_DOM_PATTERNS = [
  *     bgColor: string,
  *     inkColor: string,
  *     accentColor: string,
+ *     cardEngine: "bloodshot" | "html",
  *     musicBed: string | null,
  *   },
  *   chapters: TourChapter[],
@@ -232,6 +237,11 @@ export function lintTourObject(raw, baseDir) {
   if (!ALLOWED_THEMES.has(themeRaw)) {
     issues.push({ chapterId: null, beatId: null, severity: "error", rule: "app.theme", message: `app.theme inválido: ${themeRaw}` });
   }
+  const cardEngineRaw = nonEmptyString(appRaw.cardEngine) ?? "bloodshot";
+  if (!ALLOWED_CARD_ENGINES.has(cardEngineRaw)) {
+    issues.push({ chapterId: null, beatId: null, severity: "error", rule: "app.cardEngine", message: `app.cardEngine inválido: ${cardEngineRaw} (usa bloodshot o html)` });
+  }
+  const cardEngine = /** @type {"bloodshot" | "html"} */ (ALLOWED_CARD_ENGINES.has(cardEngineRaw) ? cardEngineRaw : "bloodshot");
   const musicBedRaw = nonEmptyString(appRaw.musicBed);
   const musicBed = musicBedRaw ? path.resolve(baseDir, musicBedRaw) : null;
   if (musicBed && !existsSync(musicBed)) {
@@ -274,7 +284,7 @@ export function lintTourObject(raw, baseDir) {
     if (!ALLOWED_SURFACES.has(surfaceRaw)) {
       issues.push({ chapterId: id, beatId: null, severity: "error", rule: "chapter.surface", message: `surface inválido: ${surfaceRaw}` });
     }
-    const surface = /** @type {"web" | "ios" | "android" | "clip"} */ (ALLOWED_SURFACES.has(surfaceRaw) ? surfaceRaw : "web");
+    const surface = /** @type {"web" | "ios" | "android" | "clip" | "bloodshot"} */ (ALLOWED_SURFACES.has(surfaceRaw) ? surfaceRaw : "web");
 
     if (audience === "general") {
       lintExternalText(title, id, null, "chapter.title", issues);
@@ -287,11 +297,49 @@ export function lintTourObject(raw, baseDir) {
     const captureCommand = Array.isArray(ch.captureCommand)
       ? ch.captureCommand.filter((arg) => typeof arg === "string")
       : undefined;
+    const bloodshotProjectRaw = nonEmptyString(ch.bloodshotProject);
+    const bloodshotProject = bloodshotProjectRaw ? path.resolve(baseDir, bloodshotProjectRaw) : undefined;
+    const bloodshotFilm = nonEmptyString(ch.bloodshotFilm) ?? undefined;
+    /** @type {Record<string, string | number | boolean> | undefined} */
+    let params;
+    if (ch.params !== undefined) {
+      if (!isRecord(ch.params)) {
+        issues.push({ chapterId: id, beatId: null, severity: "error", rule: "chapter.params", message: "chapter.params debe ser un objeto clave-valor" });
+      } else {
+        params = {};
+        for (const [k, v] of Object.entries(/** @type {Record<string, unknown>} */ (ch.params))) {
+          if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+            params[k] = v;
+          } else {
+            issues.push({ chapterId: id, beatId: null, severity: "error", rule: "chapter.params", message: `chapter.params.${k} debe ser texto, número o booleano` });
+          }
+        }
+      }
+    }
 
     if (surface === "web" && !startUrl) {
       issues.push({ chapterId: id, beatId: null, severity: "error", rule: "chapter.startUrl", message: "Los capítulos web requieren startUrl" });
     }
-    if (surface !== "web" && !clip) {
+    if (surface === "bloodshot") {
+      if (!bloodshotProject && !bloodshotFilm) {
+        issues.push({
+          chapterId: id,
+          beatId: null,
+          severity: "error",
+          rule: "chapter.bloodshot",
+          message: "Capítulo bloodshot requiere bloodshotProject (JSON) o bloodshotFilm (película .blood)",
+        });
+      }
+      if (bloodshotProject && !existsSync(bloodshotProject)) {
+        issues.push({
+          chapterId: id,
+          beatId: null,
+          severity: "error",
+          rule: "chapter.bloodshotProject",
+          message: `No existe bloodshotProject: ${bloodshotProject}`,
+        });
+      }
+    } else if (surface !== "web" && !clip) {
       issues.push({
         chapterId: id,
         beatId: null,
@@ -406,6 +454,9 @@ export function lintTourObject(raw, baseDir) {
       localStorage,
       clip,
       captureCommand,
+      bloodshotProject,
+      bloodshotFilm,
+      params,
       beats,
     });
   }
@@ -430,6 +481,7 @@ export function lintTourObject(raw, baseDir) {
       bgColor: nonEmptyString(appRaw.bgColor) ?? "#FAF8F2",
       inkColor: nonEmptyString(appRaw.inkColor) ?? "#16202A",
       accentColor: nonEmptyString(appRaw.accentColor) ?? "#1D4ED8",
+      cardEngine,
       musicBed,
     },
     chapters,

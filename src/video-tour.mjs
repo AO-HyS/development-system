@@ -1,10 +1,11 @@
 // @ts-check
 // CLI entry point for `development-system video-tour` (init | lint | build | chapters).
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { checkVideo } from "./video-check.mjs";
+import { renderBloodshotSurfaceChapter } from "./video-bloodshot.mjs";
 import { assembleMasterTour, formatShareableChapters } from "./video-tour-assemble.mjs";
 import { captureExternalClipChapter, captureWebChapter } from "./video-tour-capture.mjs";
 import { loadAndLintTourSpec, selectTourChapters, SLUG_RE } from "./video-tour-schema.mjs";
@@ -15,21 +16,117 @@ export const VIDEO_TOUR_USAGE =
   "build <tour.json> [--output <mp4>] [--solo-flujo <flow>] [--capitulos <a,b>] [--solo-capitulo <id>] [--fps 30|60] [--skip-strict] [--home <dir>] [--json] | " +
   "chapters <report.json> [--json]";
 
+const PURE_INLINE_BLOODSHOT_GENERATORS = new Set(["solid", "gradient", "text", "path", "particles", "adjustment"]);
+
+/**
+ * Collect resolved media file stats referenced by a Bloodshot JSON project (including nested
+ * `comp` projects and custom font files) so cache reuse invalidates whenever any external
+ * dependency changes. Returns `{ cacheable: false }` when an object media source cannot be
+ * fingerprinted conclusively.
+ * @param {string} projectPath
+ * @param {Set<string>} [visited]
+ * @returns {{ cacheable: boolean, deps: Array<{ key: string, resolved: string, size: number, mtimeMs: number }> }}
+ */
+function bloodshotProjectDependencyStats(projectPath, visited = new Set()) {
+  const rawAbs = path.resolve(projectPath);
+  let absProject = rawAbs;
+  try { absProject = realpathSync(rawAbs); } catch { /* keep rawAbs */ }
+  if (visited.has(absProject)) return { cacheable: false, deps: [] };
+  visited.add(absProject);
+  try {
+    const raw = readFileSync(absProject, "utf8");
+    const parsed = JSON.parse(raw);
+    const media = parsed?.media;
+    if (!media || typeof media !== "object" || Array.isArray(media)) {
+      return { cacheable: true, deps: [] };
+    }
+    const baseDir = path.dirname(absProject);
+    /** @type {Array<{ key: string, resolved: string, size: number, mtimeMs: number }>} */
+    const deps = [];
+    /** @param {string} rawPath */
+    const resolveExisting = (rawPath) => {
+      const candidate = path.isAbsolute(rawPath) ? rawPath : path.resolve(baseDir, rawPath);
+      if (existsSync(candidate)) return candidate;
+      const fromCwd = path.resolve(rawPath);
+      return existsSync(fromCwd) ? fromCwd : null;
+    };
+
+    for (const [key, value] of Object.entries(media)) {
+      if (typeof value === "string") {
+        if (!value) continue;
+        const resolved = resolveExisting(value);
+        if (!resolved) return { cacheable: false, deps: [] };
+        const st = statSync(resolved);
+        deps.push({ key: `${absProject}#${key}`, resolved, size: st.size, mtimeMs: Math.trunc(st.mtimeMs) });
+        continue;
+      }
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        return { cacheable: false, deps: [] };
+      }
+      const rec = /** @type {Record<string, unknown>} */ (value);
+      const kind = typeof rec.type === "string" ? rec.type : "";
+      if (kind === "comp") {
+        if (typeof rec.path !== "string" || !rec.path) return { cacheable: false, deps: [] };
+        const childPath = resolveExisting(rec.path);
+        if (!childPath) return { cacheable: false, deps: [] };
+        const childSt = statSync(childPath);
+        deps.push({ key: `${absProject}#${key}`, resolved: childPath, size: childSt.size, mtimeMs: Math.trunc(childSt.mtimeMs) });
+        const nested = bloodshotProjectDependencyStats(childPath, visited);
+        if (!nested.cacheable) return { cacheable: false, deps: [] };
+        deps.push(...nested.deps);
+        continue;
+      }
+      if (!PURE_INLINE_BLOODSHOT_GENERATORS.has(kind)) {
+        // Any other object-valued media (e.g. take, plate, external source) cannot be safely cached blindly.
+        return { cacheable: false, deps: [] };
+      }
+      if (typeof rec.font === "string" && rec.font) {
+        const fontFile = resolveExisting(rec.font);
+        if (fontFile) {
+          const fst = statSync(fontFile);
+          deps.push({ key: `${absProject}#${key}:font`, resolved: fontFile, size: fst.size, mtimeMs: Math.trunc(fst.mtimeMs) });
+        }
+      }
+    }
+    deps.sort((a, b) => a.key.localeCompare(b.key));
+    return { cacheable: true, deps };
+  } catch {
+    return { cacheable: false, deps: [] };
+  }
+}
+
 /**
  * Compute deterministic fingerprint for a chapter so `--solo-capitulo` never reuses
  * stale video when narration, audience, visual config, actions, or external clip changed.
+ * Returns `null` when a chapter has unresolved/non-fingerprinted dependencies (e.g. `.blood` films).
  * @param {import("./video-tour-schema.mjs").NormalizedTourSpec} spec
  * @param {import("./video-tour-schema.mjs").TourChapter} chapter
+ * @returns {string | null}
  */
 function chapterFingerprint(spec, chapter) {
+  // `.blood` films can import arbitrary modules/assets across the Bloodshot workspace,
+  // so never silently reuse a cached chapter when `bloodshotFilm` is used.
+  if (chapter.surface === "bloodshot" && chapter.bloodshotFilm) {
+    return null;
+  }
   let clipStat = null;
   if (chapter.clip && existsSync(chapter.clip)) {
     const st = statSync(chapter.clip);
     clipStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
   }
+  let bloodshotProjectStat = null;
+  let bloodshotProjectDeps = null;
+  if (chapter.bloodshotProject) {
+    if (!existsSync(chapter.bloodshotProject)) return null;
+    const st = statSync(chapter.bloodshotProject);
+    bloodshotProjectStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
+    const depInfo = bloodshotProjectDependencyStats(chapter.bloodshotProject);
+    if (!depInfo.cacheable) return null;
+    bloodshotProjectDeps = depInfo.deps;
+  }
   return createHash("sha256")
     .update(JSON.stringify({
-      v: 1,
+      v: 3,
       app: {
         audience: spec.app.audience,
         voice: spec.app.voice,
@@ -41,9 +138,12 @@ function chapterFingerprint(spec, chapter) {
         bgColor: spec.app.bgColor,
         inkColor: spec.app.inkColor,
         accentColor: spec.app.accentColor,
+        cardEngine: spec.app.cardEngine,
       },
       chapter,
       clipStat,
+      bloodshotProjectStat,
+      bloodshotProjectDeps,
     }))
     .digest("hex");
 }
@@ -84,6 +184,7 @@ function runInit(slug, home, json) {
       bgColor: "#FAF8F2",
       inkColor: "#16202A",
       accentColor: "#1D4ED8",
+      cardEngine: "bloodshot",
       musicBed: null,
     },
     chapters: [
@@ -204,8 +305,11 @@ async function runBuild(opts) {
     if (existsSync(existingMeta)) {
       try { cachedMeta = JSON.parse(readFileSync(existingMeta, "utf8")); } catch { /* noop */ }
     }
-    const sourceClipReady = chapter.surface === "web" || Boolean(chapter.clip && existsSync(chapter.clip));
+    const sourceClipReady = chapter.surface === "web"
+      || chapter.surface === "bloodshot"
+      || Boolean(chapter.clip && existsSync(chapter.clip));
     const shouldReuse = Boolean(
+      fingerprint &&
       opts.onlyRecaptureChapter &&
       chapter.id !== opts.onlyRecaptureChapter &&
       sourceClipReady &&
@@ -237,7 +341,9 @@ async function runBuild(opts) {
 
     const captured = chapter.surface === "web"
       ? await captureWebChapter({ spec, chapter, audio, workDir })
-      : captureExternalClipChapter({ spec, chapter, audio, workDir });
+      : chapter.surface === "bloodshot"
+        ? renderBloodshotSurfaceChapter({ spec, chapter, audio, workDir, home: opts.home })
+        : captureExternalClipChapter({ spec, chapter, audio, workDir });
 
     const finalFingerprint = chapterFingerprint(spec, chapter);
     writeFileSync(
@@ -260,6 +366,7 @@ async function runBuild(opts) {
     chapters: builtChapters.map((c) => ({ chapter: c.chapter, videoPath: c.videoPath, durationSec: c.durationSec })),
     outputPath,
     workDir,
+    home: opts.home,
   });
 
   const maxDeclaredHold = Math.max(
@@ -286,6 +393,9 @@ async function runBuild(opts) {
     outputPath,
     reportPath,
     durationSec: assembled.durationSec,
+    cardEngineRequested: spec.app.cardEngine,
+    cardEnginesUsed: assembled.cardEnginesUsed,
+    warnings: assembled.warnings,
     chapters: assembled.chapters.map((marker, idx) => ({
       ...marker,
       reused: builtChapters[idx].reused,
@@ -300,11 +410,12 @@ async function runBuild(opts) {
 
   const lines = [
     `video-tour build ${check.ok ? "PASA" : "NO PASA"}: ${outputPath}`,
-    `  app=${spec.app.name} | alcance=${report.scope} | duración=${assembled.durationSec}s | capítulos=${assembled.chapters.length}`,
+    `  app=${spec.app.name} | alcance=${report.scope} | duración=${assembled.durationSec}s | capítulos=${assembled.chapters.length} | tarjetas=${assembled.cardEnginesUsed.join(",") || "ninguna"}`,
     `  reutilizados=${builtChapters.filter((c) => c.reused).length}/${builtChapters.length} | reporte=${reportPath}`,
     "",
     shareableIndex,
   ];
+  for (const warn of assembled.warnings) lines.push(`  [AVISO] ${warn}`);
   if (check.markdownEmbed) lines.push("", `embed T3: ${check.markdownEmbed}`);
   for (const problem of check.problems) lines.push(`  - ${problem}`);
 

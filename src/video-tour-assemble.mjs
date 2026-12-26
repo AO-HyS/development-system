@@ -3,7 +3,9 @@
 // 2-pass linear -16 LUFS audio mastering, and strict post-render report builder.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
+import { renderBloodshotChapterCard } from "./video-bloodshot.mjs";
 import { findChromeBinary } from "./video-tour-cdp.mjs";
 import { probeDurationSec } from "./video-tour-tts.mjs";
 
@@ -27,17 +29,30 @@ export function formatChapterTimestamp(sec) {
 }
 
 /**
- * Render an editorial role/chapter card PNG via headless Chrome, then encode to CFR MP4.
+ * Render an editorial role/chapter card clip. Uses Bloodshot Metal GPU animated cards by default
+ * (`spec.app.cardEngine === "bloodshot"`), falling back cleanly to Chrome + FFmpeg if Bloodshot
+ * is unavailable on the current host.
  * @param {{
  *   spec: import("./video-tour-schema.mjs").NormalizedTourSpec,
  *   chapter: import("./video-tour-schema.mjs").TourChapter,
  *   index: number,
  *   total: number,
  *   workDir: string,
+ *   home?: string,
  * }} opts
+ * @returns {{ path: string, durationSec: number, engine: "bloodshot" | "html" | "html-fallback", warning?: string }}
  */
 export function renderChapterCardClip(opts) {
-  const { spec, chapter, index, total, workDir } = opts;
+  const { spec, chapter, index, total, workDir, home = homedir() } = opts;
+  let fallbackWarning;
+  if (spec.app.cardEngine === "bloodshot") {
+    try {
+      return renderBloodshotChapterCard({ spec, chapter, index, total, workDir, home });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      fallbackWarning = `Bloodshot no disponible para tarjeta «${chapter.id}» (${detail}); respaldo HTML aplicado`;
+    }
+  }
   const htmlPath = path.join(workDir, `card-${chapter.id}.html`);
   const pngPath = path.join(workDir, `card-${chapter.id}.png`);
   const mp4Path = path.join(workDir, `card-${chapter.id}.mp4`);
@@ -159,7 +174,12 @@ export function renderChapterCardClip(opts) {
   );
   rmSync(htmlPath, { force: true });
   rmSync(pngPath, { force: true });
-  return { path: mp4Path, durationSec: probeDurationSec(mp4Path) };
+  return {
+    path: mp4Path,
+    durationSec: probeDurationSec(mp4Path),
+    engine: fallbackWarning ? "html-fallback" : "html",
+    ...(fallbackWarning ? { warning: fallbackWarning } : {}),
+  };
 }
 
 /**
@@ -222,10 +242,11 @@ function writeFfmetadata(title, chapters, destPath) {
  *   }>,
  *   outputPath: string,
  *   workDir: string,
+ *   home?: string,
  * }} opts
  */
 export function assembleMasterTour(opts) {
-  const { spec, chapters, outputPath, workDir } = opts;
+  const { spec, chapters, outputPath, workDir, home = homedir() } = opts;
   mkdirSync(path.dirname(outputPath), { recursive: true });
   mkdirSync(workDir, { recursive: true });
 
@@ -233,6 +254,10 @@ export function assembleMasterTour(opts) {
   const concatEntries = [];
   /** @type {Array<{ id: string, title: string, role: string, flow: string, startSec: number, endSec: number, timestamp: string }>} */
   const chapterMarkers = [];
+  /** @type {Set<string>} */
+  const cardEnginesUsed = new Set();
+  /** @type {string[]} */
+  const warnings = [];
   let cursorSec = 0;
 
   for (let i = 0; i < chapters.length; i += 1) {
@@ -246,7 +271,10 @@ export function assembleMasterTour(opts) {
         index: i,
         total: chapters.length,
         workDir,
+        home,
       });
+      cardEnginesUsed.add(card.engine);
+      if (card.warning) warnings.push(card.warning);
       concatEntries.push(`file '${card.path.replaceAll("'", "'\\''")}'`);
       cursorSec += card.durationSec;
     }
@@ -335,6 +363,8 @@ export function assembleMasterTour(opts) {
     outputPath,
     durationSec: probeDurationSec(outputPath),
     chapters: chapterMarkers,
+    cardEnginesUsed: [...cardEnginesUsed],
+    warnings,
   };
 }
 
