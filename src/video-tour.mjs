@@ -17,25 +17,68 @@ export const VIDEO_TOUR_USAGE =
   "chapters <report.json> [--json]";
 
 /**
+ * Collect resolved media file stats referenced by a Bloodshot JSON project so cache reuse
+ * invalidates whenever any external asset referenced inside `project.media` changes.
+ * @param {string} projectPath
+ */
+function bloodshotProjectDependencyStats(projectPath) {
+  try {
+    const raw = readFileSync(projectPath, "utf8");
+    const parsed = JSON.parse(raw);
+    const media = parsed?.media;
+    if (!media || typeof media !== "object" || Array.isArray(media)) {
+      return { cacheable: true, deps: [] };
+    }
+    const baseDir = path.dirname(projectPath);
+    /** @type {Array<{ key: string, resolved: string, size: number, mtimeMs: number }>} */
+    const deps = [];
+    for (const [key, value] of Object.entries(media)) {
+      if (typeof value !== "string" || !value.trim()) continue;
+      const candidate = path.isAbsolute(value) ? value : path.resolve(baseDir, value);
+      const resolved = existsSync(candidate) ? candidate : path.resolve(value);
+      if (!existsSync(resolved)) return { cacheable: false, deps: [] };
+      const st = statSync(resolved);
+      deps.push({ key, resolved, size: st.size, mtimeMs: Math.trunc(st.mtimeMs) });
+    }
+    deps.sort((a, b) => a.key.localeCompare(b.key));
+    return { cacheable: true, deps };
+  } catch {
+    return { cacheable: false, deps: [] };
+  }
+}
+
+/**
  * Compute deterministic fingerprint for a chapter so `--solo-capitulo` never reuses
  * stale video when narration, audience, visual config, actions, or external clip changed.
+ * Returns `null` when a chapter has unresolved/non-fingerprinted dependencies (e.g. `.blood` films).
  * @param {import("./video-tour-schema.mjs").NormalizedTourSpec} spec
  * @param {import("./video-tour-schema.mjs").TourChapter} chapter
+ * @returns {string | null}
  */
 function chapterFingerprint(spec, chapter) {
+  // `.blood` films can import arbitrary modules/assets across the Bloodshot workspace,
+  // so never silently reuse a cached chapter when `bloodshotFilm` is used.
+  if (chapter.surface === "bloodshot" && chapter.bloodshotFilm) {
+    return null;
+  }
   let clipStat = null;
   if (chapter.clip && existsSync(chapter.clip)) {
     const st = statSync(chapter.clip);
     clipStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
   }
   let bloodshotProjectStat = null;
-  if (chapter.bloodshotProject && existsSync(chapter.bloodshotProject)) {
+  let bloodshotProjectDeps = null;
+  if (chapter.bloodshotProject) {
+    if (!existsSync(chapter.bloodshotProject)) return null;
     const st = statSync(chapter.bloodshotProject);
     bloodshotProjectStat = { size: st.size, mtimeMs: Math.trunc(st.mtimeMs) };
+    const depInfo = bloodshotProjectDependencyStats(chapter.bloodshotProject);
+    if (!depInfo.cacheable) return null;
+    bloodshotProjectDeps = depInfo.deps;
   }
   return createHash("sha256")
     .update(JSON.stringify({
-      v: 2,
+      v: 3,
       app: {
         audience: spec.app.audience,
         voice: spec.app.voice,
@@ -52,6 +95,7 @@ function chapterFingerprint(spec, chapter) {
       chapter,
       clipStat,
       bloodshotProjectStat,
+      bloodshotProjectDeps,
     }))
     .digest("hex");
 }
@@ -217,6 +261,7 @@ async function runBuild(opts) {
       || chapter.surface === "bloodshot"
       || Boolean(chapter.clip && existsSync(chapter.clip));
     const shouldReuse = Boolean(
+      fingerprint &&
       opts.onlyRecaptureChapter &&
       chapter.id !== opts.onlyRecaptureChapter &&
       sourceClipReady &&
