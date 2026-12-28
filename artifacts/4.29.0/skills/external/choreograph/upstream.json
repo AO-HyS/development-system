@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+  "path": "skills/choreograph",
+  "localName": "choreograph",
+  "license": "MIT",
+  "syncedAt": "2026-12-28",
+  "files": {
+    "RECIPES.md": "c256ff760f42d905b19f97becd2c0caaf40a95b41b49770c973281374c9600cf",
+    "SKILL.md": "7090eec6c3fa52c1675a39fc8234d516dc14afac5ae907c2e7b30aa340917d5d"
+  }
+}

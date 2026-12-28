@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+  "path": "skills/animation-vocabulary",
+  "localName": "animation-vocabulary",
+  "license": "MIT",
+  "syncedAt": "2026-12-28",
+  "files": {
+    "SKILL.md": "51a47fedfe83469809417531ec62e492e3c13761688804d5e7a96d40e0cdc3e9"
+  }
+}
