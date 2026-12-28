@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+  "path": "skills/fix-layout-shift",
+  "localName": "fix-layout-shift",
+  "license": "MIT",
+  "syncedAt": "2026-12-28",
+  "files": {
+    "CATALOG.md": "7e676942d22d80ad57035b56b9c243e553d577497a9b5a2960f44b8055180075",
+    "SKILL.md": "4267e39d004200e33ab2dca11faa5ee5c467ed1588d29fcc57db812ad1319e79"
+  }
+}

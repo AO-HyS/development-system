@@ -719,6 +719,8 @@ export async function validateSkillCatalog(catalog, sourceRoot) {
   const catalogVersion = /^(\d+)\.(\d+)\.(\d+)$/.exec(catalog.catalogVersion ?? "");
   const codexAndT3Only = catalogVersion !== null
     && (Number(catalogVersion[1]) > 0 || Number(catalogVersion[2]) >= 9);
+  const requireExactUpstreamSha = catalogVersion !== null
+    && (Number(catalogVersion[1]) > 0 || Number(catalogVersion[2]) >= 113);
   for (const required of codexAndT3Only ? ["codex", "t3code"] : ["codex", "t3code", "factory"]) {
     if (!harnesses.has(required)) errors.push(`missing supported harness: ${required}`);
   }
@@ -751,11 +753,18 @@ export async function validateSkillCatalog(catalog, sourceRoot) {
     if (logicalNames.has(skill.logicalName)) errors.push(`duplicate logical skill: ${skill.logicalName}`);
     logicalNames.add(skill.logicalName);
     evidenceSkills.delete(skill.logicalName);
-    const source = /** @type {{repository?: string, commit?: string, path?: string}} */ (skill.source ?? {});
+    const source = /** @type {{repository?: string, commit?: string, path?: string, upstreamReference?: {repository?: string, commit?: string}}} */ (skill.source ?? {});
     if (!source.repository || !source.path) errors.push(`${skill.logicalName} has incomplete provenance`);
     if (source.commit !== "$INSTALL_COMMIT" && !/^[a-f0-9]{40}$/.test(source.commit ?? "")) {
       errors.push(`${skill.logicalName} source commit is not exact`);
     }
+    const upstreamRef = isRecord(source.upstreamReference) ? source.upstreamReference : null;
+    if (requireExactUpstreamSha && upstreamRef && (typeof upstreamRef.repository === "string" || upstreamRef.commit !== undefined)) {
+      if (typeof upstreamRef.commit !== "string" || !/^[a-f0-9]{40}$/.test(upstreamRef.commit)) {
+        errors.push(`${skill.logicalName} upstreamReference.commit must be a 40-hex commit SHA`);
+      }
+    }
+    const checkedUpstreamDirs = new Set();
     const distinctHashes = new Set(skill.variants.map((variant) => variant.folderSha256));
     const adapterContracts = new Set(
       skill.variants.map((variant) => variant.adapterContract).filter(Boolean),
@@ -814,6 +823,32 @@ export async function validateSkillCatalog(catalog, sourceRoot) {
         const sourceDirectory = resolveInsideRoot(variant.sourceDirectory ?? "", sourceRoot);
         const actual = await directoryHash(sourceDirectory);
         if (actual !== variant.folderSha256) errors.push(`${variant.id} canonical folder hash mismatch`);
+        if (requireExactUpstreamSha && !checkedUpstreamDirs.has(sourceDirectory)) {
+          checkedUpstreamDirs.add(sourceDirectory);
+          const upstreamJsonPath = resolveInsideRoot("upstream.json", sourceDirectory);
+          try {
+            const rawUpstream = await readFile(upstreamJsonPath, "utf8");
+            const parsedUpstream = /** @type {unknown} */ (JSON.parse(rawUpstream));
+            const upstreamRecord = isRecord(parsedUpstream)
+              ? /** @type {{commit?: unknown}} */ (parsedUpstream)
+              : null;
+            const upstreamCommit = upstreamRecord?.commit;
+            if (typeof upstreamCommit !== "string" || !/^[a-f0-9]{40}$/.test(upstreamCommit)) {
+              errors.push(`${skill.logicalName} upstream.json commit must be a 40-hex commit SHA`);
+            } else if (
+              upstreamRef &&
+              typeof upstreamRef.commit === "string" &&
+              /^[a-f0-9]{40}$/.test(upstreamRef.commit) &&
+              upstreamCommit !== upstreamRef.commit
+            ) {
+              errors.push(`${skill.logicalName} upstream.json commit does not match catalog upstreamReference.commit`);
+            }
+          } catch (upstreamError) {
+            if (!isMissing(upstreamError)) {
+              errors.push(`${skill.logicalName} upstream.json cannot be parsed: ${upstreamError instanceof Error ? upstreamError.message : String(upstreamError)}`);
+            }
+          }
+        }
         for (const file of variant.executableFiles ?? []) {
           const status = await lstat(resolveInsideRoot(file, sourceDirectory));
           if (!status.isFile() || (status.mode & 0o111) === 0) {

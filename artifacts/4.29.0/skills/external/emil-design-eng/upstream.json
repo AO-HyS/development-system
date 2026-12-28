@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/emilkowalski/skills",
+  "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+  "path": "skills/emil-design-eng",
+  "localName": "emil-design-eng",
+  "license": "MIT",
+  "syncedAt": "2026-12-28",
+  "files": {
+    "RECIPES.md": "5bcb5e9d0ff4d5a59c5bb7af202ca243c6db2db7f232abb72d1923991353ef03",
+    "SKILL.md": "b610a2eb62875aecd5197d32b4922c80117b8ea9d4dc0a0291314a67d9ce8ebb",
+    "TECHNIQUES.md": "e2b27bcf2587b269004d37d7e1dae3751046ec7c67d530abf1add30b1c4dbdd5"
+  }
+}

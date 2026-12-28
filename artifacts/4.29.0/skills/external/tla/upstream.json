@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/aidenybai/tla-ts",
+  "commit": "d3a5d1075632b8b63ef323612ac563da9b4c07c2",
+  "path": "skills/tla",
+  "localName": "tla",
+  "license": "MIT",
+  "syncedAt": "2026-12-28",
+  "files": {
+    "SKILL.md": "dd3bbabb3ce6dd626b5c37cdbabd440fdbb8fd5a07356b48179add73da7b6415"
+  }
+}
