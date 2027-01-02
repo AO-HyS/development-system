@@ -117,23 +117,23 @@
     },
     {
       "id": "kody-secret-reveal",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:secret get(?: |$)|api (?:.* )?(?:secretLocalRead|tokenCreate|tokenRotate|tokenRevoke|profileCreate|accessGrant)(?: |$))",
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:secret get(?: |$)|api (?:.* )?(?:secretLocalRead|secretProviderBind|secretProviderUnbind|tokenCreate|tokenRotate|tokenRevoke|profileCreate|profileHandoff|profileOidc[^ ]*|accessGrant|member[^ ]*|orgUpdate)(?: |$)|execute .*(?:secretLocalRead|secretProviderBind|secretProviderUnbind|tokenCreate|tokenRotate|tokenRevoke|accessGrant|profileCreate|profileHandoff|memberDelete|memberWrite|orgUpdate))",
       "reason": "Stop 4 (account security): reading Kody secrets (`secret get`, which prints raw values in non-interactive shells) or mutating tokens/profiles/grants via CLI requires explicit owner approval."
     },
     {
       "id": "kody-billing-spend",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:billing (?:set-cap|checkout-link)(?: |$)|api (?:.* )?(?:billing|credit|checkout|autoRefill)[^ ]*(?: |$))",
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:billing (?:set-cap|checkout-link)(?: |$)|api (?:.* )?(?:billing|credit|checkout|autoRefill)[^ ]*(?: |$)|execute .*(?:billing|auto_refill|autoRefill|stripe_api_write|buy_domain|ads_create_campaign|ads_activate_entity|(?:sk|rk)_live_))",
       "reason": "Stop 1 (incremental spend): changing Kody billing caps or credits via CLI requires explicit owner approval."
     },
     {
       "id": "kody-real-message",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:chat (?:send|post|create|answer|invite)(?: |$)|api (?:.* )?(?:emailSend|emailReply|emailDestinationAdd|chatSend|chatPost|chatCreate|chatAnswer|chatInvite)(?: |$)|execute .*(?:emailSend|emailReply|chatSend|chatPost|sendApprovedText|sendText|sendTemplate|send-approved-text|whatsapp_biz_send_message|graph\\.facebook\\.com/[^\\s'\"]*/messages))",
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:chat (?:send|post|create|answer|invite)(?: |$)|api (?:.* )?(?:emailSend|emailReply|emailDestinationAdd|chatSend|chatPost|chatCreate|chatAnswer|chatInvite)(?: |$)|execute .*(?:emailSend|emailReply|emailDestinationAdd|chatSend|chatPost|chatCreate|chatAnswer|chatInvite|sendApprovedText|sendText|sendTemplate|send-approved-text|whatsapp_biz_send_message|send-email|send-broadcast|graph\\.facebook\\.com/[^\\s'\"]*/messages))",
       "reason": "Stop 3 (messages to people): sending real email, chat, or WhatsApp messages through Kody CLI requires a draft and explicit owner approval first."
     },
     {
       "id": "kody-destructive",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:api (?:.* )?(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|webhookEndpointDelete|executionContextDelete|profileDelete|metaMemoryDelete)(?: |$)|execute .*(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|confirm_destructive_overwrite)|context (?:delete|revoke)(?: |$))",
-      "reason": "Stop 2 (destruction): deleting Kody packages, secrets, integrations, files, or contexts requires explicit owner approval."
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:api (?:.* )?(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|webhookEndpointDelete|executionContextDelete|profileDelete|metaMemoryDelete)(?: |$)|execute .*(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|webhookEndpointDelete|executionContextDelete|profileDelete|metaMemoryDelete|delete_repository|confirm_destructive_overwrite)|context (?:delete|revoke)(?: |$)|app fetch .*(?:(?:-X|--method)(?:=| )(?:POST|PUT|PATCH|DELETE)|--body|--data))",
+      "reason": "Stop 2 (destruction): deleting Kody packages, secrets, integrations, files, or contexts (or mutating hosted apps) requires explicit owner approval."
     },
     {
       "id": "production",

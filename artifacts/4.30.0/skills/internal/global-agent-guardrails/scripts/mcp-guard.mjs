@@ -248,6 +248,9 @@ function evaluateKodyExecutor(name, executor, input) {
     if (KODY_SECURITY_RE.test(haystack)) {
       return stopped("account-security", "kody/execute references a secret-export or account-security operation.");
     }
+    if (/\bappFetch\b/u.test(haystack) && (/\b(?:POST|PUT|PATCH|DELETE)\b|\bbody\s*:/iu.test(haystack))) {
+      return stopped("unknown", "kody/execute appFetch with mutating HTTP method or body is blocked.");
+    }
     return ALLOWED;
   }
   return stopped("unknown", `kody/${name} is not a listed operation.`);
