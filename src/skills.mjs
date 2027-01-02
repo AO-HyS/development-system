@@ -1099,6 +1099,7 @@ export async function synchronizeSkillCatalog(options) {
     /** @type {Array<{path: string, existed: boolean, kind: string, backup: string | null, linkTarget: string | null, integritySha256: string | null}>} */
     const entries = [];
     const brokenSymlinkCleanupSet = new Set(options.catalog.brokenSymlinkCleanup ?? []);
+    const cleanupResolvedPaths = (options.catalog.cleanup ?? []).map((cleanupPath) => resolveInsideHome(home, cleanupPath));
     /** @type {string[]} */
     const cleanedBrokenSymlinks = [];
 
@@ -1107,10 +1108,15 @@ export async function synchronizeSkillCatalog(options) {
       const destination = resolveInsideHome(home, managedPath);
       const metadata = await entryMetadata(destination);
       if (brokenSymlinkCleanupSet.has(managedPath)) {
-        // Only remove declared broken-symlink cleanup targets when they are actually
-        // dangling symbolic links; preserve real files, directories, and live links.
+        // Remove declared broken-symlink cleanup targets when they are dangling OR when
+        // they resolve inside a path queued in `catalog.cleanup` (which rollbackSkillSync
+        // may have temporarily restored right before this scan). Preserve real files,
+        // directories, and live links pointing outside queued cleanup paths.
         if (!metadata.exists || metadata.kind !== "symlink") continue;
-        const isBroken = await realpath(destination).then(() => false, (error) => isMissing(error));
+        const isBroken = await realpath(destination).then(
+          (resolvedTarget) => cleanupResolvedPaths.some((cleanupRoot) => resolvedTarget === cleanupRoot || resolvedTarget.startsWith(`${cleanupRoot}${sep}`)),
+          (error) => isMissing(error),
+        );
         if (!isBroken) continue;
         cleanedBrokenSymlinks.push(managedPath);
       }

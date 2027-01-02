@@ -60,6 +60,7 @@ export function observeT3(home, thread, root, sources, ordinal, repo = process.c
     "known AS (SELECT c.ordinal, c.status, c.bytes, c.path,",
     " CASE WHEN c.tool IN ('Read','read','read_file') THEN 'read'",
     " WHEN c.tool IN ('executor.skills','mcp__executor__skills') THEN 'executor.skills'",
+    " WHEN c.tool IN ('kody.search','kody.execute','kody.api','mcp__kody__search','mcp__kody__execute','mcp__kody__api','mcp_kody_search','mcp_kody_execute','mcp_kody_api') THEN c.tool",
     " WHEN c.tool IN ('codemode','execute','tool_search','t3-code.tool_search','hooks') THEN c.tool END tool,",
     " CASE WHEN c.tool IN ('Read','read','read_file') AND (c.path='AGENTS.md' OR c.path GLOB '*/AGENTS.md') THEN 'AGENTS.md'",
     " WHEN c.tool IN ('Read','read','read_file') THEN (SELECT name FROM names WHERE",
@@ -89,7 +90,7 @@ export function observeT3(home, thread, root, sources, ordinal, repo = process.c
   for (const r of rows.slice(0, 2000)) {
     if (!r.tool) continue;
     const tipo = r.resource === "AGENTS.md" ? "regla" : r.tool === "hooks" ? "hook" :
-      r.tool === "executor.skills" ? "MCP" : r.resource ? "skill" : "herramienta";
+      r.tool === "executor.skills" || /^(?:kody\.|mcp__kody__|mcp_kody_)/.test(r.tool) ? "MCP" : r.resource ? "skill" : "herramienta";
     const nivel = r.status === "completed" && r.returned ? "llamada con respuesta" : "llamada sin respuesta confirmada";
     const event = { ordinal: r.ordinal, tipo, nombre: r.tool, recurso: r.resource, origen: r.origen, estado: r.status, nivel };
     eventos.push(event);
