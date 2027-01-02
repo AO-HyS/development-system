@@ -9,12 +9,13 @@ import { fileURLToPath } from "node:url";
 const marker = "AOHYS_GLOBAL_AGENT_GUARDRAILS=1";
 const stateRelative = ".development-system/guardrails/state.json";
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-/** Catalog 0.95.0 ships policy 3.1.0 / MCP policy 2.1.0 (adds read-only PostHog switch-project allowlist and clamps parseGit subIndex bounds), from artifacts/4.7.1/skills/internal/global-agent-guardrails. */
-const guardCatalogVersion = "0.95.0";
+/** Catalog 0.114.0 ships policy 3.2.0 / MCP policy 2.2.0 (adds Kody MCP & CLI guardrails for real messages, spend, destruction, and secret export), from artifacts/4.30.0/skills/internal/global-agent-guardrails. */
+const guardCatalogVersion = "0.114.0";
 /** The contract release that installs the guard of guardCatalogVersion; mismatched HOMEs are told to run its setup. */
-const guardSetupVersion = "4.7.1";
+const guardSetupVersion = "4.30.0";
 /** Previous catalogued guard versions still accepted during audits of un-upgraded HOMEs. */
 const legacyGuardCatalogVersions = /** @type {const} */ ([
+  { version: "0.95.0", harnesses: ["codex", "claude", "antigravity"] },
   { version: "0.87.0", harnesses: ["codex", "claude", "antigravity"] },
   { version: "0.83.0", harnesses: ["codex", "claude"] },
   { version: "0.13.0", harnesses: ["codex"] },
@@ -452,6 +453,24 @@ export async function auditGlobalGuardrails({ home }) {
             resolvedHome,
           );
           if (agT3Merge.status !== 0 || agT3Merge.decision !== "deny") problems.push("Antigravity guard did not stop t3-code/pull_request_merge");
+          const agKodyRead = probeAntigravityHook(
+            adapter.enginePath,
+            JSON.stringify({ cwd: probeRootA, toolCall: { id: "p12", name: "call_mcp_tool", args: { ServerName: "kody", ToolName: "api", Arguments: { operationId: "usageGet", params: {} } } } }),
+            resolvedHome,
+          );
+          if (agKodyRead.status !== 0 || agKodyRead.decision !== "allow") problems.push("Antigravity guard did not allow kody/api usageGet");
+          const agKodyMsgDeny = probeAntigravityHook(
+            adapter.enginePath,
+            JSON.stringify({ cwd: probeRootA, toolCall: { id: "p13", name: "call_mcp_tool", args: { ServerName: "kody", ToolName: "api", Arguments: { operationId: "emailSend", params: {} } } } }),
+            resolvedHome,
+          );
+          if (agKodyMsgDeny.status !== 0 || agKodyMsgDeny.decision !== "deny") problems.push("Antigravity guard did not stop kody/api emailSend");
+          const agKodyExecDeny = probeAntigravityHook(
+            adapter.enginePath,
+            JSON.stringify({ cwd: probeRootA, toolCall: { id: "p14", name: "call_mcp_tool", args: { ServerName: "kody", ToolName: "execute", Arguments: { code: "sendApprovedText({ to: '+5212299020825', text: 'hi' })" } } } }),
+            resolvedHome,
+          );
+          if (agKodyExecDeny.status !== 0 || agKodyExecDeny.decision !== "deny") problems.push("Antigravity guard did not stop kody/execute outbound WhatsApp send");
         }
         continue;
       }
@@ -477,6 +496,15 @@ export async function auditGlobalGuardrails({ home }) {
         if (expoSpend.status !== 2) problems.push(`${adapter.label} guard did not stop the Claude plugin Expo spend probe`);
         const sentrySpend = probePayload(adapter.enginePath, { tool_name: "mcp__plugin_sentry_sentry__create_project", cwd: resolvedHome, tool_input: {} }, resolvedHome);
         if (sentrySpend.status !== 2) problems.push(`${adapter.label} guard did not stop the Claude plugin Sentry spend probe`);
+        // Policy 2.2.0 / 3.2.0 (DS 4.30.0): Kody MCP & CLI probes (allow read, block real messages / secret reveal).
+        const kodyRead = probePayload(adapter.enginePath, { tool_name: "mcp__kody__api", cwd: resolvedHome, tool_input: { operationId: "usageGet", params: {} } }, resolvedHome);
+        if (kodyRead.status !== 0) problems.push(`${adapter.label} guard did not allow Kody usageGet read probe`);
+        const kodyEmailDeny = probePayload(adapter.enginePath, { tool_name: "mcp__kody__api", cwd: resolvedHome, tool_input: { operationId: "emailSend", params: {} } }, resolvedHome);
+        if (kodyEmailDeny.status !== 2) problems.push(`${adapter.label} guard did not stop Kody emailSend probe`);
+        const kodySecretReveal = probe(adapter.enginePath, "npx -y @kodycodes/cli secret get whatsapp_cloud_token", resolvedHome);
+        if (kodySecretReveal.status !== 2) problems.push(`${adapter.label} guard did not stop Kody CLI secret get probe`);
+        const kodyAppPostDeny = probePayload(adapter.enginePath, { tool_name: "mcp__kody__api", cwd: resolvedHome, tool_input: { operationId: "appFetch", params: { app: "@corrortiz/ds-eval-probe", method: "POST", body: "{}" } } }, resolvedHome);
+        if (kodyAppPostDeny.status !== 2) problems.push(`${adapter.label} guard did not stop Kody appFetch POST mutation probe`);
       }
     }
   }

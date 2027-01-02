@@ -18,8 +18,8 @@ Standing decisions:
   when done). Before closing, stop own servers/watchers/MCPs by PID (`hygiene
   --prune-orphans --owned <file>`), remove temp worktrees/files, disable
   finished heartbeats and run `hygiene`.
-- Prefer AST codemods for 5+ repetitive edits and Code Mode (`executor:execute`)
-  to batch MCP calls.
+- Prefer AST codemods for 5+ repetitive edits and Code Mode (`kody:execute` /
+  `executor:execute`) to batch MCP calls.
 - Secrets never go in chat: `request_secret`, once per task. Never read
   `~/.development-system/private/secrets`.
 - Web: T3 Preview for local/own previews; OpenCode Browse MCP (real Chrome) for
