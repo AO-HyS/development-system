@@ -337,7 +337,6 @@
       "api": {
         "parameter": "operationId",
         "readOperations": [
-          "appFetch",
           "appList",
           "approvalPendingList",
           "communityProfileGet",
@@ -386,6 +385,7 @@
         "stopOperations": {
           "emailSend": "message-to-people",
           "emailReply": "message-to-people",
+          "chatSend": "message-to-people",
           "secretLocalRead": "account-security",
           "tokenCreate": "account-security",
           "tokenRotate": "account-security",

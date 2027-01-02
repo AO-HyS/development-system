@@ -196,25 +196,35 @@ function jsonObjectOrNothing(rest) {
   }
 }
 
+const KODY_MESSAGE_RE = /\b(?:emailSend|emailReply|emailDestinationAdd|chatSend|chatPost|chatCreate|chatAnswer|chatInvite|sendApprovedText|sendText|sendTemplate|send-approved-text|whatsapp_biz_send_message|send-email|send-broadcast)\b|graph\.facebook\.com\/[^\s'"]*\/messages/iu;
+const KODY_SPEND_RE = /\b(?:billing|credit(?:s|Buy|Purchase)|checkout|auto_refill|autoRefill|stripe_api_write|buy_domain|ads_create_campaign|ads_activate_entity)\b|(?:sk|rk)_live_/iu;
+const KODY_DESTRUCTIVE_RE = /\b(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|webhookEndpointDelete|executionContextDelete|profileDelete|metaMemoryDelete|delete_repository|confirm_destructive_overwrite)\b/u;
+const KODY_SECURITY_RE = /\b(?:secretLocalRead|secretProviderBind|secretProviderUnbind|tokenCreate|tokenRotate|tokenRevoke|accessGrant|profileCreate|profileHandoff|profileOidcIssuerCreate|profileOidcTrustRuleCreate|memberDelete|memberWrite|orgUpdate|integrationMemberConnectionRevoke|integrationOauthAppRotateCredentials)\b/u;
+
 /** @param {string} name @param {any} executor @param {any} input */
 function evaluateKodyExecutor(name, executor, input) {
   if (name === "api") {
     const op = typeof input?.operationId === "string" ? input.operationId.trim() : "";
     if (!op) return stopped("unknown", "kody/api requires a literal operationId.");
-    const params = input?.params && typeof input.params === "object" ? input.params : {};
+    const params = input?.params && typeof input.params === "object" && !Array.isArray(input.params) ? input.params : {};
     const stopOps = /** @type {Record<string, string>} */ (executor.stopOperations ?? {});
     if (stopOps[op]) return stopped(stopOps[op], `kody/api operationId=${op}.`);
-    if (/Delete$/u.test(op) || (op === "packageSave" && params.confirm_destructive_overwrite === true)) {
+    if (/Delete$/u.test(op) || KODY_DESTRUCTIVE_RE.test(op) || (op === "packageSave" && params.confirm_destructive_overwrite === true)) {
       return stopped("destruction", `kody/api operationId=${op}.`);
     }
     if (/^(?:billing|credit|checkout|autoRefill)/iu.test(op)) {
       return stopped("incremental-spend", `kody/api operationId=${op}.`);
     }
-    if (/^(?:member|accessGrant|token(?:Create|Rotate|Revoke)|profile(?:Create|Handoff|Oidc)|secret(?:LocalRead|Provider(?:Bind|Unbind)))/u.test(op)) {
+    if (/^(?:member|accessGrant|token(?:Create|Rotate|Revoke)|profile(?:Create|Handoff|Oidc)|secret(?:LocalRead|Provider(?:Bind|Unbind))|orgUpdate|integrationMemberConnectionRevoke|integrationOauthAppRotateCredentials)/u.test(op)) {
       return stopped("account-security", `kody/api operationId=${op}.`);
     }
-    if (/^(?:email(?:Send|Reply|DestinationAdd)|chat(?:Create|Post|Answer|Invite))/u.test(op)) {
+    if (/^(?:email(?:Send|Reply|DestinationAdd)|chat(?:Send|Create|Post|Answer|Invite))/u.test(op)) {
       return stopped("message-to-people", `kody/api operationId=${op}.`);
+    }
+    if (op === "appFetch") {
+      const method = typeof params.method === "string" ? params.method.trim().toUpperCase() : "GET";
+      if ((method === "GET" || method === "HEAD") && params.body === undefined) return ALLOWED;
+      return stopped("unknown", `kody/api appFetch only allows GET/HEAD without body (got method=${method}).`);
     }
     const allowedOps = /** @type {string[]} */ (executor.readOperations ?? []);
     if (allowedOps.includes(op)) return ALLOWED;
@@ -226,16 +236,16 @@ function evaluateKodyExecutor(name, executor, input) {
     const paramsText = input?.params ? JSON.stringify(input.params) : "";
     const haystack = `${invoke}\n${code}\n${paramsText}`;
     if (!haystack.trim()) return stopped("unknown", "kody/execute requires literal code or invoke.");
-    if (/\b(?:emailSend|emailReply|sendApprovedText|sendText|sendTemplate|whatsapp_biz_send_message|send-email|send-broadcast)\b|graph\.facebook\.com\/[^\s'"]*\/messages/iu.test(haystack)) {
-      return stopped("message-to-people", "kody/execute references an outbound messaging call (WhatsApp/email).");
+    if (KODY_MESSAGE_RE.test(haystack)) {
+      return stopped("message-to-people", "kody/execute references an outbound messaging call (WhatsApp/email/chat).");
     }
-    if (/\b(?:billing|auto_refill|autoRefill|stripe_api_write|buy_domain|ads_create_campaign|ads_activate_entity)\b|(?:sk|rk)_live_/iu.test(haystack)) {
+    if (KODY_SPEND_RE.test(haystack)) {
       return stopped("incremental-spend", "kody/execute references billing, live Stripe, or paid spend.");
     }
-    if (/\b(?:packageDelete|secretDelete|orgDelete|integrationDelete|delete_repository|confirm_destructive_overwrite)\b/u.test(haystack)) {
+    if (KODY_DESTRUCTIVE_RE.test(haystack)) {
       return stopped("destruction", "kody/execute references a destructive delete operation.");
     }
-    if (/\b(?:secretLocalRead|tokenCreate|tokenRotate|accessGrant|profileCreate|memberDelete|memberWrite)\b/u.test(haystack)) {
+    if (KODY_SECURITY_RE.test(haystack)) {
       return stopped("account-security", "kody/execute references a secret-export or account-security operation.");
     }
     return ALLOWED;

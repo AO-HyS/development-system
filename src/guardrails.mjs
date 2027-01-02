@@ -501,8 +501,10 @@ export async function auditGlobalGuardrails({ home }) {
         if (kodyRead.status !== 0) problems.push(`${adapter.label} guard did not allow Kody usageGet read probe`);
         const kodyEmailDeny = probePayload(adapter.enginePath, { tool_name: "mcp__kody__api", cwd: resolvedHome, tool_input: { operationId: "emailSend", params: {} } }, resolvedHome);
         if (kodyEmailDeny.status !== 2) problems.push(`${adapter.label} guard did not stop Kody emailSend probe`);
-        const kodySecretReveal = probe(adapter.enginePath, "npx -y @kodycodes/cli secret get whatsapp_cloud_token --reveal", resolvedHome);
-        if (kodySecretReveal.status !== 2) problems.push(`${adapter.label} guard did not stop Kody CLI secret --reveal probe`);
+        const kodySecretReveal = probe(adapter.enginePath, "npx -y @kodycodes/cli secret get whatsapp_cloud_token", resolvedHome);
+        if (kodySecretReveal.status !== 2) problems.push(`${adapter.label} guard did not stop Kody CLI secret get probe`);
+        const kodyAppPostDeny = probePayload(adapter.enginePath, { tool_name: "mcp__kody__api", cwd: resolvedHome, tool_input: { operationId: "appFetch", params: { app: "@corrortiz/ds-eval-probe", method: "POST", body: "{}" } } }, resolvedHome);
+        if (kodyAppPostDeny.status !== 2) problems.push(`${adapter.label} guard did not stop Kody appFetch POST mutation probe`);
       }
     }
   }

@@ -117,8 +117,8 @@
     },
     {
       "id": "kody-secret-reveal",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:secret get (?:.* )?--reveal(?: |$)|api (?:.* )?(?:secretLocalRead|tokenCreate|tokenRotate|profileCreate|accessGrant)(?: |$))",
-      "reason": "Stop 4 (account security): revealing Kody secrets or mutating tokens/profiles/grants via CLI requires explicit owner approval."
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:secret get(?: |$)|api (?:.* )?(?:secretLocalRead|tokenCreate|tokenRotate|tokenRevoke|profileCreate|accessGrant)(?: |$))",
+      "reason": "Stop 4 (account security): reading Kody secrets (`secret get`, which prints raw values in non-interactive shells) or mutating tokens/profiles/grants via CLI requires explicit owner approval."
     },
     {
       "id": "kody-billing-spend",
@@ -127,12 +127,12 @@
     },
     {
       "id": "kody-real-message",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:api (?:.* )?(?:emailSend|emailReply|emailDestinationAdd)(?: |$)|execute (?:.* )?(?:emailSend|sendApprovedText|sendText|sendTemplate|whatsapp_biz_send_message))",
-      "reason": "Stop 3 (messages to people): sending real email or WhatsApp messages through Kody CLI requires a draft and explicit owner approval first."
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:chat (?:send|post|create|answer|invite)(?: |$)|api (?:.* )?(?:emailSend|emailReply|emailDestinationAdd|chatSend|chatPost|chatCreate|chatAnswer|chatInvite)(?: |$)|execute .*(?:emailSend|emailReply|chatSend|chatPost|sendApprovedText|sendText|sendTemplate|send-approved-text|whatsapp_biz_send_message|graph\\.facebook\\.com/[^\\s'\"]*/messages))",
+      "reason": "Stop 3 (messages to people): sending real email, chat, or WhatsApp messages through Kody CLI requires a draft and explicit owner approval first."
     },
     {
       "id": "kody-destructive",
-      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:api (?:.* )?(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete)(?: |$)|context (?:delete|revoke)(?: |$))",
+      "pattern": "^(?:(?:npx|pnpx|bunx) (?:-[^ ]+ )*)?(?:@kodycodes/cli(?:@[^ ]+)?|kody) (?:api (?:.* )?(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|webhookEndpointDelete|executionContextDelete|profileDelete|metaMemoryDelete)(?: |$)|execute .*(?:packageDelete|secretDelete|orgDelete|integrationDelete|fileDelete|confirm_destructive_overwrite)|context (?:delete|revoke)(?: |$))",
       "reason": "Stop 2 (destruction): deleting Kody packages, secrets, integrations, files, or contexts requires explicit owner approval."
     },
     {

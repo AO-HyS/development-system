@@ -2217,7 +2217,7 @@
           "harness": "codex",
           "sourceDirectory": "artifacts/4.30.0/skills/internal/global-agent-guardrails",
           "destination": ".agents/skills/global-agent-guardrails",
-          "folderSha256": "188e667cf556c3f93507e1f28add75f7fb27ee02b5044121f0388162cfdd54eb",
+          "folderSha256": "c280c9b65f63b229180cc38fc5fa8615f53bd06bc13020d097f4b722000baced",
           "executableFiles": [
             "scripts/command-guard.mjs"
           ],
@@ -2228,7 +2228,7 @@
           "harness": "claude",
           "sourceDirectory": "artifacts/4.30.0/skills/internal/global-agent-guardrails",
           "destination": ".claude/skills/global-agent-guardrails",
-          "folderSha256": "188e667cf556c3f93507e1f28add75f7fb27ee02b5044121f0388162cfdd54eb",
+          "folderSha256": "c280c9b65f63b229180cc38fc5fa8615f53bd06bc13020d097f4b722000baced",
           "executableFiles": [
             "scripts/command-guard.mjs"
           ],
@@ -2240,7 +2240,7 @@
           "harness": "antigravity",
           "sourceDirectory": "artifacts/4.30.0/skills/internal/global-agent-guardrails",
           "destination": ".gemini/config/skills/global-agent-guardrails",
-          "folderSha256": "188e667cf556c3f93507e1f28add75f7fb27ee02b5044121f0388162cfdd54eb",
+          "folderSha256": "c280c9b65f63b229180cc38fc5fa8615f53bd06bc13020d097f4b722000baced",
           "executableFiles": [
             "scripts/command-guard.mjs"
           ],
